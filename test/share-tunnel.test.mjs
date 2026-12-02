@@ -55,7 +55,9 @@ test('띄우기: 받은 인자 그대로(셸 없음) · 주소가 나오면 끝 
   const m = JSON.parse(fs.readFileSync(mark, 'utf8'));
   assert.deepEqual(m, { owner: process.pid, pid: t.pid, cmd: [bin, ...tunnelArgs(4321, ['a@x.com'])].join(' ') });
   assert.ok(alive(t.pid));
-  await t.stop();
+  const stopping = t.stop();
+  assert.equal(fs.existsSync(mark), false); // 표식은 끄는 즉시(동기) — 신호 훅에서 본체가 바로 끝나도 남지 않게
+  await stopping;
   assert.equal(alive(t.pid), false);
   assert.equal(fs.existsSync(mark), false);
   assert.ok(alive(process.pid)); // 당연하지만: 자기 자신 · 다른 프로세스는 그대로

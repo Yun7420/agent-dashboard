@@ -15,7 +15,7 @@ const listen = (handler) => new Promise((resolve) => {
 });
 after(() => servers.forEach((s) => s.close()));
 
-function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false } = {}) {
+function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false, graceMs = 0 } = {}) {
   const hooks = new EventEmitter();
   hooks.exit = (code) => hooks.emit('exited', code);
   const tunnels = [];
@@ -35,7 +35,7 @@ function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false
   const api = createShareApi({
     findSession: (k) => sessions[k] ?? null,
     promptHistory: async (k) => [{ at: '2026-12-02T00:00:00Z', prompt: `${k} 요청 /Users/me/p`, reply: 'password=hunter2xx', tools: 1 }],
-    listen: keepOpen ? async (hd) => ({ ...(await listen(hd)), close: () => new Promise(() => {}) }) : listen, cloudflared: () => bin, publicDir: PUBLIC, tunnel, now: () => clock, log: (...a) => logs.push(a.join(' ')), hooks,
+    listen: keepOpen ? async (hd) => ({ ...(await listen(hd)), close: () => new Promise(() => {}) }) : listen, cloudflared: () => bin, publicDir: PUBLIC, tunnel, now: () => clock, log: (...a) => logs.push(a.join(' ')), hooks, graceMs,
   });
   return { api, hooks, tunnels, logs, sessions, tick: (ms) => (clock += ms) };
 }
@@ -81,6 +81,7 @@ test('켜기: 게시 1시간 → 링크(https://<터널>/s/<43글자>/) · 상�
   const off = await call(api, 'POST', '/api/share/stop');
   assert.equal(off.body.on, false);
   assert.equal(tunnels[0].stopped, 1);
+  await new Promise((res) => setTimeout(res, 50)); // 공유 서버가 닫힐 때까지
   assert.equal(hooks.listenerCount('exit'), 0); // 끄면 종료 훅도 뗀다
   assert.equal(hooks.listenerCount('SIGTERM'), 0);
 });
@@ -93,6 +94,20 @@ test('끈 뒤 404: 공유 서버가 닫히기 전에 들어온 요청도 내용 
   assert.equal((await viaLocal(t, r.body.link, 'feed?v=0123456789abcdef')).status, 200);
   void api.stop();
   for (const p of ['', 'feed?v=0123456789abcdef', 'share.js']) assert.equal((await viaLocal(t, r.body.link, p)).status, 404, p);
+});
+
+test('끈 뒤 잠깐(grace): 응답은 바로 꺼짐, 그동안 링크는 404(보기 페이지가 「끝났어요」로) · 터널은 그 뒤에 끄고 종료 훅도 그때 뗀다', async () => {
+  const { api, tunnels, hooks } = setup({ graceMs: 300 });
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  const off = await call(api, 'POST', '/api/share/stop');
+  assert.equal(off.body.on, false);
+  assert.equal(tunnels[0].stopped, 0);
+  assert.equal(hooks.listenerCount('SIGTERM'), 1); // 기다리는 동안 본체가 끝나도 터널을 끈다
+  assert.equal((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).status, 404);
+  await new Promise((res) => setTimeout(res, 450));
+  assert.equal(tunnels[0].stopped, 1);
+  assert.equal(hooks.listenerCount('SIGTERM'), 0);
+  assert.equal((await viaLocal(tunnels[0], r.body.link)).status, 'closed');
 });
 
 test('초대 모드: 이메일 검사 뒤 터널에 넘김 · 검사 실패(옵션 꼴 · 빈 목록)는 400 이고 터널을 띄우지 않는다', async () => {
