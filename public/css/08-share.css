@@ -48,6 +48,10 @@
 .shd-preview li button { height: 26px; padding: 0 var(--sp-2); font-size: 12px; white-space: nowrap; }
 .shd-preview li.empty { color: var(--faint); }
 /* 공유 창의 내보내기 목록 · 커서 함께 보기(24-cursor.js) */
+.shd-kick-pin { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font-size: 12.5px; color: var(--dim); }
+.shd-kick-pin[hidden] { display: none; }
+.shd-kick-pin input, .shd-cur input[type=checkbox] { flex: none; width: auto; height: auto; margin: 0; } /* 창의 입력 칸 공통 모양(폭 100%)이 체크 상자를 늘리지 않게 */
+.shd-cur label { justify-content: flex-start; text-align: left; }
 .shd-kick { list-style: none; margin: 0 0 var(--sp-2); padding: 0; font-size: 12.5px; }
 .shd-kick li { display: flex; align-items: center; gap: var(--sp-2); padding: 2px 0; }
 .shd-kick li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }

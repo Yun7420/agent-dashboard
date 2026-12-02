@@ -83,6 +83,7 @@ function renderCurCtl() {
     li.querySelector('button').dataset.h = v.h;
     $('#shd-kick').append(li);
   }
+  $('#shd-kick-pin-row').hidden = !list.length || share?.mode !== 'pin'; // 링크 + PIN 만 — PIN 이 같으면 다른 곳에서 다시 들어올 수 있어서
   $('#shd-cur').hidden = share?.kind !== 'dash';
   $('#shd-cur-on').checked = Boolean(share?.cursors);
   $('#shd-cur-hide').checked = curHidden;
@@ -91,7 +92,13 @@ window.onShareRender = renderCurCtl;
 $('#shd-kick').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-h]');
   if (!b) return;
-  try { share = { ...JSON.parse(await api('/api/share/kick', { h: b.dataset.h })), cloudflared: share?.cloudflared, fetchedAt: Date.now() }; toast(t('Removed — they can\'t come back for 10 minutes')); renderShareDlg(); } catch (err) { toast(shareErr(err).error); }
+  const newPin = share?.mode === 'pin' && $('#shd-kick-pin').checked;
+  try {
+    share = { ...JSON.parse(await api('/api/share/kick', { h: b.dataset.h, newPin })), cloudflared: share?.cloudflared, fetchedAt: Date.now() };
+    // 실제로 막히는 범위만큼만 말한다: 같은 곳(IP) 10분 · PIN 이 같으면 다른 곳에서 다시 들어올 수 있음
+    toast(newPin ? t('Removed — same place (IP) blocked for 10 min · new PIN issued, send it to the others again') : t('Removed — same place (IP) blocked for 10 min · with the same PIN they can come back from elsewhere'));
+    renderShareDlg();
+  } catch (err) { toast(shareErr(err).error); }
 });
 $('#shd-cur-on').addEventListener('change', async (e) => {
   try { share = { ...JSON.parse(await api('/api/share/cursors', { on: e.target.checked })), cloudflared: share?.cloudflared, fetchedAt: Date.now() }; } catch (err) { toast(shareErr(err).error); }

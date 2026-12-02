@@ -76,28 +76,31 @@ function call(api, path, body) {
     setImmediate(() => { req.emit('data', Buffer.from(JSON.stringify(body ?? {}))); req.emit('end'); });
   });
 }
-async function setup() {
+async function setup({ mode = 'pin', clock = null } = {}) {
   const locked = new Set();
   let port;
-  const api = createShareApi({
+  const api = createShareApi({ ...(clock ? { now: () => clock.t } : {}),
     findSession: (k) => SESS.find((s) => s.key === k) ?? null, sessions: () => SESS, usage: () => null, promptHistory: async () => [],
     isLocked: (s) => locked.has(s.key), listen, cloudflared: () => '/x', publicDir: PUBLIC, names: [], log: () => {}, hooks: Object.assign(new EventEmitter(), { exit() {} }), graceMs: 0,
     tunnel: async (o) => { port = o.port; return { host: 't.trycloudflare.com', url: 'https://t.trycloudflare.com', stop: async () => {}, done: new Promise(() => {}) }; },
   });
-  const r = await call(api, '/api/share/start', { kind: 'dash', mode: 'pin', minutes: 15 });
+  const r = await call(api, '/api/share/start', { kind: 'dash', mode, minutes: 15, ...(mode === 'invite' ? { emails: ['me@example.com'] } : {}) });
   const link = r.body.link, host = new URL(link).host, origin = `https://${host}`;
-  const viewer = () => {
+  const viewer = (ip = null, email = null) => {
     let jar = '';
+    const extra = { ...(ip ? { 'cf-connecting-ip': ip } : {}), ...(email ? { 'cf-access-authenticated-user-email': email } : {}) };
     const v = Array.from({ length: 16 }, () => 'abcdef0123456789'[Math.floor(Math.random() * 16)]).join('');
     const req = (p, { method = 'GET', body, headers = {} } = {}) => new Promise((resolve) => {
       const u = new URL(link + p);
-      const q = http.request({ host: '127.0.0.1', port, method, path: u.pathname + u.search, headers: { host, ...(jar ? { cookie: jar } : {}), ...headers } }, (res) => { let b = ''; res.on('data', (x) => (b += x)).on('end', () => { if (res.headers['set-cookie']) jar = res.headers['set-cookie'][0].split(';')[0]; resolve({ status: res.statusCode, body: b }); }); });
+      const q = http.request({ host: '127.0.0.1', port, method, path: u.pathname + u.search, headers: { host, ...(jar ? { cookie: jar } : {}), ...extra, ...headers } }, (res) => { let b = ''; res.on('data', (x) => (b += x)).on('end', () => { if (res.headers['set-cookie']) jar = res.headers['set-cookie'][0].split(';')[0]; resolve({ status: res.statusCode, body: b }); }); });
       q.end(body);
     });
     const post = (body, headers = {}) => req(`presence?v=${v}`, { method: 'POST', body, headers: { origin, 'content-type': 'application/json', ...headers } });
-    return { v, req, post, enter: (name) => req('enter', { method: 'POST', body: JSON.stringify({ pin: r.body.pin, ...(name ? { name } : {}) }), headers: { origin, 'content-type': 'application/json' } }), feed: () => req(`feed?v=${v}`) };
+    // 본문을 일부만 보내고 멈춘 presence(느린 본문) — finish(나머지) 로 끝낸다
+    const slow = (part) => { let q; const done = new Promise((resolve) => { const u = new URL(`${link}presence?v=${v}`); q = http.request({ host: '127.0.0.1', port, method: 'POST', path: u.pathname + u.search, headers: { host, origin, 'content-type': 'application/json', ...(jar ? { cookie: jar } : {}), ...extra } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); }); q.on('error', () => resolve('error')); q.flushHeaders(); q.write(part); }); return { done, finish: (rest) => q.end(rest) }; };
+    return { v, req, post, slow, enter: (name) => req('enter', { method: 'POST', body: JSON.stringify({ pin: api.status().pin, ...(name ? { name } : {}) }), headers: { origin, 'content-type': 'application/json' } }), feed: () => req(`feed?v=${v}`) };
   };
-  return { api, viewer, locked };
+  return { api, viewer, locked, pin: () => api.status().pin };
 }
 
 test('끝까지: 기본 꺼짐(404) → 켜면 피드에 cursors · 입구 검사(출처 · json · 256바이트 · 입장 · 피드 먼저) · 꼴 틀림 204 · 주인 ↔ 보는 사람(id ↔ key 는 본체만) · 잠긴 쪽 숨김 · 끄면 바로 404', async () => {
@@ -148,18 +151,28 @@ test('끝까지: 기본 꺼짐(404) → 켜면 피드에 cursors · 입구 검�
   await api.stop();
 });
 
-test('내보내기: 그 보는 사람의 입장 세션을 없애고 그 IP 는 10분 막음(모든 경로 404) · 손잡이는 난수(세션 키 · IP 아님) · 커서 모드는 보는 사람 10명', async () => {
-  const { api, viewer } = await setup();
-  const v1 = viewer();
+test('내보내기: 입장 세션을 없애고 그 IP 는 10분 막음(모든 경로 404) · 손잡이는 난수 · 새 PIN 도 고르면 발급 · 미리보기(local) 묶음은 IP 를 막지 않음 · 커서 모드는 보는 사람 10명', async () => {
+  const { api, viewer, pin } = await setup();
+  const v1 = viewer('203.0.113.7');
   await v1.enter('민지');
   await v1.feed();
   const st = (await call(api, '/api/share/cursors', { on: true })).body;
   const h = st.viewerList[0].h;
   assert.match(h, /^[a-f0-9]{16}$/);
   assert.equal((await call(api, '/api/share/kick', { h: 'nope' })).status, 404);
-  assert.equal((await call(api, '/api/share/kick', { h })).status, 200);
+  const pin0 = pin();
+  assert.equal((await call(api, '/api/share/kick', { h, newPin: true })).status, 200);
+  assert.notEqual(pin(), pin0); // 새 PIN
   assert.equal((await v1.feed()).status, 404);
-  assert.equal((await viewer().enter('다시')).status, 404); // 같은 IP 새 입장도
+  assert.equal((await viewer('203.0.113.7').enter('다시')).status, 404); // 같은 IP 새 입장도
+  // 미리보기(터널 IP 머리글 없음 → 'unknown' 묶음): IP 는 막지 않고 입장 세션만 없앰 — 주인 · 여러 사람이 한 묶음이라
+  const local = viewer();
+  await local.enter('로컬');
+  await local.feed();
+  const lh = api.status().viewerList.find((x) => x.name === '로컬').h;
+  assert.equal((await call(api, '/api/share/kick', { h: lh })).status, 200);
+  assert.equal((await local.feed()).status, 401); // 입장 세션 없음 → 입장 화면
+  assert.equal((await viewer().enter('다시')).status, 200); // 같은 묶음에서 다시 입장 가능(IP 를 막지 않음)
   await api.stop();
   // 커서 모드 상한: 11번째 보는 사람은 429(같은 IP 상한은 시험용으로 넉넉히 볼 수 없어서 공유 서버 단위로 따로 본다)
   const { createShareHandler } = await import('../lib/share/server.mjs');
@@ -174,4 +187,65 @@ test('내보내기: 그 보는 사람의 입장 세션을 없애고 그 IP 는 1
   }
   assert.deepEqual([codes.slice(0, 10).every((c) => c === 200), codes[10]], [true, 429]);
   hd.close();
+});
+
+test('내보내기: 잠깐(8초) 쉬어 seen 에서 빠진 보는 사람도 같은 손잡이로 내보냄(입장 세션 삭제)', async () => {
+  const clock = { t: Date.now() };
+  const { api, viewer } = await setup({ clock });
+  const v1 = viewer('203.0.113.8');
+  await v1.enter('쉼');
+  await v1.feed();
+  const h = api.status().viewerList[0].h;
+  clock.t += 9_000; // 쉼
+  assert.equal(api.status().viewers, 0);
+  assert.equal((await call(api, '/api/share/kick', { h })).status, 200);
+  assert.equal((await v1.feed()).status, 404); // IP 막힘
+  await api.stop();
+});
+
+test('느린 본문: presence 는 공용 자리를 쓰지 않고 보는 사람마다 동시 1 — 기다리는 사이 내보내면 그 요청은 줄을 만들지 않음(404)', async () => {
+  const { api, viewer } = await setup();
+  const v1 = viewer('203.0.113.9');
+  await v1.enter('느림');
+  await v1.feed();
+  await call(api, '/api/share/cursors', { on: true });
+  const a = v1.slow('{"c":');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal((await v1.post('{"c":null}')).status, 429); // 같은 사람 동시 둘째
+  assert.equal((await v1.feed()).status, 200); // 피드 자리는 그대로
+  await call(api, '/api/share/kick', { h: api.status().viewerList[0].h });
+  a.finish('null}');
+  assert.equal(await a.done, 404); // 기다리는 사이 내보냄 → 받지 않음
+  await api.stop();
+});
+
+test('커서 켜기: 보는 사람이 10명 넘으면 409 「10명 이하일 때」', async () => {
+  const { api, viewer } = await setup();
+  for (let i = 0; i < 11; i++) { const v = viewer(`198.51.100.${i + 1}`); await v.enter(`n${i}`); await v.feed(); }
+  const r = await call(api, '/api/share/cursors', { on: true });
+  assert.deepEqual([r.status, r.body.code], [409, 'viewers-over']);
+  assert.match(r.body.error, /10명 이하/);
+  await api.stop();
+});
+
+test('이메일 초대: presence 는 그 v 를 처음 본 곳(IP)에서만 — 남의 v 로 덮어쓰기 막기', async () => {
+  const { api, viewer } = await setup({ mode: 'invite' });
+  const me = viewer('192.0.2.10', 'me@example.com');
+  await me.feed();
+  await call(api, '/api/share/cursors', { on: true });
+  assert.equal((await me.post('{"c":null}')).status, 200);
+  const other = viewer('192.0.2.99', 'me@example.com');
+  assert.equal((await other.req(`presence?v=${me.v}`, { method: 'POST', body: '{"c":null}', headers: { origin: `https://t.trycloudflare.com`, 'content-type': 'application/json' } })).status, 404);
+  await api.stop();
+});
+
+test('표 줄이기: 8초 조용한 줄은 지우고 50줄까지', () => {
+  let t = 0;
+  const p = createPresence({ known: () => true, now: () => t });
+  p.set(true);
+  for (let i = 0; i < 60; i++) p.viewer(`v${i}`, null, { id: A, fx: 0, fy: 0 });
+  assert.equal(p.size(), 100); // 줄 · 익명 번호 각각 50까지
+  t += 20_000;
+  p.viewer('new', null, null);
+  assert.equal(p.size(), 2); // 옛 줄 · 번호 모두 지워짐 — 새 줄 하나 + 그 익명 번호
 });

@@ -70,5 +70,14 @@ test('공유 창: 내보내기 목록은 손잡이 h 와 이름(글자로만) ·
   assert.equal(el('#shd-cur-on').checked, true);
   run('globalThis.__posts = [];');
   await el('#shd-kick').on.click({ target: { closest: () => ({ dataset: { h: 'aaaaaaaaaaaaaaaa' } }) } });
-  assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts)')), [{ path: '/api/share/kick', body: { h: 'aaaaaaaaaaaaaaaa' } }]);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts)')), [{ path: '/api/share/kick', body: { h: 'aaaaaaaaaaaaaaaa', newPin: false } }]); // 대시보드 + PIN 아님
+  // 링크 + PIN: 「새 PIN 도」 줄이 보이고, 켜져 있으면 newPin: true
+  run(`share = { on: true, kind: 'dash', mode: 'pin', viewerList: [{ anon: 1, kind: 'anon', h: 'cccccccccccccccc' }] }; renderCurCtl();`);
+  assert.equal(el('#shd-kick-pin-row').hidden, false);
+  el('#shd-kick-pin').checked = true;
+  run('globalThis.__posts = [];');
+  await el('#shd-kick').on.click({ target: { closest: () => ({ dataset: { h: 'cccccccccccccccc' } }) } });
+  assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts)')), [{ path: '/api/share/kick', body: { h: 'cccccccccccccccc', newPin: true } }]);
+  run(`share = { on: true, kind: 'dash', mode: 'invite', viewerList: [{ name: 'a@x.com', kind: 'email', h: 'dddddddddddddddd' }] }; renderCurCtl();`);
+  assert.equal(el('#shd-kick-pin-row').hidden, true); // 이메일 초대엔 PIN 이 없음
 });
