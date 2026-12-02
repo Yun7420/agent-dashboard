@@ -338,3 +338,26 @@ test('함께 보기 POST 사전 셈(보안 검토 L2): 셈 없이 갈라지던 P
     assert.equal(await post(), 404);
   } finally { srv.close(); srv.closeAllConnections(); hd.close(); }
 });
+
+test('새 공유는 새 채팅 · 위치 표(앞 공유의 글이 4545 에 남던 버그): 공유 A 에서 글 → 끄고 공유 B → 빈 채팅 · 글 번호는 1 부터 · 함께 보기를 끄면 글이 지워진다', async () => {
+  const { api } = await setup();
+  await call(api, '/api/share/together', { on: true });
+  assert.deepEqual((await call(api, '/api/share/chat', { text: '공유 A 글' })).body, { n: 1 });
+  await call(api, '/api/share/presence', { s: 'claude:a', cs: 0 });
+  await new Promise((r) => setTimeout(r, 3100));
+  assert.deepEqual((await call(api, '/api/share/chat', { text: '또' })).body, { n: 2 });
+  const startedA = api.status().startedAt;
+  await api.stop();
+  const r = await call(api, '/api/share/start', { kind: 'dash', mode: 'pin', minutes: 15 });
+  assert.equal(r.status, 200);
+  await call(api, '/api/share/together', { on: true });
+  const b = (await call(api, '/api/share/presence', { s: null, cs: 0 })).body;
+  assert.deepEqual([b.chat, b.views], [[], []]); // 앞 공유의 글 · 위치를 이어받지 않음
+  assert.deepEqual((await call(api, '/api/share/chat', { text: '공유 B 첫 글' })).body, { n: 1 });
+  assert.notEqual(api.status().startedAt, startedA); // 화면이 공유가 바뀐 걸 아는 표
+  // 같은 공유에서 함께 보기를 끄면 글이 지워진다(다시 켜면 빈 채)
+  await call(api, '/api/share/together', { on: false });
+  await call(api, '/api/share/together', { on: true });
+  assert.deepEqual((await call(api, '/api/share/presence', { s: null, cs: 0 })).body.chat, []);
+  await api.stop();
+});

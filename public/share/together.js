@@ -2,11 +2,14 @@
 // 보는 위치: 지금 연 세션(불투명 id · 없으면 null)을 바뀔 때 + 10초마다 POST ./presence { s } — 피드를 받을 때마다 확인(따로 타이머 없음).
 // 받은 위치는 조직도 노드 · 왼쪽 카드 · 휴대폰 목록 카드 오른쪽 위에 이름 동그라미(겹치면 +N, 마우스를 올리면 이름). 채팅은 위치와 상관없이 늘 —
 // 피드에 &cs=<마지막 글 번호> 를 붙여 그 뒤 글만 받고, 쓰기는 POST ./chat { text }. 글 · 이름은 모두 글자로만(esc · textContent)
-let tgOn = false, tgCs = 0, tgSentS, tgSentAt = 0, tgViews = [], tgPin = true, tgUnread = 0, tgBelow = 0;
-// 채팅 창은 처음부터 펼침 — 접은 상태만 이 브라우저에 기억(저장이 막히면 펼친 채)
-const TG_FOLD = 'ad-share-chat-folded';
-let tgFolded = (() => { try { return localStorage.getItem(TG_FOLD) === '1'; } catch { return false; } })();
-const tgMsgs = [];
+let tgOn = false, tgCs = 0, tgSentS, tgSentAt = 0, tgViews = [], tgPin = true, tgUnread = 0, tgLast = null, tgChatOn = true;
+// 함께 보기 섹션은 처음부터 펼침 — 접은 상태 · 높이만 이 브라우저에 기억(저장이 막히면 기본값)
+const TG_FOLD = 'ad-share-chat-folded', TG_H = 'ad-share-chat-h';
+const tgGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const tgSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch { /* 저장 막힘 — 이번만 */ } };
+let tgFolded = tgGet(TG_FOLD) === '1', tgH = Number(tgGet(TG_H)) || null;
+let tgMsgs = [];
+const tgMine = new Set(); // 내가 보낸 글 번호(POST ./chat 의 답) — 읽지 않은 수에 안 셈
 window.togetherQ = () => (tgOn ? `&cs=${tgCs}` : ''); // share.js 의 첫 폴링은 이 파일보다 먼저 돌아서 window 에(없으면 빈 글)
 const tgName = (w) => (w === 'owner' ? `${t('Sharer')} ✓` : w?.name ?? t('Anonymous {n}', { n: w?.anon ?? '?' }));
 // 주인 표시(✓ · 강조색)는 서버가 who === 'owner' 로 준 것만 — 보는 사람 닉네임은 같은 글자여도 이 모양이 되지 않는다(예약 이름도 거절 — 보안 검토 M2)
@@ -17,18 +20,22 @@ const tgTone = (s) => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0,
 // share.js 의 폴링이 피드를 받을 때마다
 function togetherFeed(j) {
   const tg = j.together;
+  if (!tg && tgOn) tgReset(); // 함께 보기가 꺼지면 글 · cs · 읽지 않은 수를 비운다(다시 켜면 빈 채로)
   tgOn = Boolean(tg);
   $('sh-chat').hidden = !tgOn;
+  document.body.classList.toggle('tg-on', tgOn);
   tgViews = tg?.views ?? [];
   tgPin = Array.isArray(j.crowd?.list); // 링크 + PIN 은 명단(닉네임)이 오고, 이메일 초대는 수만 온다
   if (tg) {
     let added = 0;
-    for (const m of tg.chat ?? []) if (Number.isInteger(m.n) && m.n > tgCs) { tgMsgs.push(m); tgCs = m.n; added++; }
+    for (const m of tg.chat ?? []) if (Number.isInteger(m.n) && m.n > tgCs) {
+      tgMsgs.push(m); tgCs = m.n; added++;
+      if (!tgMine.has(m.n)) { tgUnread++; tgLast = m; }
+    }
     if (tgMsgs.length > 50) tgMsgs.splice(0, tgMsgs.length - 50);
-    if (tgFolded) tgUnread += added; // 접혀 있으면 알림 점에 개수
-    $('sh-chat-title').textContent = t('Chat · {n} viewing', { n: j.crowd?.count ?? 0 });
+    $('sh-chat-title').textContent = t('{n} viewing now', { n: j.crowd?.count ?? 0 });
+    tgChatOn = tg.chatOn;
     renderChat(tg, added);
-    tgFold(tgFolded);
     sendView();
   }
   paintViews();
@@ -75,12 +82,16 @@ function paintViews() {
   $('sh-views').innerHTML = svg;
 }
 
-// 채팅 창: 최근 글(보낸 사람 · 시각 · 본문 — 글자로만) · 쓸 수 있으면 입력 칸, 아니면 까닭(닉네임 없음 · 이메일 초대 · 채팅 꺼짐).
-// 새 글이 오면 맨 아래로 — 위로 올려 읽는 중이면 붙잡지 않고 「새 글 N개 ↓」
+// 함께 보기 섹션: 넓은 화면은 왼쪽 목록 칸 아래(위 경계를 끌어 높이), 좁으면 아래 시트(접으면 바닥 띠). 글 줄은 보낸 사람(굵게 · 주인은 강조색 + ✓) · 시각 · 본문 — 글자로만.
+// 쓸 수 있으면 입력 칸, 아니면 까닭(닉네임 없음 · 이메일 초대 · 채팅 꺼짐). 읽지 않은 글은 머리 숫자 · 머리줄 알약 · 탭 제목에 — 섹션이 보이고 맨 아래까지 봤을 때만 읽음
 const tgTime = (at) => (Number.isFinite(at) ? new Date(at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+const tgUl = () => $('sh-chat-list');
+const tgBottom = () => { const ul = tgUl(); return !ul.children?.length || ul.scrollHeight - ul.scrollTop - ul.clientHeight < 30; };
+const tgShown = () => tgOn && !tgFolded && !document.hidden;
+const tgBase = document.title;
+function tgReset() { tgMsgs = []; tgCs = 0; tgUnread = 0; tgLast = null; tgMine.clear(); tgUl().textContent = ''; tgPaint(); }
 function renderChat(tg, added = 0) {
-  const ul = $('sh-chat-list');
-  const atBottom = !ul.children?.length || ul.scrollHeight - ul.scrollTop - ul.clientHeight < 30;
+  const ul = tgUl(), stick = tgBottom();
   if (added || !ul.children?.length) {
     ul.textContent = '';
     for (const m of tgMsgs) {
@@ -88,48 +99,92 @@ function renderChat(tg, added = 0) {
       const who = document.createElement('b');
       who.className = tgOwn(m.who).trim(); // 주인 글만 다른 모양
       who.textContent = tgName(m.who);
-      const txt = document.createElement('span');
-      txt.className = 'tg-tx';
-      txt.textContent = m.text;
       const when = document.createElement('time');
       when.textContent = tgTime(m.at);
-      li.append(who, txt, when);
+      const txt = document.createElement('p');
+      txt.textContent = m.text;
+      li.append(who, when, txt);
       ul.append(li);
     }
-    if (atBottom) { ul.scrollTop = ul.scrollHeight; tgBelow = 0; } else tgBelow += added;
+    if (stick) ul.scrollTop = ul.scrollHeight;
   }
-  $('sh-chat-new').hidden = !tgBelow;
-  $('sh-chat-new').textContent = t('{n} new ↓', { n: tgBelow });
+  $('sh-chat-empty').hidden = tgMsgs.length > 0;
   $('sh-chat-form').hidden = !tg.canChat;
   const why = !tg.chatOn ? t('Chat is turned off') : tg.canChat ? '' : tgPin ? t('Set a nickname to chat (open the link again in a new window and enter a nickname)') : t('This invite can only read the chat');
   $('sh-chat-note').textContent = why;
   $('sh-chat-note').hidden = !why;
+  tgPaint();
 }
-// 접기 · 펴기: 접으면 「채팅」 단추(새 글 개수), 펴면 창 — 접은 상태는 이 브라우저에 기억
-function tgFold(folded) {
-  tgFolded = folded;
-  if (!folded) tgUnread = 0;
-  $('sh-chat-panel').hidden = folded;
-  $('sh-chat-btn').hidden = !folded;
-  $('sh-chat-btn').setAttribute('aria-expanded', String(!folded));
-  $('sh-chat-dot').hidden = !tgUnread;
-  $('sh-chat-dot').textContent = tgUnread > 99 ? '99+' : String(tgUnread);
+// 읽음 확인 → 머리 숫자 · 「새 글 N개 ↓」 · 머리줄 알약 · 탭 제목 · 접힘 · 높이
+function tgPaint() {
+  if (tgShown() && tgBottom()) tgUnread = 0;
+  const n = tgUnread, nt = n > 99 ? '99+' : String(n);
+  $('sh-chat').classList.toggle('folded', tgFolded);
+  document.body.classList.toggle('tg-folded', tgFolded);
+  $('sh-chat-head').setAttribute('aria-expanded', String(!tgFolded));
+  $('sh-chat-n').hidden = !n;
+  $('sh-chat-n').textContent = nt;
+  $('sh-chat-new').hidden = !n || tgFolded;
+  $('sh-chat-new').textContent = t('{n} new ↓', { n });
+  const pill = $('sh-pill'), was = pill.dataset.n;
+  pill.hidden = !tgOn || !n || !tgLast;
+  if (!pill.hidden) {
+    $('sh-pill-t').textContent = `${tgName(tgLast.who)}: ${tgLast.text}`;
+    $('sh-pill-n').textContent = nt;
+    pill.setAttribute('aria-label', t('Unread chat: {n}', { n }));
+    if (was !== nt) { pill.classList.remove('flash'); void pill.offsetWidth; pill.classList.add('flash'); clearTimeout(tgPaint.flash); tgPaint.flash = setTimeout(() => pill.classList.remove('flash'), 1600); } // 새 글이 오면 잠깐 강조
+  }
+  pill.dataset.n = pill.hidden ? '' : nt;
+  document.title = tgOn && n ? `💬 ${nt} · ${tgBase}` : tgBase;
+  tgHeight();
 }
-const tgRemember = (folded) => { try { if (folded) localStorage.setItem(TG_FOLD, '1'); else localStorage.removeItem(TG_FOLD); } catch { /* 저장 막힘 — 이번만 */ } };
-$('sh-chat-btn').addEventListener('click', () => { tgFold(false); tgRemember(false); const ul = $('sh-chat-list'); ul.scrollTop = ul.scrollHeight; });
-$('sh-chat-fold').addEventListener('click', () => { tgFold(true); tgRemember(true); });
-$('sh-chat-new').addEventListener('click', () => { const ul = $('sh-chat-list'); ul.scrollTop = ul.scrollHeight; tgBelow = 0; $('sh-chat-new').hidden = true; });
-$('sh-chat-list').addEventListener('scroll', () => { const ul = $('sh-chat-list'); if (ul.scrollHeight - ul.scrollTop - ul.clientHeight < 30) { tgBelow = 0; $('sh-chat-new').hidden = true; } });
+// 높이(넓은 화면 목록 칸 아래일 때만 쓰임): 저장값 → 없으면 칸의 40%(최소 220), 칸 높이 - 160 을 넘지 않게
+function tgHeight(h = tgH) {
+  const col = innerHeight - 56;
+  const v = Math.round(Math.min(Math.max(Number.isFinite(h) ? h : Math.max(220, col * 0.4), 160), Math.max(160, col - 160)));
+  document.body.style.setProperty('--tgh', `${v}px`);
+  return v;
+}
+function tgOpen(open) {
+  tgFolded = !open;
+  tgSet(TG_FOLD, open ? null : '1');
+  if (open) { const ul = tgUl(); ul.scrollTop = ul.scrollHeight; }
+  tgPaint();
+}
+$('sh-chat-head').addEventListener('click', () => tgOpen(tgFolded));
+$('sh-pill').addEventListener('click', () => { tgOpen(true); $('sh-chat-in').focus(); });
+$('sh-chat-new').addEventListener('click', () => { const ul = tgUl(); ul.scrollTop = ul.scrollHeight; tgPaint(); });
+$('sh-chat-list').addEventListener('scroll', () => { if (tgUnread && tgBottom()) tgPaint(); });
+document.addEventListener('visibilitychange', () => { if (tgUnread) tgPaint(); });
+addEventListener('resize', () => tgHeight());
+// 위 경계 끌기 · ↑↓(24px) — 놓으면 기억
+$('sh-chat-grip').addEventListener('pointerdown', (e) => {
+  const y0 = e.clientY, h0 = tgHeight();
+  const move = (ev) => tgHeight(h0 + y0 - ev.clientY);
+  const up = (ev) => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); tgH = tgHeight(h0 + y0 - ev.clientY); tgSet(TG_H, tgH); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+  e.preventDefault();
+});
+$('sh-chat-grip').addEventListener('keydown', (e) => {
+  const d = { ArrowUp: 24, ArrowDown: -24 }[e.key];
+  if (!d) return;
+  tgH = tgHeight(tgHeight() + d); tgSet(TG_H, tgH);
+  e.preventDefault();
+});
 // 남은 글자 수(120 — 서버와 같은 셈: 글자 단위)
 $('sh-chat-in').addEventListener('input', () => { $('sh-chat-left').textContent = String(120 - [...$('sh-chat-in').value].length); });
-for (const id of ['sh-chat-fold', 'sh-chat-in']) { const el = $(id); for (const a of ['aria-label', 'title']) if (el.getAttribute?.(a)) el.setAttribute(a, t(el.getAttribute(a))); }
+for (const id of ['sh-chat', 'sh-chat-grip', 'sh-chat-in']) { const el = $(id); for (const a of ['aria-label', 'title', 'placeholder']) if (el.getAttribute?.(a)) el.setAttribute(a, t(el.getAttribute(a))); }
 $('sh-chat-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = $('sh-chat-in').value.trim();
   if (!text) return;
   try {
     const r = await fetch(`./chat?v=${VID}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), cache: 'no-store', redirect: 'manual' });
-    if (r.ok) { $('sh-chat-in').value = ''; $('sh-chat-left').textContent = '120'; $('sh-chat-note').hidden = true; return; }
+    if (r.ok) {
+      const n = (await r.json().catch(() => ({}))).n;
+      if (Number.isInteger(n)) tgMine.add(n);
+      $('sh-chat-in').value = ''; $('sh-chat-left').textContent = '120'; $('sh-chat-note').hidden = true; return;
+    }
     $('sh-chat-note').textContent = r.status === 429 ? t('Please slow down a little') : t('Could not send');
     $('sh-chat-note').hidden = false;
   } catch { /* 다음에 */ }

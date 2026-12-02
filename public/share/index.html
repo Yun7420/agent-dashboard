@@ -22,6 +22,7 @@
   <b class="sh-brand">Agent <span>Dashboard</span></b>
   <span class="sh-top-title" data-i18n="Dashboard (view only)"></span>
   <span class="sh-sys" id="sh-sys" hidden></span>
+  <button type="button" id="sh-pill" class="tg-pill" hidden><span aria-hidden="true">💬</span><span class="tg-pill-t" id="sh-pill-t"></span><em id="sh-pill-n"></em></button>
 </div>
 <aside class="sh-side" id="sh-side" aria-label="Sessions" hidden></aside>
 <!-- 넓은 화면 가운데 조직도(org.js) — 오른쪽 대화 칸(머리 · 대화)은 아래 그대로 -->
@@ -63,17 +64,18 @@
   <div id="sh-cmds"></div>
 </main>
 <footer class="sh-foot" data-i18n="Shared from Agent Dashboard · updates every 2 seconds"></footer>
-<!-- 함께 보기 채팅(together.js) — 주인이 켰을 때만, 오른쪽 아래에서 접고 펼침 -->
-<div class="tg-chat" id="sh-chat" hidden>
-  <button type="button" class="tg-chat-btn" id="sh-chat-btn" aria-expanded="true" aria-controls="sh-chat-panel" hidden><span data-i18n="Chat"></span><span class="tg-dot" id="sh-chat-dot" hidden></span></button>
-  <div class="tg-chat-panel" id="sh-chat-panel">
-    <div class="tg-chat-head"><b id="sh-chat-title"></b><button type="button" class="tg-chat-fold" id="sh-chat-fold" aria-label="Fold chat" title="Fold chat">–</button></div>
-    <ul class="tg-chat-list" id="sh-chat-list" aria-live="polite"></ul>
-    <button type="button" class="tg-chat-new" id="sh-chat-new" hidden></button>
-    <form class="tg-chat-form" id="sh-chat-form"><input id="sh-chat-in" maxlength="120" autocomplete="off" aria-label="Message" aria-describedby="sh-chat-left"><span class="tg-chat-left" id="sh-chat-left">120</span><button type="submit" data-i18n="Send"></button></form>
-    <p class="tg-chat-note" id="sh-chat-note" role="status" hidden></p>
+<!-- 함께 보기 섹션(together.js) — 주인이 켰을 때만: 넓은 화면은 왼쪽 목록 칸 아래(위 경계를 끌어 높이), 좁으면 아래 시트 -->
+<section class="tg-sec" id="sh-chat" aria-label="Watching together" hidden>
+  <div class="tg-grip" id="sh-chat-grip" role="separator" aria-orientation="horizontal" aria-label="Resize chat" title="Resize chat" tabindex="0"></div>
+  <button type="button" class="tg-head" id="sh-chat-head" aria-expanded="true" aria-controls="sh-chat-body"><b data-i18n="Watching together"></b><span class="tg-sub" id="sh-chat-title"></span><em class="tg-n" id="sh-chat-n" hidden></em><svg class="tg-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="tg-body" id="sh-chat-body">
+    <ul class="tg-list" id="sh-chat-list" aria-live="polite"></ul>
+    <p class="tg-empty" id="sh-chat-empty" data-i18n="No messages yet"></p>
+    <button type="button" class="tg-new" id="sh-chat-new" hidden></button>
+    <form class="tg-form" id="sh-chat-form"><div class="tg-box"><input id="sh-chat-in" maxlength="120" autocomplete="off" placeholder="Send a message" aria-label="Message" aria-describedby="sh-chat-left"><span class="tg-left" id="sh-chat-left">120</span><button type="submit" class="primary" data-i18n="Send"></button></div></form>
+    <p class="tg-note" id="sh-chat-note" role="status" hidden></p>
   </div>
-</div>
+</section>
 <script src="./dict.js"></script>
 <script src="./md.js"></script>
 <script src="./share.js"></script>

@@ -12,12 +12,12 @@ const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turn
 
 function load(responses, store = {}, { storageBlocked = false, wide = false } = {}) {
   const els = {};
-  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }), parentElement: null, append(...cs) { for (const c of cs) { c.parentElement = this; (this.children ??= []).push(c); } }, insertBefore(c) { c.parentElement = this; } });
+  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), _t: '', get textContent() { return this._t; }, set textContent(v) { this._t = v; if (v === '' && this.children) this.children.length = 0; }, innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { on: new Set(), add() {}, remove() {}, toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }), parentElement: null, append(...cs) { for (const c of cs) { c.parentElement = this; (this.children ??= []).push(c); } }, insertBefore(c) { c.parentElement = this; } });
   const calls = [], timers = [], saved = {}, reloads = [], intervals = [];
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: (q) => ({ matches: wide && q.includes('min-width'), addEventListener() {} }), addEventListener() {},
-    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, createElement: (tag) => ({ tag, children: [], textContent: '', className: '', title: '', append(...c) { this.children.push(...c); } }), documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
-    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval: (fn) => intervals.push(fn), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
+    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, createElement: (tag) => ({ tag, children: [], textContent: '', className: '', title: '', append(...c) { this.children.push(...c); } }), documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } }, style: { vars: {}, setProperty(k, v) { this.vars[k] = v; } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
+    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, innerHeight: 1000, removeEventListener() {}, setInterval: (fn) => intervals.push(fn), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   ctx.window = ctx;
@@ -313,12 +313,12 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   assert.deepEqual([kids[2].children[0].className, kids[2].children[0].textContent], ['', '공유한 사람 팬']); // 비슷한 닉네임은 보통 모양
   assert.match(svg, /class="tg-vw c\d own"/); // 주인 동그라미만 own(✓)
   assert.equal((svg.match(/ own"/g) ?? []).length, 1);
-  assert.equal(li.children[1].textContent, '<script>x</script>');
+  assert.equal(li.children[2].textContent, '<script>x</script>');
   assert.equal(p.els['sh-chat-form'].hidden, true); // 닉네임 없음
   assert.match(p.els['sh-chat-note'].textContent, /닉네임을 정하면/);
   assert.equal(p.els['sh-chat'].hidden, false);
-  assert.equal(p.els['sh-chat-panel'].hidden, false); // 함께 보기가 켜지면 처음부터 펼침
-  assert.equal(p.els['sh-chat-btn'].hidden, true);
+  assert.equal(p.els['sh-chat'].classList.on.has('folded'), false); // 함께 보기가 켜지면 처음부터 펼침
+  assert.equal(p.els['sh-chat-head'].attrs['aria-expanded'], 'true');
   const pres = p.calls.find((c) => /presence/.test(c.url));
   assert.deepEqual(JSON.parse(pres.opts.body), { s: null });
   // 다음 피드는 &cs=1 · 같은 위치면 10초 안에는 다시 안 보냄
@@ -331,44 +331,57 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   await p.poll();
   assert.equal(p.els['sh-views'].innerHTML, '');
   assert.equal(p.els['sh-chat'].hidden, true);
+  assert.deepEqual([p.els['sh-chat-list'].children.length, p.els['sh-pill'].hidden], [0, true]); // 꺼지면 글 · 알약도 비움(다시 켜면 빈 채로)
   await p.poll(); // 그다음 피드부터 cs 없음
   assert.doesNotMatch(p.calls.at(-1).url, /cs=/);
 });
 
-test('채팅 창(보기 페이지): 글마다 보낸 사람 · 시각 · 본문 · 접기는 이 브라우저에 기억 · 접힘 중 새 글 개수 · 위로 올려 읽는 중이면 붙잡지 않고 「새 글 N개 ↓」 · 남은 글자 수 · Enter(폼 보내기)', async () => {
+test('함께 보기 섹션(보기 페이지): 글 줄(보낸 사람 · 시각 · 본문) · 머리 「N명 보는 중」 · 빈 상태 한 줄 · 읽지 않은 수는 보이고 맨 아래일 때만 0 · 내 글은 안 셈 · 머리줄 알약 · 탭 제목 · 접기 · 높이 기억 · 남은 글자 · Enter', async () => {
   const A = 'AAAAAAAAAAAAAAAA';
   const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: A, status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
   const at = new Date(2026, 11, 2, 9, 5).getTime();
   const tg = (chat) => ({ views: [], chat, chatOn: true, canChat: true });
-  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg([{ n: 1, who: 'owner', text: '첫 글', at }]), snap: dash })]);
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg([]), snap: dash })], {}, { wide: true });
   await tick();
-  const li = p.els['sh-chat-list'].children[0];
-  assert.deepEqual(li.children.map((c) => c.textContent), ['공유한 사람 ✓', '첫 글', '09:05']); // 보낸 사람 · 본문 · 시각
-  assert.equal(p.els['sh-chat-title'].textContent, '채팅 · 3명 보는 중');
-  const more = (n, k) => { p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg(Array.from({ length: k }, (_, i) => ({ n: n + i, who: { name: 'B' }, text: `글 ${n + i}`, at }))) }); }; };
-  // 위로 올려 읽는 중(맨 아래에서 멂) → 붙잡지 않고 「새 글 N개 ↓」
-  Object.assign(p.els['sh-chat-list'], { scrollHeight: 1000, scrollTop: 100, clientHeight: 300 });
-  more(2, 2); await p.poll();
-  assert.equal(p.els['sh-chat-list'].scrollTop, 100);
-  assert.deepEqual([p.els['sh-chat-new'].hidden, p.els['sh-chat-new'].textContent], [false, '새 글 2개 ↓']);
-  // 맨 아래에 있으면 따라 내려감
-  Object.assign(p.els['sh-chat-list'], { scrollHeight: 1000, scrollTop: 700, clientHeight: 300 });
-  more(4, 1); await p.poll();
-  assert.equal(p.els['sh-chat-list'].scrollTop, 1000);
-  // 접기 → 기억(이 브라우저) · 접힌 동안 새 글 개수
-  p.els['sh-chat-fold'].on.click();
+  assert.equal(p.els['sh-chat-empty'].hidden, false); // 아직 대화가 없어요
+  assert.equal(p.els['sh-chat-title'].textContent, '3명 보는 중');
+  assert.equal(p.ctx.document.body.style.vars['--tgh'], '378px'); // (1000 - 56) 의 40%
+  const ul = p.els['sh-chat-list'];
+  const more = (chat) => { p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg(chat) }); }; };
+  Object.assign(ul, { scrollHeight: 900, scrollTop: 600, clientHeight: 300 });
+  more([{ n: 1, who: 'owner', text: '첫 글', at }]); await p.poll();
+  assert.deepEqual(ul.children.at(-1).children.map((c) => c.textContent), ['공유한 사람 ✓', '09:05', '첫 글']);
+  assert.deepEqual([ul.scrollTop, p.els['sh-chat-n'].hidden, p.els['sh-pill'].hidden], [900, true, true]); // 맨 아래 → 바로 읽음
+  // 위로 올려 읽는 중: 붙잡지 않고 숫자 · 「새 글 N개 ↓」 · 알약 · 탭 제목
+  Object.assign(ul, { scrollTop: 100 });
+  more([{ n: 2, who: { name: 'B' }, text: '둘', at }, { n: 3, who: { name: 'B' }, text: '셋이에요', at }]); await p.poll();
+  assert.equal(ul.scrollTop, 100);
+  assert.deepEqual([p.els['sh-chat-n'].textContent, p.els['sh-chat-new'].textContent, p.els['sh-pill'].hidden, p.els['sh-pill-t'].textContent], ['2', '새 글 2개 ↓', false, 'B: 셋이에요']);
+  assert.match(p.ctx.document.title, /^💬 2 · /);
+  // 맨 아래까지 내리면 읽음
+  Object.assign(ul, { scrollTop: 600 }); p.els['sh-chat-list'].on.scroll();
+  assert.deepEqual([p.els['sh-chat-n'].hidden, p.els['sh-pill'].hidden], [true, true]);
+  assert.doesNotMatch(p.ctx.document.title, /💬/);
+  // 접기 → 기억 · 접힌 동안 새 글은 읽지 않은 채 → 알약 누르면 펼침 · 읽음
+  p.els['sh-chat-head'].on.click();
   assert.equal(p.saved['ad-share-chat-folded'], '1');
-  assert.deepEqual([p.els['sh-chat-panel'].hidden, p.els['sh-chat-btn'].hidden], [true, false]);
-  more(5, 3); await p.poll();
-  assert.deepEqual([p.els['sh-chat-dot'].hidden, p.els['sh-chat-dot'].textContent], [false, '3']);
-  p.els['sh-chat-btn'].on.click();
-  assert.deepEqual([p.els['sh-chat-panel'].hidden, p.els['sh-chat-dot'].hidden], [false, true]);
-  // 남은 글자 수 · Enter(입력 칸에서 Enter = 폼 submit)
+  assert.equal(p.ctx.document.body.classList.on.has('tg-folded'), true);
+  more([{ n: 4, who: { name: 'B' }, text: '넷', at }]); await p.poll();
+  assert.equal(p.els['sh-chat-n'].textContent, '1');
+  p.els['sh-pill'].on.click();
+  assert.deepEqual([p.els['sh-chat'].classList.on.has('folded'), p.els['sh-chat-n'].hidden, p.els['sh-pill'].hidden], [false, true, true]);
+  // 높이 ↑ 키 → 기억
+  p.els['sh-chat-grip'].on.keydown({ key: 'ArrowUp', preventDefault() {} });
+  assert.equal(p.saved['ad-share-chat-h'], '402');
+  // 남은 글자 · Enter → 보낸 글 번호(답의 n)는 내 글이라 위로 올려 있어도 안 셈
   p.els['sh-chat-in'].value = '안녕하세요';
   p.els['sh-chat-in'].on.input();
   assert.equal(p.els['sh-chat-left'].textContent, '115');
-  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return { status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json' }, json: async () => ({ n: 9 }) }; };
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ n: 5 }); };
   await p.els['sh-chat-form'].on.submit({ preventDefault() {} });
   assert.deepEqual(JSON.parse(p.calls.at(-1).opts.body), { text: '안녕하세요' });
   assert.deepEqual([p.els['sh-chat-in'].value, p.els['sh-chat-left'].textContent], ['', '120']);
+  Object.assign(ul, { scrollTop: 100 });
+  more([{ n: 5, who: { name: '나' }, text: '안녕하세요', at }]); await p.poll();
+  assert.equal(p.els['sh-chat-n'].hidden, true);
 });

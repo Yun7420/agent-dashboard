@@ -53,3 +53,15 @@ test('Esc: 말풍선이 떠 있으면 말풍선만 닫고 기본 동작(모달 �
   for (const fn of keys) fn(e);
   assert.deepEqual([e.prevented, e.stopped, run('tip.el')], [true, true, null]);
 });
+
+test('탭 제목: 승인 필요 수와 읽지 않은 함께 보기 채팅 수를 따로(섞이지 않게) — 「(1) 승인 필요 · 💬 3 · Agent Dashboard」', async () => {
+  const { run, document } = load({ supported: true });
+  run(`notifyChanges(${JSON.stringify(S('idle'))}, ${JSON.stringify(S('waiting'))})`);
+  assert.match(document.title, /^\(1\) .+ · Agent Dashboard$/);
+  run('titleChat = 3; paintTitle();');
+  assert.match(document.title, /^\(1\) .+ · 💬 3 · Agent Dashboard$/);
+  run(`notifyChanges(${JSON.stringify(S('waiting'))}, ${JSON.stringify(S('idle'))})`); // 승인이 끝나도 채팅 수는 그대로
+  assert.equal(document.title, '💬 3 · Agent Dashboard');
+  run('titleChat = 0; paintTitle();');
+  assert.equal(document.title, 'Agent Dashboard');
+});

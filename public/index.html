@@ -31,6 +31,8 @@
   <!-- 컴퓨터 전체 CPU · 메모리(13-controls.js renderSysload) — 6~10초마다 바뀌어 화면 읽기에 알리지 않는다(aria-live 없음, 뜻은 aria-label) -->
   <span id="sysload" class="sysload" tabindex="0" hidden></span>
   <span id="conn" role="status" hidden></span>
+  <!-- 함께 보기 새 글 소식(25-chat.js): 읽지 않은 글이 있을 때만 「💬 보낸 사람: 글 (N)」 — 누르면 섹션을 펴고 입력 칸으로 -->
+  <button type="button" id="tg-pill" class="tg-pill" hidden><span aria-hidden="true">💬</span><span class="tg-pill-t" id="tg-pill-t"></span><em id="tg-pill-n"></em></button>
   </div>
   <!-- 맨 위 가운데 기록 검색: 칸에 바로 치면 바로 아래 결과 목록(18-search.js). 좁은 화면은 🔍 를 누르면 칸이 머리 폭으로 펼쳐진다 -->
   <div class="gs" id="gs">
@@ -75,6 +77,18 @@
   <div id="list"></div>
 </aside>
 <button type="button" class="edge-tab" id="aside-fold" title="Fold list" aria-label="Fold list" aria-expanded="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+<!-- 함께 보기 섹션(25-chat.js) — 대시보드 보기 공유에서 켰을 때만: 넓은 화면은 왼쪽 목록 칸 아래(위 경계를 끌어 높이), 목록이 접혔거나 좁으면 아래 시트 -->
+<section class="tg-sec" id="tg-chat" aria-label="Watching together" hidden>
+  <div class="tg-grip" id="tg-chat-grip" role="separator" aria-orientation="horizontal" aria-label="Resize chat" title="Resize chat" tabindex="0"></div>
+  <button type="button" class="tg-head" id="tg-chat-head" aria-expanded="true" aria-controls="tg-chat-body"><b>Watching together</b><span class="tg-sub" id="tg-chat-title"></span><em class="tg-n" id="tg-chat-n" hidden></em><svg class="tg-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="tg-body" id="tg-chat-body">
+    <ul class="tg-list" id="tg-chat-list" aria-live="polite"></ul>
+    <p class="tg-empty" id="tg-chat-empty">No messages yet</p>
+    <button type="button" class="tg-new" id="tg-chat-new" hidden></button>
+    <form class="tg-form" id="tg-chat-form"><div class="tg-box"><input id="tg-chat-in" maxlength="120" autocomplete="off" placeholder="Send a message" aria-label="Message" aria-describedby="tg-chat-left"><span class="tg-left" id="tg-chat-left">120</span><button type="submit" class="primary">Send</button></div></form>
+    <p class="tg-note" id="tg-chat-note" role="status" hidden>Chat is turned off</p>
+  </div>
+</section>
 <main>
   <!-- 바탕: 고른 세션의 대화 창 사용률(최근 24시간)을 흐리게 — 마우스는 조직도가 받는다(07-center.js) -->
   <div class="spot" id="spot" aria-hidden="true"></div>
@@ -97,17 +111,6 @@
   <div class="menu-pop" id="limits-pop" role="group" aria-label="Claude account usage limits">
     <div id="limits-body"></div>
     <div class="lp-foot"><span id="limits-asof"></span><span id="limits-sw"></span></div>
-  </div>
-  <!-- 함께 보기 채팅(24-together.js) — 대시보드 보기 공유에서 켰을 때만, 오른쪽 아래에서 접고 펼침 -->
-  <div class="tg-chat" id="tg-chat" hidden>
-    <button type="button" class="tg-chat-btn" id="tg-chat-btn" aria-expanded="true" aria-controls="tg-chat-panel" hidden><span>Chat</span><span class="tg-dot" id="tg-chat-dot" hidden></span></button>
-    <div class="tg-chat-panel" id="tg-chat-panel">
-      <div class="tg-chat-head"><b id="tg-chat-title"></b><button type="button" class="tg-chat-fold" id="tg-chat-fold" aria-label="Fold chat" title="Fold chat">–</button></div>
-      <ul class="tg-chat-list" id="tg-chat-list" aria-live="polite"></ul>
-      <button type="button" class="tg-chat-new" id="tg-chat-new" hidden></button>
-      <form class="tg-chat-form" id="tg-chat-form"><input id="tg-chat-in" maxlength="120" autocomplete="off" aria-label="Message" aria-describedby="tg-chat-left"><span class="tg-chat-left" id="tg-chat-left">120</span><button type="submit">Send</button></form>
-      <p class="tg-chat-note" id="tg-chat-note" role="status" hidden>Chat is turned off</p>
-    </div>
   </div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>
   <!-- 오른쪽 아래: 조직도 + · − · ⌖ 제자리로 한 덩어리(07-center.js) — 키 + · - · 0 -->
@@ -448,5 +451,6 @@
 <script src="/js/22-share.js"></script>
 <script src="/js/23-lock.js"></script>
 <script src="/js/24-together.js"></script>
+<script src="/js/25-chat.js"></script>
 </body>
 </html>

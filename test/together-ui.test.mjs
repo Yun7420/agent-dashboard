@@ -8,7 +8,7 @@ import { loadFront } from './_helpers/vm.mjs';
 const els = {};
 const mk = (tag) => {
   const kids = {};
-  return { tag, hidden: false, innerHTML: '', textContent: '', className: '', title: '', dataset: {}, style: {}, children: [], on: {}, checked: false, disabled: false, attrs: {},
+  return { tag, hidden: false, innerHTML: '', _t: '', get textContent() { return this._t; }, set textContent(v) { this._t = v; if (v === '') this.children.length = 0; }, className: '', title: '', dataset: {}, style: {}, children: [], on: {}, checked: false, disabled: false, attrs: {},
     addEventListener(k, fn) { this.on[k] = fn; }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; },
     querySelector(q) { return q === '.tg-vws' ? this.children.find((c) => c.className === 'tg-vws') ?? null : (kids[q] ??= mk(q)); }, querySelectorAll: () => [],
     append(...cs) { this.children.push(...cs); }, remove() { this.removed = true; }, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } };
@@ -20,8 +20,10 @@ card.querySelector = (q) => (q === '.tg-vws' ? card.children.find((c) => c.class
 el('#list').querySelectorAll = () => [card];
 const nodeG = { dataset: { key: 'claude:a' }, getAttribute: () => 'translate(100,200)', querySelector: () => ({ getAttribute: () => '152' }) };
 el('#viewport').querySelectorAll = () => [nodeG];
-const { run } = loadFront(['00-md.js', '01-core.js', '22-share.js', '24-together.js'], {
-  window: {}, document: { querySelector: el, querySelectorAll: () => [], createElement: mk, addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true },
+const bodyCls = new Set(), bodyVars = {};
+const { run } = loadFront(['00-md.js', '01-core.js', '22-share.js', '24-together.js', '25-chat.js'], {
+  window: {}, document: { querySelector: el, querySelectorAll: () => [], createElement: mk, addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: (c) => bodyCls.has(c), toggle: (c, on) => (on ? bodyCls.add(c) : bodyCls.delete(c)) }, style: { setProperty: (k, v) => { bodyVars[k] = v; } } }, hidden: true },
+  getComputedStyle: () => ({ display: 'flex' }), innerHeight: 1000, addEventListener() {},
   localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn, ms) => timeouts.push({ fn, ms }), clearTimeout() {}, MutationObserver: class { observe() {} disconnect() {} },
   fetch: () => new Promise(() => {}),
 });
@@ -43,7 +45,7 @@ test('꺼져 있거나 세션 공유면 안 물음 · 켜지면 고른 세션 ke
   assert.match(el('#views-g').innerHTML, /&lt;b&gt;민지&lt;\/b&gt;/);
   assert.doesNotMatch(el('#views-g').innerHTML, /<b>/);
   const li = el('#tg-chat-list').children[0];
-  assert.deepEqual([li.children[0].textContent, li.children[1].textContent], ['<img>', '<script>']);
+  assert.deepEqual([li.children[0].textContent, li.children[2].textContent], ['<img>', '<script>']);
   assert.equal(li.children[0].className, ''); // 보는 사람 글은 주인 모양 아님
   assert.deepEqual([el('#tg-chat-list').children[1].children[0].className, el('#tg-chat-list').children[1].children[0].textContent], ['own', '공유한 사람 ✓']); // 주인 글만
   assert.equal(box.children[0].className.includes('own'), true); // 주인 동그라미(owner)만 own · ✓
@@ -83,34 +85,92 @@ test('채팅 끄면 입력 칸 대신 안내 · 보내기는 /api/share/chat · 
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts[0])')), { path: '/api/share/kick', body: { h: 'aaaaaaaaaaaaaaaa', newPin: true } });
 });
 
-test('채팅 창(본체): 처음부터 펼침 · 글마다 보낸 사람 · 본문 · 시각 · 접기는 pref.chatFolded(이 브라우저) · 접힌 동안 새 글 개수 · 읽는 중이면 붙잡지 않음 · 남은 글자 수 · Enter', async () => {
+test('함께 보기 섹션(본체): 처음부터 펼침 · 글 줄(보낸 사람 · 시각 · 본문 · 주인 ✓) · 빈 상태 한 줄 · 읽지 않은 수는 섹션이 보이고 맨 아래일 때만 0 · 머리줄 알약(새 글 · 누르면 펼침 · 다 읽으면 숨김) · 접기 기억 · 높이 끌기 기억 · 남은 글자 · Enter', async () => {
   live();
-  Object.assign(el('#tg-chat-list'), { scrollHeight: 900, scrollTop: 600, clientHeight: 300 }); // 맨 아래(앞 시험의 흉내 값 지움)
-  el('#tg-chat-new').on.click();
-  run(`delete pref.chatFolded; globalThis.__reply = { views: [], chat: [{ n: 50, who: { name: 'B' }, text: '하나', at: new Date(2026, 11, 2, 14, 7).getTime() }], chatOn: true };`);
+  run(`document.hidden = false; delete pref.chatFolded; delete pref.chatH; chatReset(); globalThis.__reply = { views: [], chat: [], chatOn: true };`);
+  const ul = el('#tg-chat-list');
   await run('tgTick()');
-  assert.deepEqual([el('#tg-chat-panel').hidden, el('#tg-chat-btn').hidden], [false, true]); // 기본 열림
-  const last = () => el('#tg-chat-list').children.at(-1);
-  assert.deepEqual(last().children.map((c) => c.textContent), ['B', '하나', '14:07']);
-  // 위로 올려 읽는 중 → 붙잡지 않고 「새 글 N개 ↓」
-  Object.assign(el('#tg-chat-list'), { scrollHeight: 900, scrollTop: 50, clientHeight: 300 });
-  run(`globalThis.__reply = { views: [], chat: [{ n: 51, who: { name: 'B' }, text: '둘', at: 1 }, { n: 52, who: { name: 'B' }, text: '셋', at: 1 }], chatOn: true };`);
+  assert.deepEqual([el('#tg-chat').hidden, el('#tg-chat').classList ? true : true, el('#tg-chat-head').getAttribute('aria-expanded'), el('#tg-chat-empty').hidden], [false, true, 'true', false]); // 기본 열림 · 빈 상태 한 줄
+  assert.equal(bodyCls.has('tg-on'), true);
+  assert.equal(bodyVars['--tgh'], '376px'); // 칸(1000 - 60)의 40%
+  // 맨 아래에서 받은 글은 바로 읽음
+  Object.assign(ul, { scrollHeight: 900, scrollTop: 600, clientHeight: 300 });
+  run(`globalThis.__reply = { views: [], chat: [{ n: 1, who: { name: 'B' }, text: '하나', at: new Date(2026, 11, 2, 14, 7).getTime() }], chatOn: true };`);
   await run('tgTick()');
-  assert.equal(el('#tg-chat-list').scrollTop, 50);
-  assert.deepEqual([el('#tg-chat-new').hidden, el('#tg-chat-new').textContent], [false, '새 글 2개 ↓']);
-  // 접기 → pref 에 기억 · 접힌 동안 새 글 개수
-  el('#tg-chat-fold').on.click();
+  assert.deepEqual([ul.scrollTop, el('#tg-chat-n').hidden, el('#tg-pill').hidden], [900, true, true]);
+  // 위로 올려 읽는 중에 내 글 · 보는 사람 글 2개 → 읽지 않은 2(내 글은 안 셈) · 알약 · 「새 글 2개 ↓」 · 붙잡지 않음
+  Object.assign(ul, { scrollTop: 50 });
+  run(`globalThis.__reply = { views: [], chat: [{ n: 2, who: 'owner', text: '내 글', at: 1 }, { n: 3, who: { name: 'B' }, text: '셋', at: 1 }, { n: 4, who: { name: 'B' }, text: '둘이에요', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  assert.deepEqual(ul.children[0].children.map((c) => c.textContent), ['B', '14:07', '하나']);
+  assert.deepEqual([ul.children[1].children[0].className, ul.children[1].children[0].textContent], ['own', '공유한 사람 ✓']);
+  assert.equal(ul.scrollTop, 50);
+  assert.deepEqual([el('#tg-chat-n').hidden, el('#tg-chat-n').textContent, el('#tg-chat-new').textContent], [false, '2', '새 글 2개 ↓']);
+  assert.deepEqual([el('#tg-pill').hidden, el('#tg-pill-t').textContent, el('#tg-pill-n').textContent], [false, 'B: 둘이에요', '2']);
+  assert.equal(el('#tg-chat-empty').hidden, true);
+  // 맨 아래까지 내리면 읽음 → 숫자 · 알약 사라짐
+  Object.assign(ul, { scrollTop: 600 });
+  ul.on.scroll();
+  assert.deepEqual([el('#tg-chat-n').hidden, el('#tg-pill').hidden], [true, true]);
+  // 접기(기억) → 새 글은 읽지 않은 채 · 알약 누르면 펼치고 입력 칸 초점 · 읽음
+  el('#tg-chat-head').on.click();
   assert.equal(run('pref.chatFolded'), true);
-  run(`globalThis.__reply = { views: [], chat: [{ n: 53, who: { name: 'B' }, text: '넷', at: 1 }], chatOn: true };`);
+  assert.equal(bodyCls.has('tg-folded'), true);
+  run(`globalThis.__reply = { views: [], chat: [{ n: 5, who: { name: 'C' }, text: '접힌 동안', at: 1 }], chatOn: true };`);
   await run('tgTick()');
-  assert.deepEqual([el('#tg-chat-panel').hidden, el('#tg-chat-btn').hidden, el('#tg-chat-dot').hidden, el('#tg-chat-dot').textContent], [true, false, false, '1']);
-  el('#tg-chat-btn').on.click();
-  assert.deepEqual([run('pref.chatFolded'), el('#tg-chat-panel').hidden, el('#tg-chat-dot').hidden], [false, false, true]);
-  // 남은 글자 수 · Enter(폼 submit)
+  assert.deepEqual([el('#tg-chat-n').textContent, el('#tg-pill').hidden, el('#tg-pill-t').textContent], ['1', false, 'C: 접힌 동안']);
+  let focused = false;
+  el('#tg-chat-in').focus = () => { focused = true; };
+  Object.assign(ul, { scrollHeight: 900, clientHeight: 300 });
+  el('#tg-pill').on.click();
+  assert.deepEqual([run('pref.chatFolded'), focused, el('#tg-pill').hidden, el('#tg-chat-n').hidden], [false, true, true, true]);
+  // 다른 탭에 있으면 맨 아래여도 읽지 않음
+  run('document.hidden = true;');
+  run(`globalThis.__reply = { views: [], chat: [{ n: 6, who: { name: 'C' }, text: '탭 밖', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  assert.equal(el('#tg-chat-n').textContent, '1');
+  run('document.hidden = false;');
+  // 높이: 위 경계 끌기(위로 100) → 저장 · ↓ 키 24
+  let mv, up;
+  run('addEventListener = (k, f) => { globalThis.__h = globalThis.__h || {}; globalThis.__h[k] = f; }; removeEventListener = () => {};');
+  el('#tg-chat-grip').on.pointerdown({ clientY: 500, preventDefault() {} });
+  mv = run('globalThis.__h.pointermove'); up = run('globalThis.__h.pointerup');
+  mv({ clientY: 400 }); up({ clientY: 400 });
+  assert.deepEqual([run('pref.chatH'), bodyVars['--tgh']], [476, '476px']);
+  el('#tg-chat-grip').on.keydown({ key: 'ArrowDown', preventDefault() {} });
+  assert.equal(run('pref.chatH'), 452);
+  el('#tg-chat-grip').on.pointerdown({ clientY: 500, preventDefault() {} });
+  run('globalThis.__h.pointerup')({ clientY: -2000 });
+  assert.equal(run('pref.chatH'), 780); // 칸 높이 - 160 까지
+  // 남은 글자 · Enter(폼 submit)
   el('#tg-chat-in').value = 'abc';
   el('#tg-chat-in').on.input();
   assert.equal(el('#tg-chat-left').textContent, '117');
   await el('#tg-chat-form').on.submit({ preventDefault() {} });
   assert.deepEqual(JSON.parse(run(`JSON.stringify(globalThis.__posts.find((p) => p.path === '/api/share/chat'))`)).body, { text: 'abc' });
   assert.deepEqual([el('#tg-chat-in').value, el('#tg-chat-left').textContent], ['', '120']);
+});
+
+test('공유가 바뀌면(앞 공유의 글이 남던 버그) 글 · cs · 읽지 않은 수 · 알약을 모두 비우고 새 공유는 cs 0 부터 묻는다 · 공유가 꺼져도 비움', async () => {
+  live();
+  run(`document.hidden = false; pref.chatFolded = true; share.startedAt = 1000; globalThis.__reply = { views: [{ who: { name: 'B' }, s: 'claude:a' }], chat: [{ n: 1, who: { name: 'B' }, text: '앞 공유 글', at: 1 }, { n: 2, who: { name: 'B' }, text: '또', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  await run('tgTick()');
+  assert.equal(JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1).body)')).cs, 2);
+  assert.equal(el('#tg-chat-list').children.length, 2);
+  // 새 공유(startedAt 다름) — 서버는 새 표라 글 번호가 1 부터
+  run(`share.startedAt = 2000; globalThis.__reply = { views: [], chat: [], chatOn: true }; globalThis.__posts = [];`);
+  await run('tgTick()');
+  await run('tgTick()');
+  assert.equal(el('#tg-chat-list').children.length, 0);
+  assert.deepEqual([el('#tg-chat-n').hidden, el('#tg-pill').hidden, el('#tg-chat-empty').hidden], [true, true, false]);
+  assert.equal(JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1).body)')).cs, 0); // 앞 공유의 cs(2)를 들고 가지 않음
+  // 공유가 꺼지면 섹션 · 글 · 알약 거둠
+  run(`globalThis.__reply = { views: [], chat: [{ n: 1, who: { name: 'D' }, text: '새 공유 첫 글', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  assert.equal(el('#tg-chat-list').children.length, 1);
+  run(`share = { on: false };`);
+  await run('tgTick()');
+  assert.deepEqual([el('#tg-chat').hidden, el('#tg-chat-list').children.length, el('#tg-pill').hidden, run('tgChatCs()')], [true, 0, true, 0]);
+  assert.equal(bodyCls.has('tg-on'), false);
 });
