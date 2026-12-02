@@ -24,7 +24,7 @@ test('처음 잠그기: 비밀번호는 두 번 · 8자 이상 — scrypt(salt �
   assert.equal(j.pass.alg, 'scrypt');
   assert.equal(Buffer.from(j.pass.salt, 'base64').length, 16);
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-  assert.deepEqual(j.locked, [{ title: 'Secret Work', keys: ['claude:aaa'] }]);
+  assert.deepEqual(j.locked, [{ title: 'Secret Work', keys: ['claude:aaa'], learned: [] }]);
   assert.deepEqual(await L.add({ key: 'claude:b', title: 'Other' }, 'wrong-password', 'wrong-password'), { wrong: true, left: 4 }); // 두 번째부터는 확인
 });
 
@@ -33,7 +33,8 @@ test('잠김 기준: 이름 또는 key — 이름을 바꿔도 같은 key 는 �
   await L.add(S, PW, PW);
   assert.equal(L.isLocked({ key: 'claude:aaa', title: '새 이름' }), true);
   assert.equal(L.isLocked({ key: 'claude:new', title: 'Secret Work' }), true);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).locked[0].keys, ['claude:aaa', 'claude:new']);
+  const e = JSON.parse(fs.readFileSync(file, 'utf8')).locked[0];
+  assert.deepEqual([e.keys, e.learned], [['claude:aaa'], ['claude:new']]); // 원래 key 는 keys 에 고정, 이름으로 붙은 것은 learned
   assert.equal(L.isLocked({ key: 'claude:zzz', title: 'Public' }), false);
   assert.equal(L.isLocked(null), false);
 });
@@ -147,4 +148,47 @@ test('SSE 틱: 2초마다 보내는 조각도 밖으로 보내는 판(view)으�
   assert.ok(writes.length >= 2, String(writes.length));
   for (const w of writes) for (const leak of ['비밀 계획', '답 내용', 'rm -rf', '%3']) assert.ok(!w.includes(leak), `${leak} 가 SSE 에: ${w.slice(0, 200)}`);
   assert.equal(feed.latest().sessions[0].lastPrompt, '비밀 계획'); // 명령이 쓰는 latest 는 그대로
+});
+
+test('동시 요청(보안 검토 2): 틀린 비밀번호 200개를 한꺼번에 — 한 줄로 서서 5번만 견주고 나머지는 막힘 · 막힌 뒤 줄 선 맞는 비밀번호도 거절', async () => {
+  const { L } = mk();
+  await L.add(S, PW, PW);
+  const all = await Promise.all([...Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope')), L.unlock('A', PW)]);
+  const wrong = all.filter((r) => r.wrong).length, blocked = all.filter((r) => r.blocked).length;
+  assert.equal(wrong, 4);
+  assert.equal(blocked, 197);
+  assert.deepEqual(all.at(-1), { blocked: 300 }); // 맞는 것도 막힘 뒤라 거절
+  assert.equal(L.unlocked('A'), false);
+});
+
+test('동시 요청: 한 줄로 서서 비밀번호 비교(scrypt)는 막히기 전 5번뿐 — 병렬 추측이 저마다 비교되지 않는다', async () => {
+  const crypto = await import('node:crypto');
+  let n = 0;
+  const kdf = (pw, salt, p) => { n++; return new Promise((r, j) => crypto.scrypt(String(pw), salt, p.keylen, { N: p.N, r: p.r, p: p.p, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? j(e) : r(k)))); };
+  const { L } = mk({ kdf });
+  await L.add(S, PW, PW);
+  n = 0;
+  await Promise.all(Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope')));
+  assert.equal(n, 5);
+});
+
+test('겹친 잠그기(보안 검토 6): 처음 잠그기 둘이 겹쳐도 둘 다 남고 비밀번호는 하나 · 이름 비교는 NFC + 앞뒤 공백 · 원래 key 는 밀려나지 않음(7) · 비밀번호 200자 상한은 잠그기 · 빼기에도(8)', async () => {
+  const { L, file } = mk();
+  const [a, b] = await Promise.all([L.add(S, PW, PW), L.add({ key: 'claude:bbb', title: 'Other' }, PW, PW)]);
+  assert.deepEqual([a, b], [{ ok: true }, { ok: true }]);
+  assert.deepEqual(L.titles().sort(), ['Other', 'Secret Work']);
+  assert.equal(L.isLocked({ key: 'claude:zz', title: '  Secret Work ' }), true);
+  assert.equal(L.isLocked({ key: 'claude:zz2', title: 'secret work' }), false); // 대소문자는 그대로
+  const cafe1 = 'Cafe\u0301', cafe2 = 'Caf\u00e9';
+  await L.add({ key: 'claude:c', title: cafe1 }, PW);
+  assert.equal(L.isLocked({ key: 'claude:c2', title: cafe2 }), true);
+  for (let i = 0; i < 70; i++) L.isLocked({ key: `claude:learn${i}`, title: 'Secret Work' });
+  const e = JSON.parse(fs.readFileSync(file, 'utf8')).locked.find((x) => x.title === 'Secret Work');
+  assert.deepEqual(e.keys, ['claude:aaa']);
+  assert.equal(e.learned.length, 50);
+  assert.equal(L.isLocked({ key: 'claude:aaa', title: '이름 바뀜' }), true);
+  const long = 'x'.repeat(201);
+  assert.deepEqual(await L.add({ key: 'claude:d', title: 'D' }, long), { error: 'bad' });
+  assert.deepEqual(await L.remove('Other', long), { error: 'bad' });
+  assert.equal(L.status('A').left, 5); // 길이 초과는 틀림으로 세지 않음
 });
