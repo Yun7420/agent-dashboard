@@ -11,7 +11,7 @@ const SHARE_DIR = new URL('../lib/share/', import.meta.url);
 
 test('공유 구역(lib/share/)은 node:crypto 와 같은 폴더 파일만 import — fs · child_process · net · 본체 lib 를 부르지 않는다', () => {
   const files = fs.readdirSync(SHARE_DIR).filter((f) => f.endsWith('.mjs'));
-  assert.deepEqual(files.sort(), ['redact.mjs', 'server.mjs', 'snapshot.mjs']);
+  assert.deepEqual(files.sort(), ['pin.mjs', 'redact.mjs', 'server.mjs', 'snapshot.mjs']);
   const bad = [];
   for (const f of files) {
     const src = fs.readFileSync(new URL(f, SHARE_DIR), 'utf8');
@@ -89,7 +89,7 @@ test('Host: 발급된 터널 호스트와 허용한 로컬 주소만 — 그 밖
 test('쓰기 경로 없음: POST · PUT · DELETE · PATCH · OPTIONS 는 어떤 경로든 404', async () => {
   for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) for (const p of [`/s/${token}/`, `/s/${token}/feed?v=${vid()}`, '/api/cmd/send']) assert.equal((await req(p, { method })).status, 404, `${method} ${p}`);
   const src = fs.readFileSync(new URL('server.mjs', SHARE_DIR), 'utf8');
-  assert.doesNotMatch(src, /\breq\.on\(['"]data|readBody|jsonBody/); // 본문을 읽는 코드 자체가 없다
+  assert.doesNotMatch(src, /\breq\.on\(['"]data|readBody|jsonBody/); // 본문을 읽는 곳은 PIN 입장(lib/share/pin.mjs, 200바이트) 하나뿐 — PIN 없는 공유엔 그 길도 없다
 });
 
 test('끝: 만료 시각이 지나거나 close() 뒤에는 모든 경로 404', async () => {
