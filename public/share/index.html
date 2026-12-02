@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 실시간 읽기 공유의 보기 페이지(lib/share/server.mjs 가 /s/<토큰>/ 로 준다). 본체 화면 js 는 싣지 않는다 —
-     색 토큰(base.css = 본체 00-base.css) · 마크다운(md.js = 본체 00-md.js)만 같이 쓰고, 나머지는 이 폴더의 넷(dash.js = 대시보드 보기).
+     색 토큰(base.css = 본체 00-base.css) · 마크다운(md.js = 본체 00-md.js)만 같이 쓰고, 나머지는 이 폴더 것(dash.js = 대시보드 보기 목록 · org.js + org.css = 넓은 화면 조직도).
      주소는 모두 같은 폴더 상대(./) — 토큰이 페이지 글자에 들어가지 않게. 인라인 스크립트 · on…= 없음(CSP) -->
 <html lang="en">
 <head>
@@ -11,8 +11,16 @@
 <title>Agent Dashboard</title>
 <link rel="stylesheet" href="./base.css">
 <link rel="stylesheet" href="./share.css">
+<link rel="stylesheet" href="./org.css">
 </head>
 <body>
+<!-- 대시보드 보기 · 넓은 화면만(dash.js · org.js): 왼쪽 조직도 — 오른쪽 칸(머리 · 대화)은 아래 그대로 -->
+<section class="sh-org" id="sh-org" hidden>
+  <div class="sh-org-bar"><b data-i18n="Dashboard"></b><span id="sh-org-usage"></span><span class="sh-org-locked" id="sh-org-locked" hidden></span></div>
+  <svg id="sh-graph" aria-label="Dashboard"><g id="sh-vp"></g></svg>
+  <p class="sh-org-empty" id="sh-org-empty" data-i18n="No running sessions" hidden></p>
+  <div class="sh-zoom"><button type="button" id="sh-zoom-in" aria-label="Zoom in">+</button><button type="button" id="sh-zoom-out" aria-label="Zoom out">−</button><button type="button" id="sh-zoom-fit" aria-label="Fit">⌖</button></div>
+</section>
 <header class="sh-head">
   <!-- 대시보드 보기에서 세션을 열었을 때만 「← 전체 세션」(머리에 두어 긴 대화 아래에서도 보이게) -->
   <button type="button" class="sh-back" id="sh-back" hidden data-i18n="← All sessions"></button>
@@ -46,5 +54,6 @@
 <script src="./md.js"></script>
 <script src="./share.js"></script>
 <script src="./dash.js"></script>
+<script src="./org.js"></script>
 </body>
 </html>

@@ -10,18 +10,19 @@ const read = (p) => fs.readFileSync(new URL(`../public/${p}`, import.meta.url), 
 const json = (body) => ({ status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, json: async () => body });
 const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turns: prompts.map((p) => ({ at: '2026-12-02T00:00:00Z', prompt: p, reply: '답', tools: 0, from: null })), commands: [] });
 
-function load(responses, store = {}, { storageBlocked = false } = {}) {
+function load(responses, store = {}, { storageBlocked = false, wide = false } = {}) {
   const els = {};
-  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {} });
-  const calls = [], timers = [], saved = {}, reloads = [];
+  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }) });
+  const calls = [], timers = [], saved = {}, reloads = [], intervals = [];
   const ctx = vm.createContext({
-    navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
-    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
-    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
+    navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: (q) => ({ matches: wide && q.includes('min-width'), addEventListener() {} }), addEventListener() {},
+    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
+    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval: (fn) => intervals.push(fn), Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
-  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js']) vm.runInContext(read(f), ctx, { filename: f });
-  return { ctx, els, calls, timers, saved, reloads, poll: () => vm.runInContext('poll()', ctx) };
+  ctx.window = ctx;
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/org.js']) vm.runInContext(read(f), ctx, { filename: f });
+  return { ctx, els, calls, timers, saved, reloads, intervals, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -197,4 +198,49 @@ test('대시보드 보기: 목록(프로젝트별 · 잠긴 세션은 「잠긴 
   await p.poll();
   assert.doesNotMatch(p.calls.at(-1).url, /&s=/);
   assert.equal(p.els['sh-back'].hidden, true);
+});
+
+test('대시보드 보기 · 넓은 화면: 조직도(도구 → 폴더 → 세션 노드) · 잠긴 세션은 노드 · 폴더 상자 없이 위 띠 「잠긴 세션 N개」 · 이스케이프 · 노드 누르면 ?s=id · 대화 중에도 목록을 따로 받음', async () => {
+  const dash = { kind: 'dash', usage: { fiveHour: { percent: 40, resetsAt: 1 }, sevenDay: null }, sessions: [
+    { id: 'AAAAAAAAAAAAAAAA', status: 'waiting', tool: 'claude', title: '<img src=x onerror=1>', folder: 'proj<b>', lastAt: 't', waiting: true, cpu: 12, mem: 429916160 },
+    { id: 'CCCCCCCCCCCCCCCC', status: 'idle', tool: 'codex', title: 'Codex one', folder: 'p2', lastAt: 't', waiting: false, cpu: null, mem: null },
+  ], locked: { working: 2 } };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })], {}, { wide: true });
+  await tick();
+  const svg = p.els['sh-vp'].innerHTML;
+  assert.equal(p.ctx.document.body.classList.on.has('dash-wide'), true);
+  assert.equal(p.els['sh-org'].hidden, false);
+  assert.equal((svg.match(/data-sid=/g) ?? []).length, 2); // 세션 노드 둘 — 잠긴 세션 노드 없음
+  assert.match(svg, /&lt;img src=x on…/); // 노드 폭에 맞춰 자름
+  assert.doesNotMatch(svg, /<img|<b>/);
+  assert.match(svg, /proj&lt;b&gt;/);
+  assert.equal((svg.match(/class="node proj group/g) ?? []).length, 2); // 폴더 상자는 잠기지 않은 세션의 둘만
+  assert.match(svg, />Claude Code</);
+  assert.match(svg, />Codex</);
+  assert.match(svg, /CPU 12%/);
+  assert.match(p.els['sh-org-locked'].innerHTML, /잠긴 세션 2개/);
+  assert.equal(p.els['sh-org-locked'].hidden, false);
+  assert.equal(p.els['sh-org-usage'].textContent, '5시간 60% 남음');
+  assert.equal(p.els['sh-note'].textContent, '조직도에서 세션을 누르면 대화가 여기 보여요');
+  // 노드를 누르면 오른쪽 칸에 그 세션 대화
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 's1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['고른 세션']) }); };
+  p.els['sh-graph'].on.click({ target: { closest: () => ({ dataset: { sid: 'CCCCCCCCCCCCCCCC' } }) } });
+  assert.match(p.els['sh-vp'].innerHTML, /class="node +idle sel" data-sid="CCCCCCCCCCCCCCCC"/); // 연 세션 강조
+  await p.poll();
+  assert.match(p.calls.at(-1).url, /&s=CCCCCCCCCCCCCCCC/);
+  assert.match(p.els['sh-turns'].innerHTML, /고른 세션/);
+  // 대화 중에도 조직도용 목록을 따로(?s 없이) — 바뀐 목록이면 다시 그림
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 'd2', expiresAt: Date.now() + 60_000, now: Date.now(), snap: { ...dash, sessions: dash.sessions.slice(1) } }); };
+  for (const fn of p.intervals) await fn();
+  assert.ok(p.calls.some((c) => /feed\?v=[a-f0-9]+&since=d1$/.test(c.url)), p.calls.map((c) => c.url).join(' '));
+  assert.equal((p.els['sh-vp'].innerHTML.match(/data-sid=/g) ?? []).length, 1);
+});
+
+test('대시보드 보기 · 좁은 화면: 조직도 없이 목록 그대로', async () => {
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: { kind: 'dash', usage: {}, sessions: [{ id: 'AAAAAAAAAAAAAAAA', status: 'idle', tool: 'claude', title: 'A', folder: 'p', lastAt: 't', cpu: null, mem: null }], locked: {} } })]);
+  await tick();
+  assert.equal(p.ctx.document.body.classList.on.has('dash-wide'), false);
+  assert.notEqual(p.els['sh-org'].hidden, false);
+  assert.equal(p.els['sh-vp']?.innerHTML ?? '', '');
+  assert.match(p.els['sh-dash'].innerHTML, /data-sid="AAAAAAAAAAAAAAAA"/);
 });
