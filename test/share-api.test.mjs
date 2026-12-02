@@ -340,3 +340,54 @@ test('공유 중에 잠기면: 스냅샷마다 다시 확인해 빈 판(대화 �
   jar = '';
   await api.stop();
 });
+
+// Cloudflare 의 일시 거절(429): 가짜 터널이 정해진 횟수만큼 cloudflared 가 끝난 것처럼 거절한 뒤 성공
+const BUSY = 'cloudflared 가 끝났어요(코드 1) quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed';
+function flaky(fails, err = BUSY) {
+  let n = 0;
+  const attempts = [];
+  return { attempts, tunnel: async ({ port, emails }) => { attempts.push(Date.now()); if (n++ < fails) throw new Error(err); let end; return { port, emails, host: 'ok.trycloudflare.com', url: 'https://ok.trycloudflare.com', stop: () => { end?.({ code: 0 }); return Promise.resolve(); }, done: new Promise((r) => (end = r)) }; } };
+}
+const quick = (o) => setup({ extra: { retryMs: [20, 20, 20], ...o } });
+
+test('Cloudflare 429: 두 번 거절 뒤 성공 → 켜짐(새로 세 번) · 그동안 상태에 retry n/3', async () => {
+  const f = flaky(2);
+  const { api, logs } = quick({ tunnel: f.tunnel });
+  const p = call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(api.status().retry, { n: 1, of: 3 });
+  const r = await p;
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(f.attempts.length, 3);
+  assert.ok(logs.some((l) => l.includes('Cloudflare 가 바빠 다시 시도해요(2/3)')));
+  await api.stop();
+});
+
+test('Cloudflare 429 네 번 → 503 cloudflare-busy 「1분쯤 뒤」 · 다른 오류는 다시 시도 없이 · 연결 오류만 인터넷 문구', async () => {
+  const f = flaky(4);
+  const r = await call(quick({ tunnel: f.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.code, 'cloudflare-busy');
+  assert.match(r.body.error, /1분쯤 뒤/);
+  assert.equal(f.attempts.length, 4); // 처음 + 다시 3번
+  const other = flaky(9, 'cloudflared 가 끝났어요(코드 1) failed to parse flags');
+  const o = await call(quick({ tunnel: other.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  assert.deepEqual([o.status, o.body.code, other.attempts.length], [502, 'tunnel', 1]);
+  const net = flaky(9, 'cloudflared 가 끝났어요(코드 1) dial tcp: lookup api.trycloudflare.com: no such host');
+  const n = await call(quick({ tunnel: net.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  assert.deepEqual([n.status, n.body.code, net.attempts.length], [502, 'network', 1]);
+  assert.match(n.body.error, /인터넷 연결/);
+});
+
+test('다시 시도 중에 끄기: 기다리는 사이 「공유 끄기」 → 409 cancelled · 더 띄우지 않음 · 남는 터널 없음', async () => {
+  const f = flaky(9);
+  const { api } = setup({ extra: { retryMs: [150, 150, 150], tunnel: f.tunnel } });
+  const p = call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  await new Promise((r) => setTimeout(r, 30));
+  await call(api, 'POST', '/api/share/stop');
+  const r = await p;
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'cancelled');
+  assert.equal(f.attempts.length, 1); // 기다림이 끝나도 새 자식을 띄우지 않았다
+  assert.equal(api.status().on, false);
+});

@@ -106,6 +106,10 @@ $('#shd-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   shareStarting = true;
   $('#shd-msg').textContent = t('Creating the link… (a few seconds)');
+  // Cloudflare 가 잠깐 바쁘면 서버가 다시 시도한다(최대 3번) — 그동안 1초마다 몇 번째인지 보여 준다
+  const retryTick = setInterval(async () => {
+    try { const st = JSON.parse(await api('/api/share')); if (st.retry && shareStarting) $('#shd-msg').textContent = t('Cloudflare is briefly busy — retrying ({n}/{of})', st.retry); } catch { /* 다음에 */ }
+  }, 1000);
   try {
     const r = JSON.parse(await api('/api/share/start', { key: shareFor, mode, emails, minutes: Number($('#shd-min').value), replace: Boolean(share?.on) }));
     share = { ...r, cloudflared: share?.cloudflared, fetchedAt: Date.now() };
@@ -115,6 +119,7 @@ $('#shd-form').addEventListener('submit', async (e) => {
     $('#shd-msg').textContent = j.error ?? '';
     if (j.code === 'no-cloudflared') await loadShare(true);
   } finally {
+    clearInterval(retryTick);
     btn.disabled = false;
     shareStarting = false;
   }

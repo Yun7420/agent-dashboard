@@ -107,6 +107,7 @@ const KO_UI = {
   "Another session is being shared ({title}). Starting this one stops that share.": "다른 세션({title})을 공유하고 있어요. 이 세션을 공유하면 그 공유는 꺼져요.",
   "Stop it and share": "그 공유 끄고 공유",
   "Creating the link… (a few seconds)": "링크를 만드는 중… (몇 초)",
+  "Cloudflare is briefly busy — retrying ({n}/{of})": "Cloudflare 가 잠깐 바빠요 — 다시 시도하는 중({n}/{of})",
   "Link copied": "링크를 복사했어요",
   "Command copied": "명령을 복사했어요",
   "Sharing stopped": "공유를 껐어요",
