@@ -11,7 +11,7 @@ const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textConte
 const { run } = loadFront(['00-md.js', '01-core.js', '22-share.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
 const CF = { installed: true, version: '2026.11.2', installCmd: 'brew install cloudflared', installUrl: 'https://developers.cloudflare.com/x' };
 const set = (share, forKey = 'claude:a') => run(`state = { sessions: [{ key: 'claude:a', title: 'Frontend' }, { key: 'claude:b', title: 'Backend' }] }; shareFor = ${JSON.stringify(forKey)}; share = ${JSON.stringify(share)}; if (share) share.fetchedAt = Date.now(); renderSharePill(); renderShareDlg();`);
-const LIVE = { on: true, key: 'claude:a', title: 'Frontend', mode: 'invite', emails: ['me@example.com'], expiresAt: 1000 + 30 * 60_000, now: 1000, link: 'https://x.trycloudflare.com/s/abc/', viewers: 2, cloudflared: CF };
+const LIVE = { on: true, key: 'claude:a', title: 'Frontend', mode: 'invite', emails: ['me@example.com'], viewerList: [{ name: 'me@example.com', kind: 'email' }], expiresAt: 1000 + 30 * 60_000, now: 1000, link: 'https://x.trycloudflare.com/s/abc/', viewers: 2, cloudflared: CF };
 
 test('「공유 중」 표시: 켜져 있을 때만 보이고 남은 시간 · 설명(세션 이름) — 꺼지면 숨김', () => {
   set(LIVE);
@@ -37,7 +37,9 @@ test('창 세 모습: cloudflared 없음 → 설치 안내(명령 · 공식 페�
   set(LIVE);
   assert.deepEqual([els['#shd-form'].hidden, els['#shd-live'].hidden], [true, false]);
   assert.equal(els['#shd-link'].value, LIVE.link);
-  assert.equal(els['#shd-stat'].textContent, '30분 남음 · 보는 사람 2명 · 초대한 사람만 · me@example.com');
+  assert.equal(els['#shd-stat'].textContent, '30분 남음 · 보는 사람 2명 · 이메일 초대 · me@example.com');
+  assert.equal(els['#shd-viewers'].textContent, '보는 사람: ✓ me@example.com');
+  assert.equal(els['#shd-pin-box'].hidden, true); // 이메일 초대엔 PIN 없음
 });
 
 test('동시에 하나: 다른 세션을 공유 중이면 고르기 창에 그 이름을 알리고 단추가 「그 공유 끄고 공유」', () => {
@@ -49,13 +51,14 @@ test('동시에 하나: 다른 세션을 공유 중이면 고르기 창에 그 �
   assert.equal(els['#shd-start'].textContent, '그 공유 끄고 공유');
 });
 
-test('뼈대: 「공유 중」 은 처음엔 숨김 · 확인 문구 · 시간 15 · 60(기본) · 240 · 기본 방식 초대 · 패널 ⋯ 에 「공유…」', () => {
+test('뼈대: 「공유 중」 은 처음엔 숨김 · 확인 문구 · 시간 15 · 60(기본) · 240 · 기본 방식 링크 + PIN(게시 없음) · 패널 ⋯ 에 「공유…」', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /<button type="button" id="share-pill"[^>]* hidden>/);
   assert.match(html, /id="share-open" role="menuitem"/);
   assert.match(html, /<option value="15">15 min<\/option><option value="60" selected>1 hour<\/option><option value="240">4 hours<\/option>/);
-  assert.match(html, /value="invite" checked/);
-  assert.equal(run(`t("People with the link (in invite mode, those who sign in) can see this conversation · For work conversations, check your company's rules")`), '링크를 가진 사람(초대 모드는 인증한 사람)이 이 대화를 볼 수 있어요 · 회사 대화는 회사 규정을 확인하세요');
+  assert.match(html, /value="pin" checked/); // 기본은 링크 + PIN
+  assert.doesNotMatch(html, /value="public"/); // 게시는 화면에서 고를 수 없다
+  assert.equal(run(`t("People who have the link and PIN (with email invite, those who sign in) can see this conversation · For work conversations, check your company's rules")`), '링크와 PIN 을 가진 사람(이메일 초대는 인증한 사람)이 이 대화를 볼 수 있어요 · 회사 대화는 회사 규정을 확인하세요');
 });
 
 test('켜는 중에 창을 닫으면(취소 · ✕ · Esc) 서버에 끄기를 보낸다 — 끈 줄 알았는데 켜지는 일이 없게', () => {
@@ -72,4 +75,22 @@ test('준비 중: 링크가 나온 뒤 30초는 「준비 중 — 약 N초 뒤�
   assert.equal(els['#shd-ready'].textContent, '이제 열 수 있어요');
   const src = fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /trycloudflare|fetch\(|new Image|navigator\.sendBeacon/); // 터널 주소로 스스로 묻지 않는다
+});
+
+test('링크 + PIN 켜진 뒤: PIN 크게 · 닉네임 목록(직접 입력 · 익명 번호, 글자로만) · 팀원 메시지에 PIN 이 없다', () => {
+  const pinShare = { ...LIVE, mode: 'pin', emails: [], pin: '042917', link: 'https://x.trycloudflare.com/s/abc/', viewerList: [{ name: '<b>민지</b>', kind: 'typed' }, { anon: 2, kind: 'anon' }] };
+  set(pinShare);
+  assert.equal(els['#shd-pin-box'].hidden, false);
+  assert.equal(els['#shd-pin'].textContent, '042917');
+  assert.equal(els['#shd-viewers'].textContent, '보는 사람: <b>민지</b> (직접 입력), 익명 2 (직접 입력)'); // textContent 라 태그로 해석되지 않는다
+  const msg = run(`shareMessage(${JSON.stringify({ ...pinShare, fetchedAt: Date.now() })})`);
+  assert.ok(!msg.includes('042917'), msg);
+  for (const part of ['https://x.trycloudflare.com/s/abc/', '만료:', 'PIN 은 따로 전해 드릴게요', '처음 30초쯤은 안 열릴 수 있어요', '아이디 · 비밀번호를 묻는 화면이 나오면 입력하지 말고 링크를 다시 여세요']) assert.ok(msg.includes(part), part);
+});
+
+test('PIN 을 여러 번 틀려 꺼진 뒤: 고르기 창에 그 까닭을 알린다', () => {
+  set({ on: false, cloudflared: CF, ended: { why: 'pin-lockout', at: 1 } });
+  assert.equal(els['#shd-ended'].hidden, false);
+  set({ on: false, cloudflared: CF });
+  assert.equal(els['#shd-ended'].hidden, true);
 });

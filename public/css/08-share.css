@@ -29,3 +29,12 @@
 .shd-stat { margin: var(--sp-3) 0 0; color: var(--text); font-size: 13px; }
 .shd-ready { margin: var(--sp-2) 0 0; font-size: 13px; font-weight: 600; color: var(--ok-text); }
 .shd-ready.wait { color: var(--working-text); }
+.shd-pin { flex: 1; min-width: 0; padding: var(--sp-1) var(--sp-3); border-radius: 8px; background: var(--bg); border: 1px solid var(--border-strong); font: 600 26px/1.4 var(--mono); letter-spacing: .3em; color: var(--text); }
+#shd-pin-box[hidden], .shd-busy[hidden] { display: none; }
+.shd-msg-btn { margin-top: var(--sp-3); }
+.shd-viewers { margin: var(--sp-1) 0 0; font-size: 12.5px; color: var(--dim); overflow-wrap: anywhere; }
+.shd-safety { margin-top: var(--sp-4); padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--dim); line-height: 1.6; }
+.shd-safety[hidden] { display: none; }
+.shd-safety summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.shd-safety ul { margin: var(--sp-2) 0; padding-left: 1.3em; }
+.shd-safety p { margin: var(--sp-2) 0 0; }

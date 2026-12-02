@@ -52,6 +52,7 @@ function renderShareDlg() {
   $('#shd-install').hidden = !cf || cf.installed;
   $('#shd-form').hidden = !cf?.installed || live;
   $('#shd-live').hidden = !live;
+  $('#shd-safety').hidden = !cf?.installed; // 「어떻게 보호되나요?」 — 고르기 · 켜진 뒤에(설치 안내엔 없음)
   if (cf && !cf.installed) {
     $('#shd-cmd').textContent = cf.installCmd;
     $('#shd-url').href = cf.installUrl;
@@ -63,14 +64,20 @@ function renderShareDlg() {
     if (other) $('#shd-busy').textContent = t('Another session is being shared ({title}). Starting this one stops that share.', { title: share.title });
     $('#shd-start').textContent = other ? t('Stop it and share') : t('Start sharing');
     syncShareMode();
+    $('#shd-ended').hidden = share?.ended?.why !== 'pin-lockout';
   }
   if (live) {
     $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
     $('#shd-link').value = share.link;
     $('#shd-invite-note').hidden = share.mode !== 'invite'; // Cloudflare 이메일 인증은 초대 모드에만
     renderShareReady();
-    const how = share.mode === 'invite' ? t('Invite only · {list}', { list: share.emails.join(', ') }) : t('Public — anyone with the link');
+    $('#shd-pin-box').hidden = share.mode !== 'pin';
+    $('#shd-pin').textContent = share.pin ?? '';
+    const how = share.mode === 'invite' ? t('Email invite · {list}', { list: share.emails.join(', ') }) : t('Link + PIN');
     $('#shd-stat').textContent = `${shareLeftText()} · ${t('{n} viewers', { n: share.viewers })} · ${how}`;
+    // 보는 사람 목록(공유 창에만): PIN 입장 닉네임은 「직접 입력」, 이메일 초대는 Cloudflare 가 인증한 이메일에 ✓ — 글자로만 넣는다(textContent)
+    const who = (share.viewerList ?? []).map((v) => (v.kind === 'email' ? `✓ ${v.name}` : `${v.kind === 'anon' ? t('Anonymous {n}', { n: v.anon }) : v.name} ${t('(typed)')}`));
+    $('#shd-viewers').textContent = who.length ? t('Viewers: {list}', { list: who.join(', ') }) : '';
   }
 }
 
@@ -124,6 +131,15 @@ async function copyShare(text, ok) {
   try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast(t('Could not copy')); }
 }
 $('#shd-copy').addEventListener('click', () => copyShare(share?.link ?? '', t('Link copied')));
+$('#shd-copy-pin').addEventListener('click', () => copyShare(share?.pin ?? '', t('PIN copied')));
+// 팀원에게 보낼 메시지: 링크 · 만료 · 안내만 — PIN 은 넣지 않는다(링크와 다른 곳으로 따로 전하게)
+function shareMessage(s) {
+  const time = new Date(s.expiresAt - s.now + s.fetchedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return [t('I\'m sharing an Agent Dashboard session (read-only).'), t('Link: {link}', { link: s.link }), t('Expires: {time}', { time }),
+    s.mode === 'pin' ? t('I\'ll send the PIN separately.') : t('Sign in with the email I invited.'), t('It may not open for the first 30 seconds or so.'),
+    t('If a page asks for an ID and password, don\'t enter anything — open the link again.')].join('\n');
+}
+$('#shd-copy-msg').addEventListener('click', () => { if (share?.on) copyShare(shareMessage(share), t('Message copied — send the PIN separately')); });
 $('#shd-copy-cmd').addEventListener('click', () => copyShare($('#shd-cmd').textContent, t('Command copied')));
 $('#shd-recheck').addEventListener('click', async () => {
   await loadShare(true);

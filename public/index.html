@@ -234,16 +234,17 @@
     <p class="shd-sess" id="shd-sess"></p>
     <fieldset class="shd-modes">
       <legend>Who can see it</legend>
-      <label class="shd-mode"><input type="radio" name="shd-mode" value="invite" checked><span><b>Invite only</b><small>Signs in with a one-time code sent to their email</small></span></label>
-      <label class="shd-mode"><input type="radio" name="shd-mode" value="public"><span><b>Public</b><small>Anyone with the link</small></span></label>
+      <label class="shd-mode"><input type="radio" name="shd-mode" value="pin" checked><span><b>Link + PIN (recommended)</b><small>Viewers enter a 6-digit PIN you send separately</small></span></label>
+      <label class="shd-mode"><input type="radio" name="shd-mode" value="invite"><span><b>Email invite</b><small>Signs in with a one-time code sent to their email</small></span></label>
     </fieldset>
     <label for="shd-emails" id="shd-emails-l">Emails (one per line, up to 20)</label>
     <textarea id="shd-emails" rows="3" autocomplete="off" spellcheck="false" placeholder="name@example.com"></textarea>
     <label for="shd-min">Time</label>
     <select id="shd-min"><option value="15">15 min</option><option value="60" selected>1 hour</option><option value="240">4 hours</option></select>
-    <p class="shd-warn">People with the link (in invite mode, those who sign in) can see this conversation · For work conversations, check your company's rules</p>
+    <p class="shd-warn">People who have the link and PIN (with email invite, those who sign in) can see this conversation · For work conversations, check your company's rules</p>
     <p class="note">Read-only. Keys and tokens are masked automatically, but check before sharing.</p>
     <p class="shd-busy" id="shd-busy" hidden></p>
+    <p class="shd-busy" id="shd-ended" hidden>Sharing was turned off after too many wrong PINs.</p>
     <p class="shd-msg" id="shd-msg" role="status"></p>
     <div class="row"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary" id="shd-start">Start sharing</button></div>
   </form>
@@ -251,13 +252,33 @@
     <p class="shd-sess" id="shd-live-sess"></p>
     <label for="shd-link">Share link</label>
     <div class="shd-cmd"><input id="shd-link" readonly><button type="button" class="ghost" id="shd-copy">Copy link</button></div>
+    <div id="shd-pin-box">
+      <label for="shd-pin">PIN</label>
+      <div class="shd-cmd"><output id="shd-pin" class="shd-pin"></output><button type="button" class="ghost" id="shd-copy-pin">Copy PIN</button></div>
+      <p class="note">Send the PIN somewhere other than the link (in person or another messenger).</p>
+    </div>
+    <button type="button" class="ghost shd-msg-btn" id="shd-copy-msg">Copy message for teammates</button>
     <p class="shd-stat" id="shd-stat" role="status"></p>
+    <p class="shd-viewers" id="shd-viewers"></p>
     <p class="shd-ready" id="shd-ready" role="status"></p>
     <p class="note">If it doesn't open yet, try again shortly — on a phone, turning airplane mode on and off also helps.</p>
     <p class="note" id="shd-invite-note">If a Cloudflare staff sign-in page (ID and password) appears after refreshing, don't enter anything — open the original link again.</p>
     <p class="note">Works only while this Mac is awake and the dashboard is on.</p>
     <div class="row"><button type="button" class="danger" id="shd-stop">Stop sharing</button></div>
   </div>
+  <!-- 「어떻게 보호되나요?」 접힌 칸(고르기 · 켜진 뒤 모두) — 숫자는 lib 상수와 같게(test/share-safety.test.mjs) -->
+  <details class="shd-safety" id="shd-safety" hidden>
+    <summary>How is it protected?</summary>
+    <ul>
+      <li>The link is random and new every time — 43 characters, so it can't be guessed (every wrong link gets the same "not found").</li>
+      <li>6-digit PIN — 5 wrong tries from one place lock it for 10 minutes, and 30 wrong tries in total turn the share off.</li>
+      <li>Viewers can only read — no input, commands, files or other sessions, and secret-looking text is masked automatically.</li>
+      <li>The share program has no way to read files or run commands at all (enforced by tests).</li>
+      <li>At most 4 hours, and stopping removes the tunnel right away.</li>
+    </ul>
+    <p>Still possible: if the link and PIN leak together, someone can read it · masking can't catch every secret · Cloudflare sits in the middle of the tunnel.</p>
+    <p>Rules: send the PIN somewhere other than the link · check your company's rules for work conversations · stop sharing as soon as you're done.</p>
+  </details>
 </dialog>
 <dialog id="close-dlg">
   <form method="dialog">
