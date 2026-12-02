@@ -54,6 +54,7 @@ function renderShareDlg() {
   if (live) {
     $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
     $('#shd-link').value = share.link;
+    $('#shd-invite-note').hidden = share.mode !== 'invite'; // Cloudflare 이메일 인증은 초대 모드에만
     const how = share.mode === 'invite' ? t('Invite only · {list}', { list: share.emails.join(', ') }) : t('Public — anyone with the link');
     $('#shd-stat').textContent = `${shareLeftText()} · ${t('{n} viewers', { n: share.viewers })} · ${how}`;
   }

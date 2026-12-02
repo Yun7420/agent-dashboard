@@ -145,5 +145,7 @@ const KO_PAGE = {
   "Share link": "공유 링크",
   "Copy link": "링크 복사",
   "Works only while this Mac is awake and the dashboard is on.": "이 Mac 이 깨어 있고 대시보드가 켜져 있을 때만 열려요.",
+  "The link can take up to about 30 seconds to start working.": "링크가 열리기까지 최대 30초쯤 걸릴 수 있어요.",
+  "If a Cloudflare staff sign-in page (ID and password) appears after refreshing, don't enter anything — open the original link again.": "새로고침 중 Cloudflare 직원용 로그인(아이디 · 비밀번호) 화면이 나오면 아무것도 넣지 말고 처음 받은 링크를 다시 여세요.",
   "Stop sharing": "공유 끄기",
 };
