@@ -102,3 +102,19 @@ test('막는 key 경로 목록 · 영어 문구', () => {
   assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands']);
   assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
 });
+
+test('목록에 없는 옛 id(보안 검토 4): 이름으로만 잠긴 끝난 세션 · 이어 하기 전 id 도 기록 파일의 이름으로 잡아 423', async () => {
+  const { createLockApi } = await import('../lib/lock-api.mjs');
+  const { createSessionLock } = await import('../lib/session-lock.mjs');
+  const L = createSessionLock({ file: path.join(tmpDir('ad-lockold-'), 'lock.json') });
+  await L.add({ key: 'claude:new-id', title: 'Old Secret' }, PW, PW);
+  const api = createLockApi({ cookieName: 'ad_session_1', findSession: () => null, titleOf: async (k) => (k === 'claude:old-id' ? 'Old Secret' : null), lock: L });
+  const res = () => ({ code: 0, writeHead(c) { this.code = c; return this; }, end() {} });
+  const req = { headers: {} };
+  const r1 = res();
+  assert.equal(await api.blocked(req, r1, new URL('http://x/api/history?key=claude:old-id')), true);
+  assert.equal(r1.code, 423);
+  assert.equal(await api.blocked(req, res(), new URL('http://x/api/history?key=claude:other')), false);
+  const noName = createLockApi({ cookieName: 'ad_session_1', findSession: () => null, lock: L });
+  assert.equal(await noName.blocked(req, res(), new URL('http://x/api/history?key=claude:old-id')), true); // 한 번 잡힌 옛 id 는 key 로도 기억됨
+});

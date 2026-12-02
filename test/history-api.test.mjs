@@ -115,3 +115,11 @@ test('daySummary: daySummary 가 있는 도구는 모두(Codex 도) — 열쇠�
   const r = await api.daySummary(new Date(Date.parse(T(5))).toLocaleDateString('sv'));
   assert.deepEqual(r.map((x) => [x.key, x.tool, x.title]), [['codex:codex1', 'codex', 'codex 제목'], ['claude:claude1', 'claude', 'claude 제목']]);
 });
+
+test('titleOf: 목록에 없는 세션의 이름은 기록 파일(어댑터 describe)에서 · 없는 세션 · 모르는 도구 · 데모는 null — 세션 잠금이 옛 id 를 이름으로 잡게', async () => {
+  const { api } = setup();
+  assert.equal(await api.titleOf('claude:a'), '기록 제목');
+  assert.equal(await api.titleOf('claude:none'), null);
+  assert.equal(await api.titleOf('gemini:x'), null);
+  assert.equal(await setup({ demo: true }).api.titleOf('claude:a'), null);
+});

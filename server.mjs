@@ -73,7 +73,7 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
 // 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림 · 공유
-const lock = createLockApi({ cookieName: auth.cookieName, findSession, onLock: (s) => share.stopIfKey(s.key) });
+const lock = createLockApi({ cookieName: auth.cookieName, findSession, titleOf: (k) => history.titleOf(k), onLock: (s) => share.stopIfKey(s.key) });
 const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: lock.isLocked });
 
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
@@ -160,7 +160,7 @@ async function handle(req, res) {
     sendText(res, 403, auth.deniedText);
     return;
   }
-  if (lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 변경 · 터미널 화면 · 「/」 목록(풀지 않았으면 423)
+  if (await lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 변경 · 터미널 화면 · 「/」 목록(풀지 않았으면 423)
   const route = ROUTES.find((r) => (r.prefix ? url.pathname.startsWith(r.prefix) : url.pathname === r.path) && (!r.method || r.method === req.method));
   return route ? route.handler(req, res, url) : serveStatic(req, res, url);
 }
