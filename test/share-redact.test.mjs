@@ -91,6 +91,7 @@ const REVIEW = [
   [`${'sk-'}ant-api03-${A}`, A, ''],
   [`Cookie: ad_session_4545=${A}; other=1`, A, 'Cookie: '],
   [`ad_session_4545=${A}`, A, 'ad_session_4545='],
+  [`Cookie: sessionid=${A}`, A, 'Cookie: '],
 ];
 
 test('가림(보안 검토 빈틈): 이름 앞뒤 글자 · 밑줄 키 · 주소 속 비밀번호 · 명령 줄 플래그 · 웹훅 · 쿠키 — 값만 가리고 이름은 남김', () => {
@@ -104,7 +105,7 @@ test('가림(보안 검토 빈틈): 이름 앞뒤 글자 · 밑줄 키 · 주소
 });
 
 test('가리면 안 되는 글: 설명 · 함수 부르기 · 흔한 낱말(monkey · author · key 없는 이름) · 포트 플래그는 그대로', () => {
-  for (const plain of ['token 이 만료됐어요 — 다시 로그인해 주세요', 'password 필드는 8자 이상이어야 해요', 'password: 8자 이상', 'token: 만료됨', 'const token = getToken();', 'auth = createAuth(opts)',
+  for (const plain of ['token 이 만료됐어요 — 다시 로그인해 주세요', 'password 필드는 8자 이상이어야 해요', 'password: 8자 이상', 'token: 만료됨', 'token: 만료되었어요 다시 받아 주세요', 'secret: 비밀 값은 따로 보관해요', 'const token = getToken();', 'auth = createAuth(opts)',
     'monkey=banana', 'author: Jane', 'mkdir -p src/app', 'ssh -p 2222 host', 'curl -u admin https://x', 'Authorization 머리글을 붙여요', 'git push --force-with-lease', 'API 키를 환경 변수로 옮겼어요', 'tokens: 12k 사용']) {
     assert.equal(redact(plain), plain, plain);
   }
