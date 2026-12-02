@@ -1,0 +1,116 @@
+// 실시간 읽기 공유(본체 화면): 세션 패널 ⋯ 「공유…」 → 창 하나가 세 모습 — cloudflared 가 없으면 설치 안내,
+// 있으면 방식(초대한 사람만 · 게시) · 시간(15분 · 1시간 · 4시간) 고르기, 켜진 뒤엔 링크 · 남은 시간 · 보는 사람 수 · 「공유 끄기」.
+// 공유 중에는 머리줄에 늘 보이는 「공유 중」 표시(누르면 이 창) — 꺼졌는지 · 켜져 있는지 모르고 지나가지 않게.
+// 동시에 공유는 하나 — 다른 세션을 공유 중이면 창이 먼저 알리고, 「그 공유 끄고 공유」 로만 바꾼다. 서버 쪽은 lib/share-api.mjs
+let share = null; // GET /api/share 결과 + fetchedAt(남은 시간 계산용)
+let shareFor = null; // 창이 다루는 세션 열쇠
+let sharePoll = null;
+
+// 서버 시계 기준 남은 ms(받은 뒤 흐른 시간만큼 빼서 — 이 화면은 5초마다만 묻는다)
+const shareLeftMs = () => (share?.on ? share.expiresAt - share.now - (Date.now() - share.fetchedAt) : 0);
+const shareLeftText = () => { const ms = shareLeftMs(); return ms < 60_000 ? t('Under a minute left') : t('{n} min left', { n: Math.ceil(ms / 60_000) }); };
+const shareErr = (err) => { try { return JSON.parse(err.message); } catch { return { error: err.message }; } };
+
+async function loadShare(refresh = false) {
+  clearTimeout(sharePoll);
+  try {
+    share = { ...JSON.parse(await api(`/api/share${refresh ? '?refresh' : ''}`)), fetchedAt: Date.now() };
+  } catch { /* 로그인 필요 등 — 다음 열 때 다시 */ }
+  renderSharePill();
+  if ($('#share-dlg').open) renderShareDlg();
+  if (share?.on || $('#share-dlg').open) sharePoll = setTimeout(loadShare, 5000); // 켜져 있을 때 · 창이 열려 있을 때만 묻는다
+}
+
+function renderSharePill() {
+  const pill = $('#share-pill');
+  pill.hidden = !share?.on;
+  if (!share?.on) return;
+  $('#share-left').textContent = shareLeftText();
+  pill.title = t('Sharing {title} — click to manage', { title: share.title });
+  pill.setAttribute('aria-label', pill.title);
+}
+
+const sessionTitle = (key) => state?.sessions?.find((s) => s.key === key)?.title ?? key ?? '';
+
+function renderShareDlg() {
+  const cf = share?.cloudflared;
+  const live = Boolean(share?.on && share.key === shareFor);
+  $('#shd-install').hidden = !cf || cf.installed;
+  $('#shd-form').hidden = !cf?.installed || live;
+  $('#shd-live').hidden = !live;
+  if (cf && !cf.installed) {
+    $('#shd-cmd').textContent = cf.installCmd;
+    $('#shd-url').href = cf.installUrl;
+  }
+  if (!$('#shd-form').hidden) {
+    $('#shd-sess').textContent = t('Session: {title}', { title: sessionTitle(shareFor) });
+    const other = Boolean(share?.on);
+    $('#shd-busy').hidden = !other;
+    if (other) $('#shd-busy').textContent = t('Another session is being shared ({title}). Starting this one stops that share.', { title: share.title });
+    $('#shd-start').textContent = other ? t('Stop it and share') : t('Start sharing');
+    syncShareMode();
+  }
+  if (live) {
+    $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
+    $('#shd-link').value = share.link;
+    const how = share.mode === 'invite' ? t('Invite only · {list}', { list: share.emails.join(', ') }) : t('Public — anyone with the link');
+    $('#shd-stat').textContent = `${shareLeftText()} · ${t('{n} viewers', { n: share.viewers })} · ${how}`;
+  }
+}
+
+// 초대 모드일 때만 이메일 칸
+function syncShareMode() {
+  const invite = $('#shd-form').querySelector('input[name="shd-mode"]:checked').value === 'invite';
+  $('#shd-emails').hidden = $('#shd-emails-l').hidden = !invite;
+}
+$('#shd-form').addEventListener('change', (e) => { if (e.target.name === 'shd-mode') syncShareMode(); });
+
+function openShareDlg(key) {
+  shareFor = key;
+  $('#shd-msg').textContent = '';
+  openModal($('#share-dlg'));
+  renderShareDlg();
+  loadShare(); // 지금 상태 · cloudflared 를 다시 묻는다(창이 열려 있는 동안 5초마다)
+}
+$('#share-open').addEventListener('click', () => { if (selected) openShareDlg(selected); });
+$('#share-pill').addEventListener('click', () => { if (share?.on) openShareDlg(share.key); });
+
+$('#shd-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mode = $('#shd-form').querySelector('input[name="shd-mode"]:checked').value;
+  const emails = mode === 'invite' ? $('#shd-emails').value.split(/[\s,;]+/).filter(Boolean) : [];
+  const btn = $('#shd-start');
+  btn.disabled = true;
+  $('#shd-msg').textContent = t('Creating the link… (a few seconds)');
+  try {
+    const r = JSON.parse(await api('/api/share/start', { key: shareFor, mode, emails, minutes: Number($('#shd-min').value), replace: Boolean(share?.on) }));
+    share = { ...r, cloudflared: share?.cloudflared, fetchedAt: Date.now() };
+    $('#shd-msg').textContent = '';
+  } catch (err) {
+    const j = shareErr(err);
+    $('#shd-msg').textContent = j.error ?? '';
+    if (j.code === 'no-cloudflared') await loadShare(true);
+  } finally {
+    btn.disabled = false;
+  }
+  loadShare();
+});
+
+$('#shd-stop').addEventListener('click', async () => {
+  try { await api('/api/share/stop', {}); toast(t('Sharing stopped')); } catch (err) { toast(shareErr(err).error); }
+  $('#share-dlg').close();
+  loadShare();
+});
+
+async function copyShare(text, ok) {
+  try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast(t('Could not copy')); }
+}
+$('#shd-copy').addEventListener('click', () => copyShare(share?.link ?? '', t('Link copied')));
+$('#shd-copy-cmd').addEventListener('click', () => copyShare($('#shd-cmd').textContent, t('Command copied')));
+$('#shd-recheck').addEventListener('click', async () => {
+  await loadShare(true);
+  if (!share?.cloudflared?.installed) toast(t('Still not found — install it, then check again'));
+});
+$('#share-dlg').addEventListener('close', () => { if (!share?.on) clearTimeout(sharePoll); });
+
+loadShare();
