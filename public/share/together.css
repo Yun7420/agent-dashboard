@@ -15,19 +15,27 @@
 #sh-views .tg-vw.more circle { fill: var(--surface-3); } #sh-views .tg-vw.more text { fill: var(--dim); }
 #sh-views .tg-vw.me circle { stroke: var(--accent); stroke-width: 2; }
 
-/* 채팅 창: 오른쪽 아래 접히는 판 */
+/* 채팅 창: 오른쪽 아래 — 함께 보기가 켜지면 처음부터 펼침, 접으면 「채팅」 단추(새 글 개수). 자리 · 크기는 사용자와 정하는 중이라 예전 그대로 */
 .tg-chat { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
-.tg-chat[hidden], .tg-chat-panel[hidden], .tg-chat-note[hidden], .tg-chat-form[hidden], .tg-dot[hidden] { display: none; }
-.tg-chat-btn { position: relative; height: 36px; padding: 0 var(--sp-4); border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); box-shadow: var(--shadow); font-size: 13px; }
-.tg-dot { position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--waiting); }
-.tg-chat-panel { width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: 50vh; display: flex; flex-direction: column; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
-.tg-chat-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: var(--sp-2) var(--sp-3); font-size: 13px; }
-.tg-chat-list li { padding: 3px 0; overflow-wrap: anywhere; color: var(--text); }
-.tg-chat-list b { margin-right: var(--sp-2); color: var(--accent-text); font-weight: 600; }
-.tg-chat-form { display: flex; gap: var(--sp-2); padding: var(--sp-2); border-top: 1px solid var(--border); }
-.tg-chat-form input { flex: 1; min-width: 0; padding: var(--sp-1) var(--sp-2); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
-.tg-chat-form button { height: 30px; padding: 0 var(--sp-3); white-space: nowrap; }
-.tg-chat-note { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--border); color: var(--dim); font-size: 12px; }
+.tg-chat[hidden], .tg-chat-panel[hidden], .tg-chat-note[hidden], .tg-chat-form[hidden], .tg-dot[hidden], .tg-chat-btn[hidden], .tg-chat-new[hidden] { display: none; }
+.tg-chat-btn { position: relative; height: 38px; padding: 0 var(--sp-4); border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); box-shadow: var(--shadow); font-size: 13.5px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-2); }
+.tg-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--waiting); color: var(--bg); font: 700 11px/18px var(--sans); text-align: center; }
+.tg-chat-panel { position: relative; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: 50vh; display: flex; flex-direction: column; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
+.tg-chat-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
+.tg-chat-head b { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-chat-fold { width: 28px; height: 28px; padding: 0; border-radius: 8px; background: transparent; border-color: transparent; color: var(--dim); font-size: 16px; }
+.tg-chat-fold:hover { background: var(--surface-2); color: var(--text); }
+.tg-chat-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: var(--sp-2) var(--sp-3); font-size: 13.5px; }
+.tg-chat-list li { display: grid; grid-template-columns: 1fr auto; gap: 1px var(--sp-2); padding: var(--sp-1) 0; }
+.tg-chat-list b { justify-self: start; color: var(--accent-text); font-size: 12.5px; font-weight: 600; }
+.tg-chat-list time { grid-column: 2; grid-row: 1; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tg-chat-list .tg-tx { grid-column: 1 / -1; color: var(--text); overflow-wrap: anywhere; line-height: 1.45; }
+.tg-chat-new { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); height: 28px; padding: 0 var(--sp-3); border-radius: 999px; background: var(--accent); border-color: var(--accent); color: var(--bg); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); white-space: nowrap; }
+.tg-chat-form { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-top: 1px solid var(--border); }
+.tg-chat-form input { flex: 1; min-width: 0; height: 34px; padding: 0 var(--sp-2); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
+.tg-chat-left { flex: none; min-width: 26px; text-align: right; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tg-chat-form button { height: 34px; padding: 0 var(--sp-3); white-space: nowrap; }
+.tg-chat-note { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--border); color: var(--dim); font-size: 12.5px; }
 /* 주인(서버가 owner 로 준 것만): 강조색 동그라미 · ✓ · 채팅 이름 배지 */
 .tg-vw.own { background: var(--accent); color: var(--bg); }
 #sh-views .tg-vw.own circle { fill: var(--accent); stroke: var(--accent-text); }

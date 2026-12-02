@@ -100,11 +100,13 @@
   </div>
   <!-- 함께 보기 채팅(24-together.js) — 대시보드 보기 공유에서 켰을 때만, 오른쪽 아래에서 접고 펼침 -->
   <div class="tg-chat" id="tg-chat" hidden>
-    <button type="button" class="tg-chat-btn" id="tg-chat-btn" aria-expanded="false" aria-controls="tg-chat-panel"><span>Chat</span><span class="tg-dot" id="tg-chat-dot" hidden></span></button>
-    <div class="tg-chat-panel" id="tg-chat-panel" hidden>
+    <button type="button" class="tg-chat-btn" id="tg-chat-btn" aria-expanded="true" aria-controls="tg-chat-panel" hidden><span>Chat</span><span class="tg-dot" id="tg-chat-dot" hidden></span></button>
+    <div class="tg-chat-panel" id="tg-chat-panel">
+      <div class="tg-chat-head"><b id="tg-chat-title"></b><button type="button" class="tg-chat-fold" id="tg-chat-fold" aria-label="Fold chat" title="Fold chat">–</button></div>
       <ul class="tg-chat-list" id="tg-chat-list" aria-live="polite"></ul>
-      <form class="tg-chat-form" id="tg-chat-form"><input id="tg-chat-in" maxlength="120" autocomplete="off" aria-label="Message"><button type="submit">Send</button></form>
-      <p class="tg-chat-note" id="tg-chat-note" hidden>Chat is turned off</p>
+      <button type="button" class="tg-chat-new" id="tg-chat-new" hidden></button>
+      <form class="tg-chat-form" id="tg-chat-form"><input id="tg-chat-in" maxlength="120" autocomplete="off" aria-label="Message" aria-describedby="tg-chat-left"><span class="tg-chat-left" id="tg-chat-left">120</span><button type="submit">Send</button></form>
+      <p class="tg-chat-note" id="tg-chat-note" role="status" hidden>Chat is turned off</p>
     </div>
   </div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>

@@ -177,6 +177,7 @@ const KO_PAGE = {
   "Send": "보내기",
   "Message": "메시지",
   "Chat is turned off": "채팅이 꺼져 있어요",
+  "Fold chat": "채팅 접기",
   "Lock all now": "모두 다시 잠그기",
   "Also issue a new PIN when removing someone": "내보낼 때 새 PIN 도 발급(같은 PIN 이면 다른 곳에서 다시 들어올 수 있어요)",
   "Unlocking shows it in this browser for 10 minutes": "풀면 이 브라우저에서 10분 동안 보여요",

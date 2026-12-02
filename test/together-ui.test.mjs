@@ -82,3 +82,35 @@ test('채팅 끄면 입력 칸 대신 안내 · 보내기는 /api/share/chat · 
   await el('#shd-kick').on.click({ target: { closest: () => ({ dataset: { h: 'aaaaaaaaaaaaaaaa' } }) } });
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts[0])')), { path: '/api/share/kick', body: { h: 'aaaaaaaaaaaaaaaa', newPin: true } });
 });
+
+test('채팅 창(본체): 처음부터 펼침 · 글마다 보낸 사람 · 본문 · 시각 · 접기는 pref.chatFolded(이 브라우저) · 접힌 동안 새 글 개수 · 읽는 중이면 붙잡지 않음 · 남은 글자 수 · Enter', async () => {
+  live();
+  Object.assign(el('#tg-chat-list'), { scrollHeight: 900, scrollTop: 600, clientHeight: 300 }); // 맨 아래(앞 시험의 흉내 값 지움)
+  el('#tg-chat-new').on.click();
+  run(`delete pref.chatFolded; globalThis.__reply = { views: [], chat: [{ n: 50, who: { name: 'B' }, text: '하나', at: new Date(2026, 11, 2, 14, 7).getTime() }], chatOn: true };`);
+  await run('tgTick()');
+  assert.deepEqual([el('#tg-chat-panel').hidden, el('#tg-chat-btn').hidden], [false, true]); // 기본 열림
+  const last = () => el('#tg-chat-list').children.at(-1);
+  assert.deepEqual(last().children.map((c) => c.textContent), ['B', '하나', '14:07']);
+  // 위로 올려 읽는 중 → 붙잡지 않고 「새 글 N개 ↓」
+  Object.assign(el('#tg-chat-list'), { scrollHeight: 900, scrollTop: 50, clientHeight: 300 });
+  run(`globalThis.__reply = { views: [], chat: [{ n: 51, who: { name: 'B' }, text: '둘', at: 1 }, { n: 52, who: { name: 'B' }, text: '셋', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  assert.equal(el('#tg-chat-list').scrollTop, 50);
+  assert.deepEqual([el('#tg-chat-new').hidden, el('#tg-chat-new').textContent], [false, '새 글 2개 ↓']);
+  // 접기 → pref 에 기억 · 접힌 동안 새 글 개수
+  el('#tg-chat-fold').on.click();
+  assert.equal(run('pref.chatFolded'), true);
+  run(`globalThis.__reply = { views: [], chat: [{ n: 53, who: { name: 'B' }, text: '넷', at: 1 }], chatOn: true };`);
+  await run('tgTick()');
+  assert.deepEqual([el('#tg-chat-panel').hidden, el('#tg-chat-btn').hidden, el('#tg-chat-dot').hidden, el('#tg-chat-dot').textContent], [true, false, false, '1']);
+  el('#tg-chat-btn').on.click();
+  assert.deepEqual([run('pref.chatFolded'), el('#tg-chat-panel').hidden, el('#tg-chat-dot').hidden], [false, false, true]);
+  // 남은 글자 수 · Enter(폼 submit)
+  el('#tg-chat-in').value = 'abc';
+  el('#tg-chat-in').on.input();
+  assert.equal(el('#tg-chat-left').textContent, '117');
+  await el('#tg-chat-form').on.submit({ preventDefault() {} });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(globalThis.__posts.find((p) => p.path === '/api/share/chat'))`)).body, { text: 'abc' });
+  assert.deepEqual([el('#tg-chat-in').value, el('#tg-chat-left').textContent], ['', '120']);
+});

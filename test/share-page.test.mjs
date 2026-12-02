@@ -317,7 +317,8 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   assert.equal(p.els['sh-chat-form'].hidden, true); // 닉네임 없음
   assert.match(p.els['sh-chat-note'].textContent, /닉네임을 정하면/);
   assert.equal(p.els['sh-chat'].hidden, false);
-  assert.equal(p.els['sh-chat-dot'].hidden, false); // 새 글 알림 점
+  assert.equal(p.els['sh-chat-panel'].hidden, false); // 함께 보기가 켜지면 처음부터 펼침
+  assert.equal(p.els['sh-chat-btn'].hidden, true);
   const pres = p.calls.find((c) => /presence/.test(c.url));
   assert.deepEqual(JSON.parse(pres.opts.body), { s: null });
   // 다음 피드는 &cs=1 · 같은 위치면 10초 안에는 다시 안 보냄
@@ -332,4 +333,42 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   assert.equal(p.els['sh-chat'].hidden, true);
   await p.poll(); // 그다음 피드부터 cs 없음
   assert.doesNotMatch(p.calls.at(-1).url, /cs=/);
+});
+
+test('채팅 창(보기 페이지): 글마다 보낸 사람 · 시각 · 본문 · 접기는 이 브라우저에 기억 · 접힘 중 새 글 개수 · 위로 올려 읽는 중이면 붙잡지 않고 「새 글 N개 ↓」 · 남은 글자 수 · Enter(폼 보내기)', async () => {
+  const A = 'AAAAAAAAAAAAAAAA';
+  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: A, status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
+  const at = new Date(2026, 11, 2, 9, 5).getTime();
+  const tg = (chat) => ({ views: [], chat, chatOn: true, canChat: true });
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg([{ n: 1, who: 'owner', text: '첫 글', at }]), snap: dash })]);
+  await tick();
+  const li = p.els['sh-chat-list'].children[0];
+  assert.deepEqual(li.children.map((c) => c.textContent), ['공유한 사람 ✓', '첫 글', '09:05']); // 보낸 사람 · 본문 · 시각
+  assert.equal(p.els['sh-chat-title'].textContent, '채팅 · 3명 보는 중');
+  const more = (n, k) => { p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 3, list: [] }, together: tg(Array.from({ length: k }, (_, i) => ({ n: n + i, who: { name: 'B' }, text: `글 ${n + i}`, at }))) }); }; };
+  // 위로 올려 읽는 중(맨 아래에서 멂) → 붙잡지 않고 「새 글 N개 ↓」
+  Object.assign(p.els['sh-chat-list'], { scrollHeight: 1000, scrollTop: 100, clientHeight: 300 });
+  more(2, 2); await p.poll();
+  assert.equal(p.els['sh-chat-list'].scrollTop, 100);
+  assert.deepEqual([p.els['sh-chat-new'].hidden, p.els['sh-chat-new'].textContent], [false, '새 글 2개 ↓']);
+  // 맨 아래에 있으면 따라 내려감
+  Object.assign(p.els['sh-chat-list'], { scrollHeight: 1000, scrollTop: 700, clientHeight: 300 });
+  more(4, 1); await p.poll();
+  assert.equal(p.els['sh-chat-list'].scrollTop, 1000);
+  // 접기 → 기억(이 브라우저) · 접힌 동안 새 글 개수
+  p.els['sh-chat-fold'].on.click();
+  assert.equal(p.saved['ad-share-chat-folded'], '1');
+  assert.deepEqual([p.els['sh-chat-panel'].hidden, p.els['sh-chat-btn'].hidden], [true, false]);
+  more(5, 3); await p.poll();
+  assert.deepEqual([p.els['sh-chat-dot'].hidden, p.els['sh-chat-dot'].textContent], [false, '3']);
+  p.els['sh-chat-btn'].on.click();
+  assert.deepEqual([p.els['sh-chat-panel'].hidden, p.els['sh-chat-dot'].hidden], [false, true]);
+  // 남은 글자 수 · Enter(입력 칸에서 Enter = 폼 submit)
+  p.els['sh-chat-in'].value = '안녕하세요';
+  p.els['sh-chat-in'].on.input();
+  assert.equal(p.els['sh-chat-left'].textContent, '115');
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return { status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json' }, json: async () => ({ n: 9 }) }; };
+  await p.els['sh-chat-form'].on.submit({ preventDefault() {} });
+  assert.deepEqual(JSON.parse(p.calls.at(-1).opts.body), { text: '안녕하세요' });
+  assert.deepEqual([p.els['sh-chat-in'].value, p.els['sh-chat-left'].textContent], ['', '120']);
 });
