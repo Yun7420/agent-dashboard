@@ -64,3 +64,12 @@ test('켜는 중에 창을 닫으면(취소 · ✕ · Esc) 서버에 끄기를 �
   assert.match(close, /if \(shareStarting\) api\('\/api\/share\/stop'/);
   assert.match(src, /shareStarting = true;[\s\S]*await api\('\/api\/share\/start'[\s\S]*shareStarting = false;/);
 });
+
+test('준비 중: 링크가 나온 뒤 30초는 「준비 중 — 약 N초 뒤」(서버 시계 기준), 지나면 「이제 열 수 있어요」 — 바깥 확인 요청 없음', () => {
+  set({ ...LIVE, startedAt: LIVE.now - 10_000 });
+  assert.equal(els['#shd-ready'].textContent, '준비 중 — 약 20초 뒤 열어 주세요');
+  set({ ...LIVE, startedAt: LIVE.now - 31_000 });
+  assert.equal(els['#shd-ready'].textContent, '이제 열 수 있어요');
+  const src = fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /trycloudflare|fetch\(|new Image|navigator\.sendBeacon/); // 터널 주소로 스스로 묻지 않는다
+});

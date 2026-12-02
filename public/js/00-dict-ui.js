@@ -99,4 +99,6 @@ const KO_UI = {
   "Sharing stopped": "공유를 껐어요",
   "Still not found — install it, then check again": "아직 없어요 — 설치한 뒤 다시 확인해 주세요",
   "Sharing {title} — click to manage": "{title} 공유 중 — 눌러서 관리",
+  "Getting ready — open it in about {s}s": "준비 중 — 약 {s}초 뒤 열어 주세요",
+  "Ready to open": "이제 열 수 있어요",
 };

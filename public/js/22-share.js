@@ -10,6 +10,19 @@ let shareStarting = false; // 링크를 만드는 중 — 이때 창을 닫으�
 // 서버 시계 기준 남은 ms(받은 뒤 흐른 시간만큼 빼서 — 이 화면은 5초마다만 묻는다)
 const shareLeftMs = () => (share?.on ? share.expiresAt - share.now - (Date.now() - share.fetchedAt) : 0);
 const shareLeftText = () => { const ms = shareLeftMs(); return ms < 60_000 ? t('Under a minute left') : t('{n} min left', { n: Math.ceil(ms / 60_000) }); };
+// 링크가 나온 뒤 30초는 「준비 중」: 빠른 터널 주소가 퍼지기 전에 열면 휴대폰 DNS 가 「없는 주소」를 한동안 기억해 안 열렸다(2026-12-02 실사용).
+// 서버 시계 기준(startedAt · now)으로 세고, 바깥으로 확인 요청은 하지 않는다. 복사는 그대로 누를 수 있다
+const SHARE_READY_MS = 30_000;
+const shareReadyLeft = () => (share?.on && share.startedAt ? share.startedAt + SHARE_READY_MS - share.now - (Date.now() - share.fetchedAt) : 0);
+let shareTick = null;
+function renderShareReady() {
+  const left = shareReadyLeft();
+  const el = $('#shd-ready');
+  el.textContent = left > 0 ? t('Getting ready — open it in about {s}s', { s: Math.ceil(left / 1000) }) : t('Ready to open');
+  el.classList.toggle('wait', left > 0);
+  clearTimeout(shareTick);
+  if (left > 0 && $('#share-dlg').open) shareTick = setTimeout(renderShareReady, 1000);
+}
 const shareErr = (err) => { try { return JSON.parse(err.message); } catch { return { error: err.message }; } };
 
 async function loadShare(refresh = false) {
@@ -55,6 +68,7 @@ function renderShareDlg() {
     $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
     $('#shd-link').value = share.link;
     $('#shd-invite-note').hidden = share.mode !== 'invite'; // Cloudflare 이메일 인증은 초대 모드에만
+    renderShareReady();
     const how = share.mode === 'invite' ? t('Invite only · {list}', { list: share.emails.join(', ') }) : t('Public — anyone with the link');
     $('#shd-stat').textContent = `${shareLeftText()} · ${t('{n} viewers', { n: share.viewers })} · ${how}`;
   }

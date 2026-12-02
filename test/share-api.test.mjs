@@ -242,3 +242,19 @@ test('이 Mac 이름: machineNames 는 사용자 · 호스트(짧은 이름 포�
   assert.ok(n.includes(os.hostname()) && n.includes(os.hostname().split('.')[0]));
   assert.ok(n.includes(os.userInfo().username));
 });
+
+test('미리보기 봇: 보기 페이지 HTML 에는 대화 · 세션 이름이 없고(JS 폴링으로만 옴) · 페이지 · 파일 요청은 보는 사람으로 세지 않는다 · 링크가 나온 시각(startedAt)', async () => {
+  const { api, tunnels } = setup();
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  assert.equal(r.body.startedAt, r.body.now);
+  for (const p of ['', 'share.js', 'share.css', 'base.css', 'md.js', 'dict.js']) {
+    const x = await viaLocal(tunnels[0], r.body.link, p);
+    assert.equal(x.status, 200, p);
+    for (const leak of ['Frontend', 'claude:a', 'hunter2xx', 'Hans-MBP']) assert.ok(!x.body.includes(leak), `${p || 'index.html'} 에 ${leak}`);
+  }
+  assert.equal(api.status().viewers, 0); // JS 를 실행하지 않는 봇(페이지만 가져감)은 자리를 차지하지 않는다
+  const html = (await viaLocal(tunnels[0], r.body.link)).body;
+  assert.doesNotMatch(html, /og:|twitter:|<meta name="description"/); // 미리보기 카드에 쓸 내용 메타 없음 — 제목은 고정 「Agent Dashboard」
+  assert.match(html, /<title>Agent Dashboard<\/title>/);
+  await api.stop();
+});
