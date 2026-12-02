@@ -177,3 +177,44 @@ test('스냅샷 몰림: 낡았을 때 동시에 온 요청들은 진행 중인 �
   assert.ok(res.every((r) => r.status === 200));
   assert.equal(calls, 1);
 });
+
+test('대시보드 보기 ?s=: 모르는 id 는 sessionSnapshot 을 부르지 않고(캐시를 밀어내지 못함) 404 · invalidate() 는 만드는 중이던 판을 버린다', async () => {
+  clock += 20_000; // 앞 시험들의 요청 셈(10초 창)을 넘긴다
+  const me = vid();
+  const asked = [];
+  let release;
+  let listGate = null, sessGate = null;
+  h = mk({
+    knownSession: (id) => id === 'AAAAAAAAAAAAAAAA',
+    sessionSnapshot: async (id) => { asked.push(id); const m = sessGate ? 'old' : 'new'; if (sessGate) await sessGate; return { title: m, status: 'idle', tool: 'claude', turns: [], commands: [] }; },
+    snapshot: async () => { const m = listGate ? 'old' : 'new'; if (listGate) await listGate; return { kind: 'dash', marker: m, sessions: [] }; },
+  });
+  h.allowHost(HOST);
+  for (let i = 0; i < 20; i++) assert.equal((await req(`/s/${token}/feed?v=${me}&s=${crypto.randomBytes(12).toString('base64url')}`)).status, 404);
+  assert.deepEqual(asked, []);
+  assert.equal((await req(`/s/${token}/feed?v=${me}&s=AAAAAAAAAAAAAAAA`)).status, 200);
+  assert.deepEqual(asked, ['AAAAAAAAAAAAAAAA']);
+  // 목록을 만드는 사이 invalidate → 그 판(old)은 캐시 · 응답에 쓰이지 않고 새로 만든 판이 나간다
+  listGate = new Promise((r) => (release = r));
+  const pending = req(`/s/${token}/feed?v=${me}`);
+  await new Promise((r) => setTimeout(r, 30));
+  h.invalidate();
+  const gate = listGate;
+  listGate = null;
+  release();
+  await gate;
+  assert.equal(JSON.parse((await pending).body).snap.marker, 'new');
+  // 대화도 같다: 만드는 사이 invalidate → 그 판(old)은 버리고 다시 만든 판
+  clock += 2_000; // 대화 캐시(1.5초) 지나게
+  sessGate = new Promise((r) => (release = r));
+  const p2 = req(`/s/${token}/feed?v=${me}&s=AAAAAAAAAAAAAAAA`);
+  await new Promise((r) => setTimeout(r, 30));
+  h.invalidate();
+  const g2 = sessGate;
+  sessGate = null;
+  release();
+  await g2;
+  assert.equal(JSON.parse((await p2).body).snap.title, 'new');
+  h = mk();
+  h.allowHost(HOST);
+});

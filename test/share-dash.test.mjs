@@ -1,5 +1,6 @@
 // 대시보드 보기 공유(lib/share/dash.mjs · share-api.mjs kind 'dash'): 보기 전용 — 목록은 불투명 id · 이름 · 상태 · 프로젝트 이름 · CPU 만(진짜 key · cwd 없음),
-// 잠긴 세션은 { id, locked, status, tool } 만이고 대화는 404, 공유 중에 잠기면 다음 목록부터 바로 잠긴 판 · 순서는 상태순 + 최근순(잠긴 것은 맨 뒤) ·
+// 잠긴 세션은 줄 없이 상태별 개수만(id · 이름 · 도구 없음)이고 대화는 404, 공유 중에 잠기면 다음 요청부터 바로(캐시 버림) · 풀리면 새 id · 순서는 상태순 + 최근순 ·
+// 폴더는 마지막 이름 하나(기록 폴더 이름 · 전체 경로로 사용자 이름이 새지 않게) ·
 // 쓰기 경로 없음(POST 는 /enter 하나) · 세션 공유와 동시에 하나
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,6 +8,7 @@ import http from 'node:http';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { buildDashSnapshot } from '../lib/share/dash.mjs';
+import { redact } from '../lib/share/redact.mjs';
 import { createShareApi } from '../lib/share-api.mjs';
 
 const SK = `${'sk-'}ant-api03-A1b2C3d4E5f6G7h8I9j0K1l2`;
@@ -15,23 +17,36 @@ const SESS = [
   { key: 'claude:b', title: 'Secret Corp Task', status: 'working', tool: 'claude', project: 'corp-project', cwd: '/Users/me/corp', lastAt: '2026-12-02T02:00:00Z', load: { cpu: 90, mem: 2147483648 } },
   { key: 'claude:c', title: 'Approver', status: 'waiting', tool: 'codex', project: '~ (홈)', cwd: '/Users/me', lastAt: '2026-12-02T00:30:00Z', waitingFor: 'rm -rf x' },
   { key: 'claude:d', title: 'Done', status: 'ended', tool: 'claude', project: 'p', cwd: '/x' },
+  { key: 'claude:e', title: 'NoCwd', status: 'idle', tool: 'claude', project: '-Users-alice-Documents-acme-secret', cwd: '', lastAt: '2026-12-02T00:10:00Z' },
+  { key: 'codex:f', title: 'CodexPath', status: 'idle', tool: 'codex', project: '/Users/alice/work/proj-x', lastAt: '2026-12-02T00:05:00Z' },
+  { key: 'claude:g', title: 'OtherHome', status: 'idle', tool: 'claude', project: 'alice', cwd: '/Users/alice', lastAt: '2026-12-02T00:01:00Z' },
 ];
 const locked = new Set(['claude:b']);
 const idOf = (k) => `id-${k.split(':')[1]}`.padEnd(16, '0');
 
-test('목록 판: 필드는 정해진 것만 · 진짜 key · cwd · 미리보기 · 도구 이름 없음 · 끝난 세션 빠짐 · 가림 적용 · 잠긴 세션은 최소 필드 · 순서', () => {
-  const snap = buildDashSnapshot({ sessions: SESS, usage: { fiveHour: { percent: 32.4, resetsAt: 1 }, sevenDay: null, enabled: true }, idOf, isLocked: (s) => locked.has(s.key), names: [] });
-  assert.deepEqual(Object.keys(snap).sort(), ['kind', 'sessions', 'usage']);
+test('목록 판: 필드는 정해진 것만 · 진짜 key · cwd · 미리보기 없음 · 끝난 세션 빠짐 · 가림 적용 · 잠긴 세션은 상태별 개수만 · 순서 · 폴더는 마지막 이름', () => {
+  const dropped = [];
+  const snap = buildDashSnapshot({ sessions: SESS, usage: { fiveHour: { percent: 32.4, resetsAt: 1 }, sevenDay: null, enabled: true }, idOf, dropId: (k) => dropped.push(k), isLocked: (s) => locked.has(s.key), names: [] });
+  assert.deepEqual(Object.keys(snap).sort(), ['kind', 'locked', 'sessions', 'usage']);
   assert.deepEqual(snap.usage, { fiveHour: { percent: 32, resetsAt: 1 }, sevenDay: null });
-  assert.deepEqual(snap.sessions.map((s) => s.id), [idOf('claude:c'), idOf('claude:a'), idOf('claude:b')]); // 승인 필요 → 대기 → (잠긴 것은 맨 뒤)
-  const [c, a, b] = snap.sessions;
+  assert.deepEqual(snap.sessions.map((s) => s.id), ['claude:c', 'claude:a', 'claude:e', 'codex:f', 'claude:g'].map(idOf)); // 승인 필요 → 대기(최근순)
+  assert.deepEqual(snap.locked, { working: 1 }); // 잠긴 세션은 줄이 아니라 개수만
+  assert.deepEqual(dropped, ['claude:b']); // 잠긴 세션의 id 짝을 지운다(풀리면 새 id)
+  assert.ok(!JSON.stringify(snap).includes(idOf('claude:b')));
+  assert.deepEqual(snap.sessions.slice(2).map((s) => s.folder), ['secret', 'proj-x', '—']); // cwd 없음 · Codex 전체 경로 · 다른 홈 바로 아래
+  assert.ok(!/alice|Users|acme/.test(JSON.stringify(snap)), JSON.stringify(snap));
+  const [c, a] = snap.sessions;
   assert.deepEqual(Object.keys(a).sort(), ['cpu', 'folder', 'id', 'lastAt', 'mem', 'status', 'title', 'tool', 'waiting']);
   assert.ok(!a.title.includes('A1b2C3'), a.title); // 이름 속 키도 가림
   assert.equal(c.waiting, true);
   assert.deepEqual([a.cpu, a.mem], [3, 104857600]); // 숫자만(글자는 보기 페이지)
-  assert.deepEqual(b, { id: idOf('claude:b'), status: 'working', tool: 'claude', locked: true }); // 이름 · 폴더 · CPU 없음
   const json = JSON.stringify(snap);
   for (const leak of ['claude:a', '/Users/me', 'Secret Corp', 'corp-project', '비밀 질문', 'rm -rf', 'Bash', '2147483648', 'Done']) assert.ok(!json.includes(leak), leak);
+});
+
+test('가림: 기록 폴더 이름 꼴의 홈(-Users-<이름>- · -home-<이름>-)도 ~ 로 — 세션 공유 글에도', () => {
+  assert.equal(redact('cd -Users-alice-Documents-acme 하고 -home-bob-x', []), 'cd ~-Documents-acme 하고 ~-x');
+  assert.equal(redact('my-Users-x', []), 'my-Users-x'); // 낱말 속은 그대로
 });
 
 // ---------- share-api 로 끝까지(가짜 터널 · 진짜 http 공유 서버) ----------
@@ -43,12 +58,14 @@ function setup() {
   const hooks = new EventEmitter();
   hooks.exit = () => {};
   const lockedNow = new Set(['claude:b']);
-  let port;
+  let port, hold = null, tunHold = null;
+  const finds = [];
+  const later = () => { let release; const p = new Promise((r) => (release = r)); return { p, release }; };
   const api = createShareApi({
-    findSession: (k) => SESS.find((s) => s.key === k) ?? null, sessions: () => SESS, usage: () => null,
-    promptHistory: async (k) => [{ at: 't', prompt: `${k} 의 질문 ${SK}`, reply: '답', tools: 0 }],
+    findSession: (k) => { finds.push(k); return SESS.find((s) => s.key === k) ?? null; }, sessions: () => SESS, usage: () => null,
+    promptHistory: async (k) => { if (hold) await hold.p; return [{ at: 't', prompt: `${k} 의 질문 ${SK}`, reply: '답', tools: 0 }]; },
     isLocked: (s) => lockedNow.has(s.key), listen, cloudflared: () => '/x', publicDir: PUBLIC, names: [], log: () => {}, hooks, graceMs: 0,
-    tunnel: async (o) => { port = o.port; return { host: 't.trycloudflare.com', url: 'https://t.trycloudflare.com', stop: async () => {}, done: new Promise(() => {}) }; },
+    tunnel: async (o) => { port = o.port; if (tunHold) await tunHold.p; return { host: 't.trycloudflare.com', url: 'https://t.trycloudflare.com', stop: async () => {}, done: new Promise(() => {}) }; },
   });
   let jar = '';
   const get = (link, p, { method = 'GET', body, headers = {} } = {}) => new Promise((resolve) => {
@@ -56,7 +73,7 @@ function setup() {
     const r = http.request({ host: '127.0.0.1', port, method, path: u.pathname + u.search, headers: { host: u.host, ...(jar ? { cookie: jar } : {}), ...headers } }, (res) => { let b = ''; res.on('data', (x) => (b += x)).on('end', () => { if (res.headers['set-cookie']) jar = res.headers['set-cookie'][0].split(';')[0]; resolve({ status: res.statusCode, body: b }); }); });
     r.end(body);
   });
-  return { api, get, lockedNow };
+  return { api, get, lockedNow, finds, slow: () => (hold = later()), slowTunnel: () => (tunHold = later()) };
 }
 function call(api, method, path, body) {
   return new Promise((resolve) => {
@@ -82,19 +99,56 @@ test('대시보드 공유: PIN 입장 뒤 목록(불투명 id) → ?s=id 로 대
   const ids = list.sessions.map((s) => s.id);
   assert.ok(ids.every((id) => /^[A-Za-z0-9_-]{16}$/.test(id)));
   const front = list.sessions.find((s) => s.title?.startsWith('Front'));
-  const lockedRow = list.sessions.find((s) => s.locked);
+  assert.deepEqual(list.locked, { working: 1 });
   const convo = JSON.parse((await get(link, `feed?v=0123456789abcdef&s=${front.id}`)).body).snap;
   assert.match(convo.turns[0].prompt, /^claude:a 의 질문 /);
   assert.ok(!JSON.stringify(convo).includes('A1b2C3')); // 대화도 가림
-  for (const bad of [lockedRow.id, 'AAAAAAAAAAAAAAAA', 'short', '../../etc/passwd']) assert.equal((await get(link, `feed?v=0123456789abcdef&s=${encodeURIComponent(bad)}`)).status, 404, bad);
-  lockedNow.add('claude:a'); // 공유 중에 잠금
-  await new Promise((res) => setTimeout(res, 1600)); // 스냅샷 캐시(1.5초) 뒤
+  for (const bad of ['AAAAAAAAAAAAAAAA', 'short', '../../etc/passwd']) assert.equal((await get(link, `feed?v=0123456789abcdef&s=${encodeURIComponent(bad)}`)).status, 404, bad);
+  lockedNow.add('claude:a'); // 공유 중에 잠금 — 캐시(1.5초)를 기다리지 않고 바로(lockChanged → invalidate)
+  api.lockChanged('claude:a');
   const after1 = JSON.parse((await get(link, 'feed?v=0123456789abcdef')).body).snap;
-  assert.deepEqual(after1.sessions.find((s) => s.id === front.id), { id: front.id, status: 'idle', tool: 'claude', locked: true });
+  assert.ok(!JSON.stringify(after1).includes(front.id)); // 옛 id 가 어디에도 없음
+  assert.ok(!JSON.stringify(after1).includes('Front'));
+  assert.deepEqual(after1.locked, { idle: 1, working: 1 });
   assert.equal((await get(link, `feed?v=0123456789abcdef&s=${front.id}`)).status, 404);
+  lockedNow.delete('claude:a'); // 풀면 새 id
+  api.lockChanged(null);
+  const after2 = JSON.parse((await get(link, 'feed?v=0123456789abcdef')).body).snap;
+  const again = after2.sessions.find((s) => s.title?.startsWith('Front'));
+  assert.notEqual(again.id, front.id);
+  assert.equal((await get(link, `feed?v=0123456789abcdef&s=${front.id}`)).status, 404); // 옛 id 는 짝 표에서 지워짐
+  assert.equal((await get(link, `feed?v=0123456789abcdef&s=${again.id}`)).status, 200);
   for (const method of ['POST', 'PUT', 'DELETE']) assert.equal((await get(link, `feed?v=0123456789abcdef&s=${front.id}`, { method, body: '{}' })).status, 404, method); // 쓰기 경로 없음
   const busy = await call(api, 'POST', '/api/share/start', { key: 'claude:c', mode: 'pin', minutes: 15 });
   assert.deepEqual([busy.status, busy.body.code], [409, 'busy']); // 동시에 하나(세션 공유 ↔ 대시보드 공유)
   await api.stop();
   assert.equal((await call(api, 'POST', '/api/share/start', { kind: 'nope', mode: 'pin', minutes: 15 })).status, 400);
+});
+
+test('대시보드 대화: 기록을 읽는 사이 잠기면 내보내지 않는다(404) · 그 판은 캐시에도 남지 않음', async () => {
+  const { api, get, lockedNow, slow } = setup();
+  const r = await call(api, 'POST', '/api/share/start', { kind: 'dash', mode: 'pin', minutes: 15 });
+  const link = r.body.link;
+  await get(link, 'enter', { method: 'POST', body: JSON.stringify({ pin: r.body.pin }), headers: { origin: `https://${new URL(link).host}`, 'content-type': 'application/json' } });
+  const front = JSON.parse((await get(link, 'feed?v=0123456789abcdef')).body).snap.sessions.find((s) => s.title?.startsWith('Front'));
+  const gate = slow();
+  const pending = get(link, `feed?v=0123456789abcdef&s=${front.id}`);
+  await new Promise((res) => setTimeout(res, 50));
+  lockedNow.add('claude:a'); // 캐시 비우기(lockChanged) 없이도 — 기록을 읽은 뒤 다시 보는 검사만으로 막히는지
+  gate.release();
+  assert.equal((await pending).status, 404);
+  await api.stop();
+});
+
+test('세션 공유 시작: 열쇠 꼴 검사가 찾기보다 먼저 · 대시보드 보기를 켜는 중에 어떤 세션을 잠가도 취소되지 않음(startingKey 없음)', async () => {
+  const { api, finds, slowTunnel } = setup();
+  assert.equal((await call(api, 'POST', '/api/share/start', { key: '../x', mode: 'pin', minutes: 15 })).status, 400);
+  assert.deepEqual(finds, []);
+  const t = slowTunnel();
+  const p = call(api, 'POST', '/api/share/start', { kind: 'dash', key: 'claude:a', mode: 'pin', minutes: 15 });
+  await new Promise((res) => setTimeout(res, 50));
+  api.lockChanged('claude:a');
+  t.release();
+  assert.equal((await p).status, 200);
+  await api.stop();
 });

@@ -164,19 +164,19 @@ test('자동 새로고침은 같은 탭에서 최대 2번(보안 검토 10) — 
   assert.equal(store['ad-share-reload-n'], '2');
 });
 
-test('대시보드 보기: 목록(프로젝트별 · 잠긴 세션은 「잠긴 세션」 점만 · 글자 이스케이프) → 누르면 ?s=id 로 그 세션 · 404 면 목록으로(공유 끝 아님) · 뒤로', async () => {
+test('대시보드 보기: 목록(프로젝트별 · 잠긴 세션은 「잠긴 세션 N개」 + 상태 점만 · 글자 이스케이프) → 누르면 ?s=id 로 그 세션 · 404 면 목록으로(공유 끝 아님) · 뒤로', async () => {
   const dash = { kind: 'dash', usage: { fiveHour: { percent: 32, resetsAt: 1 }, sevenDay: null }, sessions: [
     { id: 'AAAAAAAAAAAAAAAA', status: 'waiting', tool: 'claude', title: '<img src=x>', folder: 'project1', lastAt: 't', waiting: true, cpu: 3, mem: 734003200 },
-    { id: 'BBBBBBBBBBBBBBBB', status: 'working', tool: 'claude', locked: true },
-  ] };
+  ], locked: { working: 1, idle: 2, constructor: 5 } };
   const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })]);
   await tick();
   const html = p.els['sh-dash'].innerHTML;
   assert.equal(p.els['sh-dash'].hidden, false);
   assert.match(html, /&lt;img src=x&gt;/);
   assert.doesNotMatch(html, /<img/);
-  assert.match(html, /잠긴 세션/);
-  assert.doesNotMatch(html, /data-sid="BBBB/); // 잠긴 세션은 누를 수 없다
+  assert.match(html, /잠긴 세션 3개/); // 이상한 열쇠(constructor)는 세지 않는다
+  assert.equal((html.match(/class="dot-s (working|idle)"/g) ?? []).length, 3);
+  assert.equal((html.match(/data-sid=/g) ?? []).length, 1); // 잠긴 세션은 누를 수 없다
   assert.match(html, /5시간 68% 남음/);
   assert.match(html, /CPU 3% · 메모리 700MB/);
   assert.equal(p.els['sh-title'].textContent, '대시보드');

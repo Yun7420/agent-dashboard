@@ -45,7 +45,7 @@ const SHARE_KO = {
   'Dashboard': '대시보드',
   'Memory': '메모리',
   'Background': '백그라운드',
-  'Locked session': '잠긴 세션',
+  '{n} locked sessions': '잠긴 세션 {n}개',
   'Locked sessions': '잠긴 세션',
   '← All sessions': '← 전체 세션',
   "This session can't be viewed (locked or ended)": '이 세션은 볼 수 없어요(잠겼거나 끝났어요)',
