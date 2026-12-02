@@ -149,5 +149,6 @@ const KO_UI2 = {
   "This option allows more without asking — press {k} again within 2 seconds to send": "앞으로 덜 묻게 되는 선택지예요 — 2초 안에 {k} 를 한 번 더 누르면 보내요",
   "Remove viewer": "내보내기",
   "Removed — same place (IP) blocked for 10 min · with the same PIN they can come back from elsewhere": "내보냈어요 — 같은 곳(IP)은 10분 막혀요 · PIN 이 같으면 다른 곳에서 다시 들어올 수 있어요",
+  "Removed — that email can't come back until this share ends": "내보냈어요 — 이 공유가 끝날 때까지 그 이메일은 못 들어와요",
   "Removed — same place (IP) blocked for 10 min · new PIN issued, send it to the others again": "내보냈어요 — 같은 곳(IP)은 10분 막혀요 · 새 PIN 을 발급했어요, 다른 보는 사람에게 다시 보내 주세요",
 };

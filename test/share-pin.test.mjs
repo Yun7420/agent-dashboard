@@ -101,6 +101,15 @@ test('전체 30번 틀리면 새 입장만 얼린다(onFrozen) — 맞는 PIN �
   assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: good } })).status, 200);
 });
 
+test('새 PIN 발급은 IP 잠금을 풀지 않는다 — 무차별 대입 중이던 IP 는 새 PIN 으로도 10분 동안 못 들어옴(전체 셈 · 얼림만 처음부터)', async () => {
+  h = mk();
+  for (let i = 0; i < PIN_LIMITS.failsPerIp; i++) await enter({ pin: '111111' }, '198.51.100.66');
+  assert.equal((await enter({ pin: PIN }, '198.51.100.66')).status, 429);
+  h.resetPin('660066');
+  assert.equal((await enter({ pin: '660066' }, '198.51.100.66')).status, 429); // 그대로 잠김
+  assert.equal((await enter({ pin: '660066' }, '198.51.100.67')).status, 200); // 다른 IP 는 새 PIN 으로
+});
+
 test('동시 요청: 같은 IP 병렬 12번 오답 — 시도를 본문 기다리기 전에 세어 4번만 「남은 횟수」, 나머지는 잠금(입장 동시 한도를 넓혀서 셈만 봄)', async () => {
   h = mk({ pinLimits: { ...PIN_LIMITS, active: 50, activePerIp: 50 } });
   const all = await Promise.all(Array.from({ length: 12 }, () => enter({ pin: '999999' }, '203.0.113.77')));

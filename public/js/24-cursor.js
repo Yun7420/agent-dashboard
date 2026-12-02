@@ -96,7 +96,8 @@ $('#shd-kick').addEventListener('click', async (e) => {
   try {
     share = { ...JSON.parse(await api('/api/share/kick', { h: b.dataset.h, newPin })), cloudflared: share?.cloudflared, fetchedAt: Date.now() };
     // 실제로 막히는 범위만큼만 말한다: 같은 곳(IP) 10분 · PIN 이 같으면 다른 곳에서 다시 들어올 수 있음
-    toast(newPin ? t('Removed — same place (IP) blocked for 10 min · new PIN issued, send it to the others again') : t('Removed — same place (IP) blocked for 10 min · with the same PIN they can come back from elsewhere'));
+    const invite = share?.mode === 'invite';
+    toast(invite ? t('Removed — that email can\'t come back until this share ends') : newPin ? t('Removed — same place (IP) blocked for 10 min · new PIN issued, send it to the others again') : t('Removed — same place (IP) blocked for 10 min · with the same PIN they can come back from elsewhere'));
     renderShareDlg();
   } catch (err) { toast(shareErr(err).error); }
 });

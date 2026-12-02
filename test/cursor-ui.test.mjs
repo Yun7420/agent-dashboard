@@ -80,4 +80,7 @@ test('공유 창: 내보내기 목록은 손잡이 h 와 이름(글자로만) ·
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts)')), [{ path: '/api/share/kick', body: { h: 'cccccccccccccccc', newPin: true } }]);
   run(`share = { on: true, kind: 'dash', mode: 'invite', viewerList: [{ name: 'a@x.com', kind: 'email', h: 'dddddddddddddddd' }] }; renderCurCtl();`);
   assert.equal(el('#shd-kick-pin-row').hidden, true); // 이메일 초대엔 PIN 이 없음
+  run(`globalThis.__toasts = []; toast = (m) => globalThis.__toasts.push(m); globalThis.__reply = { on: true, kind: 'dash', mode: 'invite', viewerList: [] };`);
+  await el('#shd-kick').on.click({ target: { closest: () => ({ dataset: { h: 'dddddddddddddddd' } }) } });
+  assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__toasts)')), ['내보냈어요 — 이 공유가 끝날 때까지 그 이메일은 못 들어와요']); // 이메일 초대는 이메일 단위
 });

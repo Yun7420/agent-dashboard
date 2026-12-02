@@ -176,3 +176,11 @@ test('3단 배치 데이터: 화살표는 양쪽 다 판에 있는 세션만(잠
   const json = JSON.stringify(snap);
   for (const leak of ['비밀', 'Explore', 'Plan', 'Secret', '2026-12-02T01:00:00Z', 'lastText', 'claude:', 'cores', 'Locked']) assert.ok(!json.includes(leak), leak);
 });
+
+test('화살표: 이름으로 정해진 보낸 이가 보이는 세션이어도, PID 로 본 실제 보낸 세션이 잠겼으면 그만큼 빼고(0 이면 화살표 없음)', () => {
+  const sessions = [{ key: 'claude:a', title: 'A', status: 'idle', tool: 'claude', project: 'p' }, { key: 'claude:b', title: 'B', status: 'idle', tool: 'claude', project: 'p' }, { key: 'claude:x', title: 'X', status: 'idle', tool: 'claude', project: 'q' }];
+  const mk = (from, to, count, senders) => { const l = { from, to, count, lastAt: 't', lastText: '' }; Object.defineProperty(l, 'senders', { value: new Map(senders), enumerable: false }); return l; };
+  const links = [mk('claude:a', 'claude:b', 5, [['claude:x', 3], ['claude:a', 2]]), mk('claude:b', 'claude:a', 2, [['claude:x', 2]]), mk('claude:a', 'claude:x', 1, [])];
+  const snap = buildDashSnapshot({ sessions, links, idOf, isLocked: (s) => s.key === 'claude:x' || s.title === 'gone' });
+  assert.deepEqual(snap.links, [{ from: idOf('claude:a'), to: idOf('claude:b'), n: 2 }]); // 3 은 잠긴 x 가 보낸 것 · b→a 는 모두 x · a→x 는 잠긴 쪽
+});

@@ -249,3 +249,31 @@ test('표 줄이기: 8초 조용한 줄은 지우고 50줄까지', () => {
   p.viewer('new', null, null);
   assert.equal(p.size(), 2); // 옛 줄 · 번호 모두 지워짐 — 새 줄 하나 + 그 익명 번호
 });
+
+test('이메일 초대 내보내기: 그 이메일은 이 공유가 끝날 때까지 — 다른 IP 로 와도 404(다른 이메일은 그대로) · 손잡이 표의 firstIp 는 8초 쉬어도 그대로', async () => {
+  const clock = { t: Date.now() };
+  const { api, viewer } = await setup({ mode: 'invite', clock });
+  const me = viewer('192.0.2.10', 'me@example.com');
+  await me.feed();
+  await call(api, '/api/share/cursors', { on: true });
+  clock.t += 9_000; // 쉼 — seen 에서 빠짐
+  await me.feed();
+  const intruder = viewer('192.0.2.99', 'me@example.com');
+  await intruder.feed();
+  assert.equal((await intruder.req(`presence?v=${intruder.v}`, { method: 'POST', body: '{"c":null}', headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } })).status, 404); // 같은 이메일 다른 IP — 처음 본 곳이 아님(쉬어도 그대로)
+  const h = api.status().viewerList.find((x) => x.kind === 'email').h;
+  assert.equal((await call(api, '/api/share/kick', { h })).status, 200);
+  assert.equal((await viewer('203.0.113.50', 'me@example.com').feed()).status, 404); // 휴대폰 데이터 · VPN 으로 와도
+  assert.equal((await viewer('203.0.113.51', 'other@example.com').feed()).status, 200); // 다른 이메일은 그대로
+  const st = JSON.stringify(api.status());
+  assert.ok(!st.includes('banned'), '응답에 막은 목록 없음');
+  await api.stop();
+});
+
+test('손잡이 표 상한: 지울 키는 지금 만든 것 · 살아 있는 것을 건너뛴 가장 오래된 것(다 살아 있으면 맨 앞)', async () => {
+  const { evictKey } = await import('../lib/share/server.mjs');
+  const live = new Set(['a', 'c']);
+  assert.equal(evictKey(['a', 'b', 'c', 'd'], (k) => live.has(k), 'd'), 'b');
+  assert.equal(evictKey(['a', 'c', 'd'], (k) => live.has(k), 'd'), 'a'); // 남은 게 모두 살아 있으면 가장 오래된 것
+  assert.equal(evictKey(['d', 'x'], () => false, 'd'), 'x'); // 방금 만든 것은 지우지 않음
+});
