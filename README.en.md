@@ -327,7 +327,12 @@ When you show your screen to others or step away, block a session's conversation
     4. The share program has no way to read files or run commands at all (enforced by tests)
     5. At most 4 hours, and stopping removes the tunnel right away
   - What remains (honestly): if the link and PIN leak together, someone can read the conversation · masking can't guarantee it catches every secret · Cloudflare sits in the middle of the tunnel · security holes in Node itself (keep Node up to date)
+  - Even with the browser's developer tools (console), a viewer can do only what the page shows — no running commands on your Mac, no access to the dashboard itself, no other sessions, no seeing the PIN (the share server has no such paths)
   - **Safety rules**: send the PIN somewhere other than the link (in person or another messenger) · check your company's rules for work conversations · stop sharing as soon as you're done
+  - **Before you share (legal)**:
+    - For conversations with company information, check your company's rules and confidentiality agreement first
+    - Don't share conversations that contain other people's personal information
+    - Shared content passes through Cloudflare (a US company)
 - **Sleep · shutdown**: your Mac is the server — if it sleeps or the dashboard stops, the link stops too (stopping the dashboard stops the tunnel right away). It also stops by itself at the expiry time, and every share gets a new address. When the viewer page sees the share has ended, it clears what it received and shows "This share has ended"
 
 ## Security

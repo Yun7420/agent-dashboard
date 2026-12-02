@@ -160,6 +160,7 @@ const KO_PAGE = {
   "Viewers can only read — no input, commands, files or other sessions, and secret-looking text is masked automatically.": "들어와도 읽기만 돼요 — 입력 · 명령 · 파일 · 다른 세션 없음, 비밀 꼴 글자는 자동으로 가려요.",
   "The share program has no way to read files or run commands at all (enforced by tests).": "공유 프로그램에는 파일 읽기 · 명령 실행 기능 자체가 없어요(시험으로 막아 둠).",
   "At most 4 hours, and stopping removes the tunnel right away.": "최대 4시간, 끄면 통로가 바로 사라져요.",
+  "Before sharing: check company rules and confidentiality agreements for work info · don't share other people's personal information · content passes through Cloudflare (US).": "공유하기 전에: 회사 정보는 회사 규정 · 보안 서약 먼저 확인 · 다른 사람의 개인정보가 담긴 대화는 공유하지 않기 · 내용은 Cloudflare(미국)를 거쳐 전달돼요.",
   "Still possible: if the link and PIN leak together, someone can read it · masking can't catch every secret · Cloudflare sits in the middle of the tunnel.": "남는 위험: 링크와 PIN 이 함께 새면 볼 수 있어요 · 자동 가림이 모든 비밀을 잡진 못해요 · Cloudflare 가 통로 중간에 있어요.",
   "Rules: send the PIN somewhere other than the link · check your company's rules for work conversations · stop sharing as soon as you're done.": "수칙: PIN 은 링크와 다른 곳으로 · 회사 대화는 회사 규정 확인 · 다 보면 바로 「공유 끄기」.",
   // 세션 잠금(23-lock.js)

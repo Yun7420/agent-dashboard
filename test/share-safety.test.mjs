@@ -35,3 +35,10 @@ test('공유 창 「어떻게 보호되나요?」(영어 원문 · 한국어 사
   const ko = loadFront([]).run('JSON.stringify(Object.values(KO_PAGE))');
   for (const want of [`${N.chars}글자 난수`, `한 곳에서 ${N.fails}번 틀리면 ${N.lockMin}분 잠기고, 전체로 ${N.total}번이면 새 입장을 막고`, `최대 ${N.hours}시간`]) assert.ok(ko.includes(want), want);
 });
+
+test('「안전한가요?」 · 「어떻게 보호되나요?」 에 개발자 도구 · 법적 주의(회사 규정 · 개인정보 · Cloudflare 미국)', () => {
+  const ko = read('README.md'), en = read('README.en.md'), html = read('public/index.html');
+  for (const want of ['개발자 도구(콘솔)', '공유하기 전에(법적 주의)', '보안 서약', '다른 사람의 개인정보', 'Cloudflare(미국 회사)']) assert.ok(ko.includes(want), want);
+  for (const want of ['developer tools (console)', 'Before you share (legal)', 'confidentiality agreement', "other people's personal information", 'Cloudflare (a US company)']) assert.ok(en.includes(want), want);
+  assert.match(html, /Before sharing: check company rules and confidentiality agreements/);
+});
