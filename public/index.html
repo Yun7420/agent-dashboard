@@ -133,14 +133,18 @@
     </div>
     <!-- 세션 잠금(23-lock.js): 풀린 동안 남은 시간 · 「지금 잠그기」 / 잠긴 채면 패널 내용 대신 잠금 화면(서버도 내용을 주지 않는다) -->
     <div class="lock-bar" id="lock-bar" hidden><span id="lock-left"></span><button type="button" class="ghost" id="lock-now">Lock now</button></div>
-    <form class="lock-screen" id="lock-screen" hidden>
+    <!-- 잠금 화면(23-lock.js): 안내 · 비밀번호 · 오류(있을 때만) · 풀기 · 「비밀번호를 잊었나요?」(그 자리에서 펼침) -->
+    <form class="lock-screen" id="lock-screen" aria-labelledby="lock-h" hidden>
       <div class="lock-big" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-      <h3>This session is locked</h3>
+      <h3 id="lock-h">This session is locked</h3>
+      <p class="lock-sub" id="lock-sub">Unlocking shows it in this browser for 10 minutes</p>
       <p class="lock-wait" id="lock-wait" hidden>Approval needed — unlock to see it</p>
       <label for="lock-pw">Lock password</label>
-      <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200">
-      <p class="lock-msg" id="lock-msg" role="alert"></p>
+      <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200" placeholder="Password" aria-describedby="lock-sub lock-msg">
+      <p class="lock-msg" id="lock-msg" role="alert" hidden></p>
       <button type="submit" class="primary" id="lock-go">Unlock for 10 minutes</button>
+      <button type="button" class="lock-forgot" id="lock-forgot" aria-expanded="false" aria-controls="lock-reset">Forgot the password?</button>
+      <p class="lock-reset" id="lock-reset" hidden>In this Mac's terminal: <code>agent-dashboard lock reset</code> — the lock password and the locked list are both deleted</p>
     </form>
     <div id="now-view" role="tabpanel" aria-labelledby="tab-now">
       <div class="now-prompt" id="now-prompt"></div>

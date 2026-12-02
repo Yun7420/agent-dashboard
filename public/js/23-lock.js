@@ -5,6 +5,8 @@ let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], unloc
 let lockPoll = null;
 const lockErr = (err) => { try { return JSON.parse(err.message); } catch { return { error: err.message }; } };
 const lockSel = () => state?.sessions?.find((s) => s.key === selected) ?? null;
+// 잠금 화면 문구(틀림 · 남은 시도 · 막힘): 있을 때만 보인다 — 빈 줄을 미리 두지 않게
+const lockMsg = (text) => { $('#lock-msg').textContent = text; $('#lock-msg').hidden = !text; };
 
 async function loadLock() {
   try { lockInfo = JSON.parse(await api('/api/lock')); } catch { return; }
@@ -44,17 +46,30 @@ function wipeSealed(key) {
   Object.assign(chg, { want: '', key: null, data: null }); // 08-now
 }
 
+// 잠긴 세션을 열면 입력 칸에 바로 커서 — 넓은 화면만(휴대폰은 키보드가 저절로 뜨지 않게), 다른 입력 칸을 쓰는 중이면 뺏지 않음
+let lockFocusKey = null;
+function focusLockPw(key) {
+  if (lockFocusKey === key) return;
+  lockFocusKey = key;
+  lockMsg(''); // 다른 잠긴 세션으로 옮기면 앞 세션의 문구 · 펼친 안내는 지운다
+  $('#lock-reset').hidden = true;
+  $('#lock-forgot').setAttribute('aria-expanded', 'false');
+  const a = document.activeElement;
+  if (innerWidth > 860 && !(a && a !== $('#lock-pw') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) $('#lock-pw').focus();
+}
+
 function renderLock() {
   const s = lockSel();
   const shut = sealed(s);
-  if (shut) wipeSealed(s.key); else wipedKey = null;
+  if (shut) wipeSealed(s.key); else wipedKey = lockFocusKey = null;
   $('#drawer').classList.toggle('sealed', shut);
   $('#lock-screen').hidden = !shut;
   if (shut) {
+    focusLockPw(s.key); // 잠금 화면을 보인 뒤에(숨긴 칸에는 초점이 가지 않는다)
     $('#lock-wait').hidden = s.status !== 'waiting'; // 승인 필요여도 내용은 풀기 전까지 숨김
     const blocked = lockInfo?.blockedFor ? Math.ceil(lockInfo.blockedFor / 60) : 0;
     $('#lock-go').disabled = Boolean(blocked);
-    if (blocked) $('#lock-msg').textContent = t('Too many wrong tries — try again in {m} min', { m: blocked });
+    if (blocked) lockMsg(t('Too many wrong tries — try again in {m} min', { m: blocked }));
   }
   const open = Boolean(s?.locked && !shut && lockOpen.until > Date.now());
   $('#lock-bar').hidden = !open;
@@ -79,14 +94,20 @@ $('#lock-screen').addEventListener('submit', async (e) => {
   if (!pw) return;
   try {
     await api('/api/lock/unlock', { password: pw });
-    $('#lock-msg').textContent = '';
+    lockMsg('');
     await loadLock();
     pullUnlocked();
   } catch (err) {
     const j = lockErr(err);
-    $('#lock-msg').textContent = j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : (j.error ?? '');
+    lockMsg(j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : (j.error ?? ''));
     loadLock();
   }
+});
+// 「비밀번호를 잊었나요?」: 새 창 없이 그 자리에 lock reset 안내를 펼치고 접는다
+$('#lock-forgot').addEventListener('click', () => {
+  const open = $('#lock-reset').hidden;
+  $('#lock-reset').hidden = !open;
+  $('#lock-forgot').setAttribute('aria-expanded', String(open));
 });
 $('#lock-now').addEventListener('click', async () => {
   try { await api('/api/lock/relock', {}); } catch { /* 다음 확인 때 */ }

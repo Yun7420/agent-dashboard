@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import { loadFront } from './_helpers/vm.mjs';
 
 const els = {};
-const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textContent: '', value: '', disabled: false, autocomplete: '', dataset: {}, style: {}, addEventListener() {}, setAttribute() {}, classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } }, querySelectorAll: () => [] });
+const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textContent: '', value: '', disabled: false, autocomplete: '', dataset: {}, style: {}, attrs: {}, on: {}, focused: 0, tagName: 'INPUT', focus() { this.focused += 1; this.screenHiddenAtFocus = els['#lock-screen']?.hidden; }, addEventListener(k, fn) { this.on[k] = fn; }, setAttribute(k, v) { this.attrs[k] = v; }, classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } }, querySelectorAll: () => [] });
 const calls = [];
-const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
+const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
 run('render = () => {}; openModal = (d) => { d.opened = true; };');
 const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
 
@@ -84,7 +84,7 @@ test('잠긴 채면 묻지 않기: 기록 · 「/」 목록 · 화면 · 변경 
 });
 
 test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 · 화면 · 지금 탭 DOM 과 기록 · 변경 캐시를 비운다', () => {
-  const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
+  const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
   env.run('render = () => {};');
   for (const id of ['#log-list', '#pane', '#now-reply', '#now-prompt']) el(id).innerHTML = '받은 비밀 대화';
   env.run(`promptLog = [{ prompt: '비밀' }]; Object.assign(hist, { key: 'claude:s', items: [{ prompt: '비밀' }] }); Object.assign(chg, { key: 'claude:s', data: { edits: [1] } });`);
@@ -93,3 +93,38 @@ test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 
   assert.equal(env.run('promptLog.length + hist.items.length'), 0);
   assert.equal(env.run('chg.data'), null);
 });
+
+test('잠금 화면 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(세션마다 한 번 · 다른 입력 칸은 안 뺏음) · 「비밀번호를 잊었나요?」 펼침 · Enter 로 풀기(form submit)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const form = html.slice(html.indexOf('<form class="lock-screen"'), html.indexOf('</form>', html.indexOf('<form class="lock-screen"')));
+  assert.match(form, /<input id="lock-pw" type="password"[^>]*placeholder="Password"[^>]*aria-describedby="lock-sub lock-msg"/);
+  assert.match(form, /<p class="lock-msg" id="lock-msg" role="alert" hidden><\/p>/);
+  assert.match(form, /<button type="submit" class="primary" id="lock-go">/); // 입력 칸에서 Enter = 이 form 의 submit(풀기)
+  assert.match(form, /id="lock-forgot" aria-expanded="false" aria-controls="lock-reset"/);
+  assert.match(form, /id="lock-reset" hidden>[^<]*<code>agent-dashboard lock reset<\/code>/);
+  // 문구: 막힘이면 보이고, 풀리면 숨김
+  const f0 = els['#lock-pw']?.focused ?? 0;
+  el('#lock-screen').hidden = true; // 앞 시험이 남긴 상태와 상관없이 「숨긴 채 시작」
+  run(`document.activeElement = null; innerWidth = 1600; state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until = 0; lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; lockFocusKey = null; wipedKey = null; renderLock();`);
+  assert.equal(els['#lock-msg'].hidden, true);
+  assert.equal(els['#lock-pw'].focused, f0 + 1); // 넓은 화면 → 커서
+  assert.equal(els['#lock-pw'].screenHiddenAtFocus, false); // 잠금 화면을 보인 뒤에 초점(숨긴 칸에는 가지 않는다)
+  renderTwice();
+  assert.equal(els['#lock-pw'].focused, f0 + 1); // 1초마다 다시 그려도 한 번만
+  run(`lockInfo.blockedFor = 120; renderLock();`);
+  assert.equal(els['#lock-msg'].hidden, false);
+  run(`lockMsg('');`);
+  assert.equal(els['#lock-msg'].hidden, true);
+  // 좁은 화면(휴대폰) · 다른 입력 칸을 쓰는 중이면 커서를 옮기지 않는다
+  run(`lockInfo.blockedFor = 0; state.sessions = [{ key: 'claude:o', title: 'O' }]; renderLock(); innerWidth = 390; state.sessions = [${JSON.stringify(LOCKED)}]; renderLock();`);
+  assert.equal(els['#lock-pw'].focused, f0 + 1);
+  run(`state.sessions = [{ key: 'claude:o', title: 'O' }]; renderLock(); innerWidth = 1600; document.activeElement = { tagName: 'INPUT' }; state.sessions = [${JSON.stringify(LOCKED)}]; renderLock();`);
+  assert.equal(els['#lock-pw'].focused, f0 + 1);
+  // 잊었나요: 그 자리에서 펼치고 접기
+  els['#lock-forgot'].on.click();
+  assert.equal(els['#lock-reset'].hidden, false);
+  assert.equal(els['#lock-forgot'].attrs['aria-expanded'], 'true');
+  els['#lock-forgot'].on.click();
+  assert.equal(els['#lock-reset'].hidden, true);
+});
+function renderTwice() { run('renderLock(); renderLock();'); }
