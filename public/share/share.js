@@ -49,10 +49,11 @@ function authLost(r) {
   stopped = true;
   const kind = (r.headers.get('content-type') || '').split(';')[0].trim();
   const code = `(${r.status} ${r.type}${r.redirected ? ' redirected' : ''}${kind ? ` ${kind}` : ''})`;
-  let last = null;
-  try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0; } catch { /* 저장소 막힘 — 자동 새로고침 안 함(고리가 될 수 있어서) */ }
-  if (last !== null && Date.now() - last > 60_000) {
-    try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); location.reload(); return; } catch { /* 안내로 */ }
+  let last = null, times = 0;
+  try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0; times = Number(sessionStorage.getItem(`${RELOAD_KEY}-n`)) || 0; } catch { /* 저장소 막힘 — 자동 새로고침 안 함(고리가 될 수 있어서) */ }
+  // 같은 탭에서 자동 새로고침은 최대 2번 — 계속 실패하면 60초마다 되풀이되지 않게(보안 검토 10)
+  if (last !== null && times < 2 && Date.now() - last > 60_000) {
+    try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); sessionStorage.setItem(`${RELOAD_KEY}-n`, String(times + 1)); location.reload(); return; } catch { /* 안내로 */ }
   }
   alertBar(t('Need to check sign-in again — open the link again (it may ask for an email code: enter the new code sent to the same email)'), true, code);
 }

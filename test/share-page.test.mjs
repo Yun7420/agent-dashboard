@@ -149,3 +149,17 @@ test('429 이유별 문구 · 명단: 전체 · 같은 곳 · 요청 수 / 「�
   await tick();
   assert.equal(q.els['sh-crowd'].textContent, '인증된 사람 3명');
 });
+
+test('자동 새로고침은 같은 탭에서 최대 2번(보안 검토 10) — 60초가 지나 또 걸려도 세 번째부터는 안내만', async () => {
+  const bad = { status: 0, ok: false, type: 'opaqueredirect', redirected: false, headers: { get: () => null } };
+  const store = {};
+  for (let i = 0; i < 4; i++) {
+    store['ad-share-reload'] = String(Date.now() - 61_000); // 지난 새로고침이 60초 넘게 전
+    if (i === 0) delete store['ad-share-reload'];
+    const p = load([bad], store);
+    await tick();
+    assert.equal(p.reloads.length, i < 2 ? 1 : 0, `${i + 1}번째`);
+    if (i >= 2) assert.equal(p.els['sh-alert'].hidden, false);
+  }
+  assert.equal(store['ad-share-reload-n'], '2');
+});

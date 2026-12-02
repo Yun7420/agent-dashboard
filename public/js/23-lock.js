@@ -32,9 +32,22 @@ async function pullUnlocked() {
   if (lockOpen.until > Date.now()) lockPoll = setTimeout(pullUnlocked, 2000);
 }
 
+// 잠긴 판을 받으면(다른 탭에서 잠금 · 해제 만료 · 지금 잠그기) 이 패널이 이미 받아 둔 그 세션의 내용을 지운다 — 화면 DOM 과 메모리 캐시 모두(보안 검토 9)
+let wipedKey = null;
+function wipeSealed(key) {
+  if (wipedKey === key) return;
+  wipedKey = key;
+  for (const id of ['#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) $(id).innerHTML = '';
+  delete $('#pane').dataset.seen;
+  promptLog = []; // 01-core
+  Object.assign(hist, { key: null, items: [], total: 0, next: null, error: null }); // 06-history
+  Object.assign(chg, { want: '', key: null, data: null }); // 08-now
+}
+
 function renderLock() {
   const s = lockSel();
   const shut = sealed(s);
+  if (shut) wipeSealed(s.key); else wipedKey = null;
   $('#drawer').classList.toggle('sealed', shut);
   $('#lock-screen').hidden = !shut;
   if (shut) {

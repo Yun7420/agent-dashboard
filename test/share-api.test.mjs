@@ -391,3 +391,28 @@ test('다시 시도 중에 끄기: 기다리는 사이 「공유 끄기」 → 4
   assert.equal(f.attempts.length, 1); // 기다림이 끝나도 새 자식을 띄우지 않았다
   assert.equal(api.status().on, false);
 });
+
+test('켜는 중에 잠그면(보안 검토 5): 터널을 기다리는 사이 stopIfKey(잠금) → 409 cancelled · 켜기 직전에 잠김을 다시 봐 423', async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const a = setup({ gate });
+  const p = call(a.api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  await new Promise((r) => setTimeout(r, 20));
+  a.api.stopIfKey('claude:a'); // 그 세션을 잠금(lib/lock-api.mjs onLock)
+  release();
+  const r = await p;
+  assert.deepEqual([r.status, r.body.code], [409, 'cancelled']);
+  assert.equal(a.api.status().on, false);
+  assert.equal(a.tunnels[0].stopped, 1);
+  let locked = false, release2;
+  const gate2 = new Promise((res) => (release2 = res));
+  const b = setup({ gate: gate2, extra: { isLocked: () => locked } });
+  const p2 = call(b.api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  await new Promise((res) => setTimeout(res, 20));
+  locked = true; // onLock 을 거치지 않고 잠김(이중 안전장치)
+  release2();
+  const r2 = await p2;
+  assert.deepEqual([r2.status, r2.body.code], [423, 'locked']);
+  assert.equal(b.api.status().on, false);
+  assert.equal(b.tunnels[0].stopped, 1);
+});

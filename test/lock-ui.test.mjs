@@ -8,7 +8,7 @@ import { loadFront } from './_helpers/vm.mjs';
 const els = {};
 const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textContent: '', value: '', disabled: false, autocomplete: '', dataset: {}, style: {}, addEventListener() {}, setAttribute() {}, classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } }, querySelectorAll: () => [] });
 const calls = [];
-const { run } = loadFront(['00-md.js', '01-core.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
+const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
 run('render = () => {}; openModal = (d) => { d.opened = true; };');
 const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
 
@@ -81,4 +81,15 @@ test('잠긴 채면 묻지 않기: 기록 · 「/」 목록 · 화면 · 변경 
   assert.match(src('17-live.js'), /state = lockOverlay\(next\)/);
   run(`state = { sessions: [${JSON.stringify(LOCKED)}] };`);
   assert.equal(run(`sealedKey('claude:s')`), true);
+});
+
+test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 · 화면 · 지금 탭 DOM 과 기록 · 변경 캐시를 비운다', () => {
+  const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
+  env.run('render = () => {};');
+  for (const id of ['#log-list', '#pane', '#now-reply', '#now-prompt']) el(id).innerHTML = '받은 비밀 대화';
+  env.run(`promptLog = [{ prompt: '비밀' }]; Object.assign(hist, { key: 'claude:s', items: [{ prompt: '비밀' }] }); Object.assign(chg, { key: 'claude:s', data: { edits: [1] } });`);
+  env.run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockInfo = { hasPassword: true }; renderLock();`);
+  for (const id of ['#log-list', '#pane', '#now-reply', '#now-prompt']) assert.equal(el(id).innerHTML, '', id);
+  assert.equal(env.run('promptLog.length + hist.items.length'), 0);
+  assert.equal(env.run('chg.data'), null);
 });
