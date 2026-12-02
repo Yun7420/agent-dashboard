@@ -80,7 +80,7 @@ test('빼기는 비밀번호 확인 뒤에만', async () => {
   assert.deepEqual(L.titles(), []);
 });
 
-test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대화 · 도구 · 승인 카드 · 변경 · 서브에이전트 · tmux 창 번호 없음), 메시지는 횟수만, 첫 프롬프트 글 없음 · 이름 가림 자리', async () => {
+test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대화 · 도구 · 승인 카드 · 변경 · 서브에이전트 · tmux 창 번호 없음), 메시지는 횟수만, 첫 프롬프트 글 없음', async () => {
   const { L } = mk();
   await L.add(S, PW, PW);
   const st = { sessions: [S, { key: 'claude:open', title: 'Open', lastPrompt: '보여도 됨' }], links: [{ from: 'claude:aaa', to: 'claude:open', count: 3, lastAt: 't', lastText: '비밀 메시지' }, { from: 'x', to: 'y', count: 1, lastText: 'ok' }], firstPrompts: [{ key: 'claude:aaa', title: 'Secret Work', text: '첫 비밀' }] };
@@ -95,7 +95,7 @@ test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대�
   assert.equal(v.sessions[1].lastPrompt, '보여도 됨');
   assert.equal(v.links[0].count, 3);
   assert.equal(v.links[1].lastText, 'ok');
-  assert.equal(redactSession(S, { hideTitle: true }).title, '');
+  assert.equal(redactSession(S).title, S.title); // 이름은 보이는 그대로(어느 세션이 잠겼는지 알아야 풀 수 있어서)
   assert.equal(st.sessions[0].lastPrompt, '비밀 계획'); // 원본(명령이 쓰는 latest)은 그대로
 });
 

@@ -1,5 +1,5 @@
 // 세션 잠금이 4545 서버에서 막는 길(lib/lock-api.mjs · server.mjs) — 데모 서버(임시 홈)로 처음부터 끝까지:
-// 잠그기 → SSE 에 내용 없음 · key 경로 423 · 명령 423 · 폴더 열기 423 · 검색 · 오늘 한 일에서 빠짐 · 공유 시작 423 · 공유 중이면 잠글 때 꺼짐
+// 잠그기 → SSE 에 내용 없음 · key 경로 423 · 명령 423 · 폴더 열기 423 · 검색 · 오늘 한 일에서 빠짐
 // → 이 브라우저만 풀면 정상(다른 브라우저는 그대로 423) → 지금 잠그기 → 다시 423
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,12 +33,9 @@ after(() => srv?.stop());
 const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
 const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['open-terminal', { key: KEY, app: 'terminal' }], ['first-prompt-ack', { key: KEY }]];
 
-test('잠그기 전: 공유를 켜 두고 → 잠그면 그 공유가 바로 꺼진다', async () => {
-  const s = await post(A, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 });
-  assert.equal(s.status, 200, s.text);
+test('잠그기: 비밀번호를 정해 잠그면 잠근 브라우저도 바로 잠긴 화면 · 파일은 600 · 비밀번호 원문 없음', async () => {
   const r = await post(A, '/api/lock/add', { key: KEY, password: PW, confirm: PW });
   assert.equal(r.status, 200, r.text);
-  assert.equal(JSON.parse((await get(A, '/api/share')).text).on, false);
   const st = JSON.parse((await get(A, '/api/lock')).text);
   assert.deepEqual([st.hasPassword, st.locked, st.open], [true, [TITLE], {}]); // 잠근 브라우저도 바로 잠긴 화면
   const file = path.join(home, '.agent-dashboard', 'lock.json');
@@ -57,7 +54,7 @@ async function assertLocked(auth) {
   for (const p of KEYED) assert.equal((await get(auth, p)).status, 423, p);
   for (const [c, body] of CMDS) assert.equal((await post(auth, `/api/cmd/${c}`, body)).status, 423, c);
   assert.equal((await post(auth, '/api/cmd/open-dir', { dir: s.cwd, app: 'finder' })).status, 423); // 잠긴 세션이 있는 폴더
-  assert.equal((await post(auth, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 })).status, 423);
+  assert.equal((await post(auth, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 })).status, 404); // 공유 경로는 없어졌다(2026-12-02)
   assert.equal((await get(auth, `/api/lock/session?key=${KEY}`)).status, 423);
   const search = JSON.parse((await get(auth, `/api/search?q=${encodeURIComponent('필터')}`)).text);
   assert.ok(!search.some((x) => x.key === KEY), json(search));
@@ -65,7 +62,7 @@ async function assertLocked(auth) {
   assert.ok(!day.some((x) => x.key === KEY));
 }
 
-test('잠긴 동안(풀지 않음): SSE · key 경로 · 명령 · 폴더 · 공유 · 풀린 내용 · 검색 · 오늘 한 일 — 모두 막히거나 내용 없음', async () => {
+test('잠긴 동안(풀지 않음): SSE · key 경로 · 명령 · 폴더 · 풀린 내용 · 검색 · 오늘 한 일 — 모두 막히거나 내용 없음', async () => {
   await assertLocked(A);
   const other = (await get(A, '/api/history?key=claude:demo-lead')).status;
   assert.equal(other, 200); // 다른 세션은 그대로

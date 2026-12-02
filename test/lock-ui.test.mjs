@@ -31,12 +31,11 @@ test('끼우기: 이 브라우저가 푼 세션만 전체 상태로, 해제가 �
   assert.equal(run(`sealed({ key: 'x' })`), false);
 });
 
-test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요면 「잠금을 풀어 주세요」 · 공유 · 종료 · 터미널 숨김 / 풀리면 남은 분 · 「지금 잠그기」', () => {
+test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요면 「잠금을 풀어 주세요」 · 종료 · 터미널 숨김 / 풀리면 남은 분 · 「지금 잠그기」', () => {
   run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
   assert.equal(els['#drawer'].classList.contains('sealed'), true);
   assert.equal(els['#lock-screen'].hidden, false);
   assert.equal(els['#lock-wait'].hidden, false);
-  assert.equal(els['#share-open'].hidden, true);
   assert.equal(els['#end-session'].hidden, true);
   assert.equal(els['#open-term'].hidden, true);
   assert.equal(els['#lock-open'].hidden, true); // 이미 잠긴 세션

@@ -24,13 +24,3 @@ test('buildLinks: 예전 이름(peers 의 names)으로도 찾고, 한 번 본 PI
   assert.deepEqual(links.map((l) => [l.from, l.count]), [['claude:b', 1]]); // 이름 기억은 없어져 PID 로 찾은 1개만
 });
 
-test('buildLinks: 보낸 PID 가 실제로 어느 세션이었나를 숨긴 칸 senders 에(JSON · 화면 출력은 그대로) — 이름은 다른 세션을 가리켜도', async () => {
-  const peers = { a: { names: [], msgs: [{ at: at(10), fromName: 'shared-name', fromPid: 7, text: '잠긴 쪽이 보냄' }, { at: at(5), fromName: 'shared-name', text: '이름만' }] } };
-  const { buildLinks } = createPeerLinks({ adapters: [{ id: 'claude', peers: async (s) => peers[s.id] ?? null }] });
-  const chosen = [{ id: 'a', key: 'claude:a', tool: 'claude' }];
-  const sessions = [{ key: 'claude:a', title: 'a', named: false }, { key: 'claude:v', title: 'shared-name', named: true }];
-  const [l] = await buildLinks(chosen, sessions, new Map([['claude:locked', { pid: 7 }]]), 0);
-  assert.deepEqual([l.from, l.count], ['claude:v', 2]); // 동작은 그대로(이름으로)
-  assert.deepEqual([...l.senders], [['claude:locked', 1]]); // PID 로 본 실제 보낸 세션
-  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(l))).sort(), ['count', 'from', 'lastAt', 'lastText', 'to']); // SSE · 화면에는 안 실림
-});
