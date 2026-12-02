@@ -24,7 +24,7 @@ function fake(mode = 'url') {
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-const BASE = ['tunnel', '--no-autoupdate', '--management-diagnostics=false', '--config', '/dev/null', '--url'];
+const BASE = ['tunnel', '--no-autoupdate', '--management-diagnostics=false', '--icmpv4-src=127.0.0.1', '--icmpv6-src=::1', '--config', '/dev/null', '--url']; // ICMP 출발 주소를 루프백으로 — 사설 주소 탐색(로컬 네트워크 창) 없음
 test('인자: 자동 업데이트 · 관리 진단 끔 · 설정 파일 안 읽음(--config /dev/null) · --url http://127.0.0.1:<포트> + 초대 이메일은 「--allowed-mail=<주소>」 한 덩어리씩', () => {
   assert.deepEqual(tunnelArgs(5000), [...BASE, 'http://127.0.0.1:5000']);
   assert.deepEqual(tunnelArgs(5000, ['a@x.com', 'b@y.org']), [...BASE, 'http://127.0.0.1:5000', '--allowed-mail=a@x.com', '--allowed-mail=b@y.org']);

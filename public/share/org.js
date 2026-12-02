@@ -5,6 +5,10 @@
 const ORG = { NODE_W: 152, NODE_H: 54, SES_H: 82, GAP_X: 20, GAP_Y: 64 }; // 본체 03-graph.js 와 같은 값
 const TOOL_LABEL = { claude: 'Claude Code', codex: 'Codex' };
 const TOOL_MARK = { claude: 'C', codex: 'X' };
+// class 에 넣는 값은 허용 목록만(서버도 정해진 값만 보내지만 화면에서 한 번 더 — 겹 방어)
+const ORG_STATUS = new Set(['working', 'waiting', 'idle', 'background']);
+const okStatus = (v) => (ORG_STATUS.has(v) ? v : '');
+const okTool = (v) => (Object.hasOwn(TOOL_MARK, v) ? v : '');
 const orgView = { x: 0, y: 0, k: 1, sig: '', init: false };
 const rank = (xs) => (xs.some((s) => s.status === 'waiting') ? 'waiting' : xs.some((s) => s.status === 'working') ? 'working' : xs.some((s) => s.status === 'background') ? 'background' : 'idle');
 
@@ -12,14 +16,14 @@ const rank = (xs) => (xs.some((s) => s.status === 'waiting') ? 'waiting' : xs.so
 function orgTree(sessions) {
   const root = { kind: 'root', label: t('Dashboard'), children: [] };
   for (const tool of ['claude', 'codex']) {
-    const ss = sessions.filter((s) => s.tool === tool);
+    const ss = sessions.filter((s) => okTool(s.tool) === tool);
     if (!ss.length) continue;
     const grp = { kind: 'group', tool, label: TOOL_LABEL[tool], status: rank(ss), children: [] };
     const byFolder = new Map();
     for (const s of ss) { const f = s.folder || '—'; if (!byFolder.has(f)) byFolder.set(f, []); byFolder.get(f).push(s); }
     for (const [folder, items] of byFolder) {
       grp.children.push({ kind: 'group', proj: true, label: folder, status: rank(items), children: items.map((s) => ({
-        kind: 'session', id: s.id, tool, label: s.title, status: s.status, sub: t(STATUS[s.status] ?? 'Idle'),
+        kind: 'session', id: s.id, tool, label: s.title, status: okStatus(s.status), sub: t(STATUS[s.status] ?? 'Idle'),
         load: s.cpu != null ? { cpu: `CPU ${s.cpu}%`, mem: s.mem != null ? `${t('Memory')} ${dashMem(s.mem)}` : '' } : null, children: [],
       })) });
     }
@@ -59,9 +63,9 @@ function orgSvg(tree, sel) {
       edges += `<path class="edge ${lv} ${hot}" d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/><circle class="dot ${hot}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
       walk(c, depth + 1);
     }
-    const cls = ['node', n.proj ? 'proj' : '', n.kind !== 'session' ? 'group' : '', n.status ?? '', n.id && n.id === sel ? 'sel' : ''].join(' ');
-    const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4), subMax = Math.floor((n.w - 12) / 6.4), r = orgRows(n);
-    const mark = n.tool ? `<g class="km ${n.tool}"><circle cx="14" cy="14" r="7"/><text x="14" y="17.5" text-anchor="middle">${TOOL_MARK[n.tool]}</text></g>` : '';
+    const cls = ['node', n.proj ? 'proj' : '', n.kind !== 'session' ? 'group' : '', okStatus(n.status), n.id && n.id === sel ? 'sel' : ''].join(' ');
+    const max = Math.floor((n.w - 14 - (okTool(n.tool) ? 32 : 0)) / 7.4), subMax = Math.floor((n.w - 12) / 6.4), r = orgRows(n);
+    const mark = okTool(n.tool) ? `<g class="km ${okTool(n.tool)}"><circle cx="14" cy="14" r="7"/><text x="14" y="17.5" text-anchor="middle">${TOOL_MARK[n.tool]}</text></g>` : '';
     nodes += `<g class="${cls}"${n.id ? ` data-sid="${esc(n.id)}" role="button" tabindex="0"` : ''} transform="translate(${n.x},${n.y})"><rect width="${n.w}" height="${n.h}" rx="10"/>${mark}`
       + `<text x="${n.w / 2}" y="${r.label}" text-anchor="middle" font-weight="700">${esc(orgFit(n.label, max))}</text>`
       + (n.sub ? `<text class="t2" x="${n.w / 2}" y="${r.sub}" text-anchor="middle">${esc(orgFit(String(n.sub).toUpperCase(), subMax))}</text>` : '')

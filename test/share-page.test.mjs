@@ -244,3 +244,16 @@ test('대시보드 보기 · 좁은 화면: 조직도 없이 목록 그대로', 
   assert.equal(p.els['sh-vp']?.innerHTML ?? '', '');
   assert.match(p.els['sh-dash'].innerHTML, /data-sid="AAAAAAAAAAAAAAAA"/);
 });
+
+test('대시보드 보기 · 조직도 class 겹 방어: status · tool 은 허용 목록만(모르는 도구는 노드 없음 · 이상한 상태는 class 에서 빠짐)', async () => {
+  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [
+    { id: 'AAAAAAAAAAAAAAAA', status: 'idle" onclick="x', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null },
+    { id: 'BBBBBBBBBBBBBBBB', status: 'idle', tool: 'evil" x="', title: 'B', folder: 'p', cpu: null, mem: null },
+  ] };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })], {}, { wide: true });
+  await tick();
+  const svg = p.els['sh-vp'].innerHTML;
+  assert.doesNotMatch(svg, /onclick|evil/);
+  assert.equal((svg.match(/data-sid=/g) ?? []).length, 1);
+  assert.match(svg, /class="node +" data-sid="AAAAAAAAAAAAAAAA"/);
+});
