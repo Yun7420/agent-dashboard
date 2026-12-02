@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startTunnel, tunnelArgs, checkEmails, cleanOrphanTunnel, cloudflaredVersion, markFile, URL_RE, EMAIL_MAX } from '../lib/share-tunnel.mjs';
+import { startTunnel, demoTunnel, tunnelArgs, checkEmails, cleanOrphanTunnel, cloudflaredVersion, markFile, URL_RE, EMAIL_MAX } from '../lib/share-tunnel.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
 const dir = tmpDir('ad-tunnel-');
@@ -22,9 +22,10 @@ function fake(mode = 'url') {
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-test('인자: tunnel --no-autoupdate --url http://127.0.0.1:<포트> + 초대 이메일은 「--allowed-mail=<주소>」 한 덩어리씩', () => {
-  assert.deepEqual(tunnelArgs(5000), ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:5000']);
-  assert.deepEqual(tunnelArgs(5000, ['a@x.com', 'b@y.org']), ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:5000', '--allowed-mail=a@x.com', '--allowed-mail=b@y.org']);
+const BASE = ['tunnel', '--no-autoupdate', '--management-diagnostics=false', '--config', '/dev/null', '--url'];
+test('인자: 자동 업데이트 · 관리 진단 끔 · 설정 파일 안 읽음(--config /dev/null) · --url http://127.0.0.1:<포트> + 초대 이메일은 「--allowed-mail=<주소>」 한 덩어리씩', () => {
+  assert.deepEqual(tunnelArgs(5000), [...BASE, 'http://127.0.0.1:5000']);
+  assert.deepEqual(tunnelArgs(5000, ['a@x.com', 'b@y.org']), [...BASE, 'http://127.0.0.1:5000', '--allowed-mail=a@x.com', '--allowed-mail=b@y.org']);
   for (const p of [0, 70000, 1.5, '5000', NaN]) assert.throws(() => tunnelArgs(p), String(p));
 });
 
@@ -46,8 +47,11 @@ test('주소 읽기: 상자 안 https://<이름>.trycloudflare.com 만 — 오�
 
 test('띄우기: 받은 인자 그대로(셸 없음) · 주소가 나오면 끝 · 표식 파일 · stop 은 그 자식만 끄고 표식을 지운다', async () => {
   const bin = fake('url');
-  const mark = path.join(dir, 'mark-1.json');
-  const t = await startTunnel({ bin, port: 4321, emails: ['a@x.com'], mark });
+  const md = tmpDir('ad-mark-');
+  const t = await startTunnel({ bin, port: 4321, emails: ['a@x.com'], markDir: md });
+  const mark = markFile(md, process.pid, t.pid);
+  assert.equal(t.mark, mark);
+  assert.equal(path.basename(mark), `share-tunnel-${process.pid}-${t.pid}.json`); // 자식마다 따로
   assert.equal(t.url, 'https://soft-lake-a1b2.trycloudflare.com');
   assert.equal(t.host, 'soft-lake-a1b2.trycloudflare.com');
   await new Promise((r) => setTimeout(r, 50)); // args 파일이 다 써질 때까지
@@ -65,19 +69,19 @@ test('띄우기: 받은 인자 그대로(셸 없음) · 주소가 나오면 끝 
 
 test('실패 정리: 주소가 시간 안에 안 나옴 · api 오류 줄만 · 먼저 끝남 · 없는 실행 파일 → 거절하고 자식은 남지 않는다', async () => {
   for (const mode of ['silent', 'api']) {
-    const mark = path.join(dir, `mark-${mode}.json`);
-    await assert.rejects(startTunnel({ bin: fake(mode), port: 4321, timeoutMs: 400, mark }), /0\.4초/);
+    const md = tmpDir('ad-mark-');
+    await assert.rejects(startTunnel({ bin: fake(mode), port: 4321, timeoutMs: 400, markDir: md }), /0\.4초/);
     await new Promise((r) => setTimeout(r, 200));
-    assert.equal(fs.existsSync(mark), false, mode); // 자식이 끝나 표식도 지워짐
+    assert.deepEqual(fs.readdirSync(md), [], mode); // 자식이 끝나 표식도 지워짐
   }
-  await assert.rejects(startTunnel({ bin: fake('exit'), port: 4321, timeoutMs: 5000, mark: path.join(dir, 'mark-exit.json') }), /코드 3/);
-  await assert.rejects(startTunnel({ bin: path.join(dir, 'no-such-cloudflared'), port: 4321, mark: path.join(dir, 'mark-none.json') }), /ENOENT/);
+  await assert.rejects(startTunnel({ bin: fake('exit'), port: 4321, timeoutMs: 5000, markDir: tmpDir('ad-mark-') }), /코드 3/);
+  await assert.rejects(startTunnel({ bin: path.join(dir, 'no-such-cloudflared'), port: 4321, markDir: tmpDir('ad-mark-') }), /ENOENT/);
 });
 
 test('환경 변수: 자식에는 PATH · HOME 만(TUNNEL_URL 같은 사용자 변수가 주소를 바꾸지 않게)', async () => {
   let seen = null;
   const spawnFn = (bin, args, opts) => { seen = { bin, args, opts }; throw new Error('stop here'); };
-  assert.throws(() => startTunnel({ bin: '/x/cloudflared', port: 1234, spawnFn, mark: path.join(dir, 'm.json') }), /stop here/);
+  assert.throws(() => startTunnel({ bin: '/x/cloudflared', port: 1234, spawnFn, markDir: tmpDir('ad-mark-') }), /stop here/);
   assert.deepEqual(Object.keys(seen.opts.env).sort(), ['HOME', 'PATH']);
   assert.equal(seen.opts.shell, undefined);
   assert.deepEqual(seen.args, tunnelArgs(1234));
@@ -85,19 +89,20 @@ test('환경 변수: 자식에는 PATH · HOME 만(TUNNEL_URL 같은 사용자 �
 
 test('남은 터널 정리: 띄운 본체가 죽었고 그 PID 명령이 표식과 똑같을 때만 끈다 — 본체가 살아 있으면 표식째 그대로, 명령이 다르면 표식만 지움', async () => {
   const d = tmpDir('ad-orphan-');
-  const write = (owner, m) => fs.writeFileSync(markFile(d, owner), JSON.stringify(m));
+  const write = (owner, m) => fs.writeFileSync(markFile(d, owner, m.pid), JSON.stringify(m));
   write(111, { owner: 111, pid: 5001, cmd: '/opt/homebrew/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:5000' }); // 죽은 본체 · 같은 명령 → 끈다
   write(222, { owner: 222, pid: 5002, cmd: '/opt/homebrew/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:5001' }); // 본체가 살아 있음 → 그대로
   write(333, { owner: 333, pid: 5003, cmd: '/opt/homebrew/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:5002' }); // PID 가 다른 프로그램 → 안 끔
   write(444, { owner: 444, pid: 1, cmd: 'launchd' }); // 1 은 절대 안 끔
-  fs.writeFileSync(path.join(d, 'share-tunnel-555.json'), '{깨짐');
+  fs.writeFileSync(path.join(d, 'share-tunnel-555-5005.json'), '{깨짐');
+  fs.writeFileSync(markFile(d, 666, 5006), JSON.stringify({ owner: 666, pid: 5001, cmd: '/opt/homebrew/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:5000' })); // 파일 이름의 자식 PID 와 다름 → 안 끔
   fs.writeFileSync(path.join(d, 'token'), 'x'); // 다른 파일은 건드리지 않음
   const ps = { 5001: '/opt/homebrew/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:5000', 5003: '/usr/bin/vim notes.txt', 1: 'launchd' };
   const killed = [];
   const n = await cleanOrphanTunnel({ dir: d, alive: (pid) => pid === 222, psCommand: async (pid) => ps[pid] ?? '', kill: (pid, sig) => killed.push([pid, sig]) });
   assert.equal(n, 1);
   assert.deepEqual(killed, [[5001, 'SIGTERM']]);
-  assert.deepEqual(fs.readdirSync(d).sort(), ['share-tunnel-222.json', 'token']);
+  assert.deepEqual(fs.readdirSync(d).sort(), ['share-tunnel-222-5002.json', 'token']);
   assert.equal(await cleanOrphanTunnel({ dir: path.join(d, 'none') }), 0); // 폴더가 없어도
 });
 
@@ -107,4 +112,31 @@ test('버전: 「cloudflared version 2026.11.2 (built …)」 → 2026.11.2, 없
   assert.equal(await cloudflaredVersion(f), '2026.11.2');
   assert.equal(await cloudflaredVersion(null), null);
   assert.equal(await cloudflaredVersion(path.join(dir, 'nope')), null);
+});
+
+test('바꿔 켜기: 같은 본체의 두 터널(끄는 중인 옛것 + 새것)은 표식이 따로 — 옛것을 꺼도 새것의 표식은 남는다', async () => {
+  const md = tmpDir('ad-mark-');
+  const a = await startTunnel({ bin: fake('url'), port: 4321, markDir: md });
+  const b = await startTunnel({ bin: fake('url'), port: 4322, markDir: md });
+  assert.notEqual(a.mark, b.mark);
+  assert.equal(fs.readdirSync(md).length, 2);
+  await a.stop();
+  assert.deepEqual(fs.readdirSync(md), [path.basename(b.mark)]);
+  await b.stop();
+  assert.deepEqual(fs.readdirSync(md), []);
+});
+
+test('데모 기본 터널: 프로세스 없이 .invalid 주소만(바깥 연결 없음) · stop 하면 done 이 풀린다', async () => {
+  const t = await demoTunnel({ port: 1 });
+  assert.equal(t.pid, null);
+  assert.match(t.url, /^https:\/\/[a-z-]+\.invalid$/);
+  await t.stop();
+  assert.deepEqual(await t.done, { code: 0 });
+});
+
+test('켤 때 순서: 남은 터널 정리는 서버를 열기(listen) 전에 — 옛 포트를 다른 프로그램이 잡기 전에 정리를 시작한다', () => {
+  const src = fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+  const clean = src.indexOf('cleanOrphanTunnel({');
+  assert.ok(clean > 0 && clean < src.indexOf("server.listen(PORT"), '정리가 listen 앞에 있어야 해요');
+  assert.equal(src.split('cleanOrphanTunnel({').length, 2); // 한 번만
 });

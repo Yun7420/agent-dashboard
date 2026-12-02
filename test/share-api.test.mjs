@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { createShareApi, readAssets, SHARE_MINUTES } from '../lib/share-api.mjs';
+import { createShareApi, readAssets, machineNames, SHARE_MINUTES } from '../lib/share-api.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const servers = [];
@@ -15,7 +17,7 @@ const listen = (handler) => new Promise((resolve) => {
 });
 after(() => servers.forEach((s) => s.close()));
 
-function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false, graceMs = 0 } = {}) {
+function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false, graceMs = 0, gate = null, extra = {} } = {}) {
   const hooks = new EventEmitter();
   hooks.exit = (code) => hooks.emit('exited', code);
   const tunnels = [];
@@ -24,6 +26,7 @@ function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false
   const sessions = { 'claude:a': { key: 'claude:a', title: 'Frontend', status: 'working', tool: 'claude', changes: { commands: [] } }, 'claude:b': { key: 'claude:b', title: 'Backend', status: 'idle', tool: 'claude' } };
   const tunnel = async ({ bin: b, port, emails }) => {
     if (tunnelFail) throw new Error('터널 실패');
+    if (gate) await gate; // 켜는 중(터널이 뜨기를 기다림)
     let end;
     const t = { bin: b, port, emails, host: `t${tunnels.length}.trycloudflare.com`, stopped: 0, done: new Promise((r) => (end = r)) };
     t.url = `https://${t.host}`;
@@ -34,8 +37,8 @@ function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false
   };
   const api = createShareApi({
     findSession: (k) => sessions[k] ?? null,
-    promptHistory: async (k) => [{ at: '2026-12-02T00:00:00Z', prompt: `${k} 요청 /Users/me/p`, reply: 'password=hunter2xx', tools: 1 }],
-    listen: keepOpen ? async (hd) => ({ ...(await listen(hd)), close: () => new Promise(() => {}) }) : listen, cloudflared: () => bin, publicDir: PUBLIC, tunnel, now: () => clock, log: (...a) => logs.push(a.join(' ')), hooks, graceMs,
+    promptHistory: async (k) => [{ at: '2026-12-02T00:00:00Z', prompt: `${k} 요청 /Users/me/p hansang@Hans-MBP`, reply: 'password=hunter2xx', tools: 1 }], names: ['hansang', 'Hans-MBP'],
+    listen: keepOpen ? async (hd) => ({ ...(await listen(hd)), close: () => new Promise(() => {}) }) : listen, cloudflared: () => bin, publicDir: PUBLIC, tunnel, now: () => clock, log: (...a) => logs.push(a.join(' ')), hooks, graceMs, ...extra,
   });
   return { api, hooks, tunnels, logs, sessions, tick: (ms) => (clock += ms) };
 }
@@ -72,7 +75,7 @@ test('켜기: 게시 1시간 → 링크(https://<터널>/s/<43글자>/) · 상�
   assert.match(page.body, /share\.js/);
   const feed = JSON.parse((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).body);
   assert.equal(feed.snap.title, 'Frontend');
-  assert.equal(feed.snap.turns[0].prompt, 'claude:a 요청 ~/p');
+  assert.equal(feed.snap.turns[0].prompt, 'claude:a 요청 ~/p ••••@••••'); // 이 Mac 의 사용자 · 호스트 이름도
   assert.equal(feed.snap.turns[0].reply, 'password=••••');
   const st = await call(api, 'GET', '/api/share');
   assert.equal(st.body.on, true);
@@ -194,4 +197,48 @@ test('보기 페이지 파일: public/share 셋 + 색 토큰 · 마크다운만 
   const html = String(a['index.html'].body);
   assert.doesNotMatch(html, /<script>|<script [^>]*>[^<]|\son\w+=|javascript:/i); // 인라인 스크립트 · 이벤트 속성 없음(CSP)
   for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.match(m[1], /^\.\/[\w.-]+$/, m[1]); // 모두 같은 폴더 상대 주소(토큰이 페이지 글자에 없음)
+});
+
+test('켜는 중에 끄기: 터널이 뜨기 전에 「공유 끄기」가 오면 뜨자마자 정리 — 409 cancelled · 상태 꺼짐 · 종료 훅 없음', async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const { api, tunnels, hooks, logs } = setup({ gate });
+  const starting = call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(api.status().starting, true);
+  const off = await call(api, 'POST', '/api/share/stop');
+  assert.equal(off.body.on, false);
+  release();
+  const r = await starting;
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'cancelled');
+  assert.equal(tunnels[0].stopped, 1); // 뜬 터널은 바로 끔
+  assert.equal(api.status().on, false);
+  assert.equal(hooks.listenerCount('SIGTERM'), 0);
+  assert.ok(logs.some((l) => l.includes('켜는 중에 꺼서 정리')));
+  const again = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 }); // 다음 켜기는 정상
+  assert.equal(again.status, 200);
+  await api.stop();
+});
+
+test('데모 모드: 기본은 가짜 터널(.invalid · cloudflared 없어도) — DASHBOARD_DEMO_REAL_TUNNEL(realTunnel) 일 때만 진짜 cloudflared 를 찾는다', async () => {
+  const base = { findSession: () => ({ key: 'claude:a', title: 'A', status: 'idle' }), promptHistory: async () => [], listen, cloudflared: () => null, publicDir: PUBLIC, log: () => {}, hooks: new EventEmitter(), graceMs: 0 };
+  const demo = createShareApi({ ...base, demo: true });
+  const st = await call(demo, 'GET', '/api/share');
+  assert.equal(st.body.cloudflared.installed, true);
+  const r = await call(demo, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 15 });
+  assert.equal(r.status, 200);
+  assert.match(r.body.link, /^https:\/\/demo-link\.invalid\/s\/[A-Za-z0-9_-]{43}\/$/);
+  await demo.stop();
+  const real = createShareApi({ ...base, demo: true, realTunnel: true });
+  assert.equal((await call(real, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 15 })).body.code, 'no-cloudflared');
+  const prod = createShareApi({ ...base, demo: false });
+  assert.equal((await call(prod, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 15 })).body.code, 'no-cloudflared'); // 실제 모드는 가짜를 쓰지 않음
+  assert.match(fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8'), /demo: DEMO, realTunnel: process\.env\.DASHBOARD_DEMO_REAL_TUNNEL === '1'/);
+});
+
+test('이 Mac 이름: machineNames 는 사용자 · 호스트(짧은 이름 포함)를 넘기고, 공유 구역은 os 를 부르지 않는다', () => {
+  const n = machineNames();
+  assert.ok(n.includes(os.hostname()) && n.includes(os.hostname().split('.')[0]));
+  assert.ok(n.includes(os.userInfo().username));
 });

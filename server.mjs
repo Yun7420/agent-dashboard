@@ -175,8 +175,9 @@ const handleCommand = createCommands({
 
 // 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에 연다 — 이 서버(4545)의 입구 · 검사는 그대로.
 // 서버를 여는 곳은 이 파일 하나라 여는 함수를 넘긴다. 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다
+// 데모는 기본이 가짜 터널(바깥 연결 없음) — 진짜 터널 시험만 DASHBOARD_DEMO_REAL_TUNNEL=1(데모에서만 뜻이 있음)
 const share = createShareApi({
-  findSession, promptHistory: history.promptHistory, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR,
+  findSession, promptHistory: history.promptHistory, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
   listen: (handler) => new Promise((resolve, reject) => { const srv = http.createServer(handler).once('error', reject).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) })); }),
 });
 
@@ -271,6 +272,8 @@ server.on('error', (e) => {
   exitAfterListenFail(); // 자동 실행이면 5분 뒤(launchd 가 10초마다 다시 켜 로그가 쌓이지 않게, lib/launch.mjs)
 });
 
+// 다른 일보다 먼저: 지난번 본체가 갑자기 죽어 남은 「우리」 공유 터널(옛 포트를 가리킴)만 정리 — 그 포트를 다른 프로그램이 잡기 전에(lib/share-tunnel.mjs)
+cleanOrphanTunnel({ log: termLog }).catch(() => {});
 server.listen(PORT, '127.0.0.1', () => {
   // localhost 는 [::1] 로도 가므로, 다른 프로그램이 [::1]:포트 를 쓰고 있으면 켜지 않고 끝낸다 — 그대로 켜면 열린 탭이 그쪽에
   // 로그인 쿠키를 보낼 수 있다(보안 검토 2026-11-18). IPv6 가 없는 Mac(EADDRNOTAVAIL 등)은 이유만 남기고 127.0.0.1 로 계속. 링크는 그 뒤에
@@ -285,7 +288,6 @@ server.listen(PORT, '127.0.0.1', () => {
   checkEnv().then((e) => { if (!DEMO) for (const line of startupNotices(e)) termLog(line); }).catch((e) => console.error(logTime(), '[환경 점검]', e.message)); // 시작 때 실패해도 서버는 계속(화면에서 다시 점검 가능)
   env.update.start(termLog); // 켜기를 기다리게 하지 않는다(새 판이 있을 때만 로그 한 줄, lib/update-check.mjs)
   feed.start();
-  cleanOrphanTunnel({ log: termLog }).catch(() => {}); // 지난번 본체가 갑자기 죽어 남은 「우리」 공유 터널만(표식과 명령 줄이 같을 때, lib/share-tunnel.mjs)
   if (!DEMO) {
     startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
     // 사용 한도가 켜져 있으면 다리 복사본을 패키지의 최신으로 맞추고, 옛 경로 등록은 새 경로로(꺼져 있으면 아무것도 안 함)

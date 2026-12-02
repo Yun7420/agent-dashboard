@@ -5,6 +5,7 @@
 let share = null; // GET /api/share 결과 + fetchedAt(남은 시간 계산용)
 let shareFor = null; // 창이 다루는 세션 열쇠
 let sharePoll = null;
+let shareStarting = false; // 링크를 만드는 중 — 이때 창을 닫으면(취소 · ✕ · Esc) 서버에 끄기를 보내 켜지지 않게
 
 // 서버 시계 기준 남은 ms(받은 뒤 흐른 시간만큼 빼서 — 이 화면은 5초마다만 묻는다)
 const shareLeftMs = () => (share?.on ? share.expiresAt - share.now - (Date.now() - share.fetchedAt) : 0);
@@ -81,6 +82,7 @@ $('#shd-form').addEventListener('submit', async (e) => {
   const emails = mode === 'invite' ? $('#shd-emails').value.split(/[\s,;]+/).filter(Boolean) : [];
   const btn = $('#shd-start');
   btn.disabled = true;
+  shareStarting = true;
   $('#shd-msg').textContent = t('Creating the link… (a few seconds)');
   try {
     const r = JSON.parse(await api('/api/share/start', { key: shareFor, mode, emails, minutes: Number($('#shd-min').value), replace: Boolean(share?.on) }));
@@ -92,6 +94,7 @@ $('#shd-form').addEventListener('submit', async (e) => {
     if (j.code === 'no-cloudflared') await loadShare(true);
   } finally {
     btn.disabled = false;
+    shareStarting = false;
   }
   loadShare();
 });
@@ -111,6 +114,9 @@ $('#shd-recheck').addEventListener('click', async () => {
   await loadShare(true);
   if (!share?.cloudflared?.installed) toast(t('Still not found — install it, then check again'));
 });
-$('#share-dlg').addEventListener('close', () => { if (!share?.on) clearTimeout(sharePoll); });
+$('#share-dlg').addEventListener('close', () => {
+  if (shareStarting) api('/api/share/stop', {}).then(() => toast(t('Sharing stopped')), () => {}); // 켜는 중에 닫음 = 취소(lib/share-api.mjs 가 터널이 뜨자마자 정리)
+  if (!share?.on) clearTimeout(sharePoll);
+});
 
 loadShare();

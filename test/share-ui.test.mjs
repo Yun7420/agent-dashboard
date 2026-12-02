@@ -57,3 +57,10 @@ test('뼈대: 「공유 중」 은 처음엔 숨김 · 확인 문구 · 시간 1
   assert.match(html, /value="invite" checked/);
   assert.equal(run(`t("People with the link (in invite mode, those who sign in) can see this conversation · For work conversations, check your company's rules")`), '링크를 가진 사람(초대 모드는 인증한 사람)이 이 대화를 볼 수 있어요 · 회사 대화는 회사 규정을 확인하세요');
 });
+
+test('켜는 중에 창을 닫으면(취소 · ✕ · Esc) 서버에 끄기를 보낸다 — 끈 줄 알았는데 켜지는 일이 없게', () => {
+  const src = fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8');
+  const close = src.slice(src.indexOf("$('#share-dlg').addEventListener('close'"));
+  assert.match(close, /if \(shareStarting\) api\('\/api\/share\/stop'/);
+  assert.match(src, /shareStarting = true;[\s\S]*await api\('\/api\/share\/start'[\s\S]*shareStarting = false;/);
+});
