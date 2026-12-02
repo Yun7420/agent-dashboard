@@ -24,10 +24,13 @@ const api = createShareApi({ findSession: () => ({ key, title: 'T', status: 'wor
 const res = { writeHead() { return this; }, end(b) { this.body = b; } };
 const req = Object.assign(new (await import('node:events')).EventEmitter(), { method: 'POST', url: '/api/share/start', headers: {} });
 const p = api.route(req, res, new URL('http://x/api/share/start'));
-setImmediate(() => { req.emit('data', JSON.stringify({ key, mode: 'public', minutes: 15 })); req.emit('end'); });
+setImmediate(() => { req.emit('data', JSON.stringify({ key, mode: 'pin', minutes: 15 })); req.emit('end'); });
 await p;
-const link = new URL(JSON.parse(res.body).link);
-const feed = (since) => new Promise((r) => http.get({ host: '127.0.0.1', port, path: `${link.pathname}feed?v=0123456789abcdef${since ? `&since=${since}` : ''}`, headers: { host: link.host } }, (x) => { let b = ''; x.on('data', (c) => (b += c)).on('end', () => r(JSON.parse(b))); }));
+const started = JSON.parse(res.body);
+const link = new URL(started.link);
+// 보기 페이지처럼 PIN 으로 들어가 쿠키를 받는다
+const cookie = await new Promise((r) => { const x = http.request({ host: '127.0.0.1', port, method: 'POST', path: `${link.pathname}enter`, headers: { host: link.host, origin: `https://${link.host}`, 'content-type': 'application/json' } }, (y) => { y.resume(); r(y.headers['set-cookie'][0].split(';')[0]); }); x.end(JSON.stringify({ pin: started.pin })); });
+const feed = (since) => new Promise((r) => http.get({ host: '127.0.0.1', port, path: `${link.pathname}feed?v=0123456789abcdef${since ? `&since=${since}` : ''}`, headers: { host: link.host, cookie } }, (x) => { let b = ''; x.on('data', (c) => (b += c)).on('end', () => r(JSON.parse(b))); }));
 const show = (j) => j.same ? 'same' : j.snap.turns.map((t) => `${t.prompt}→${t.reply || '(답 없음)'}`).join(' | ');
 const out = {};
 const j = await feed(); out.first = show(j);

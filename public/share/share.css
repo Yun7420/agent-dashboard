@@ -12,11 +12,22 @@ body { display: block; height: auto; min-height: 100vh; overflow: auto; max-widt
 .sh-ro { color: var(--accent-text); font-weight: 600; }
 .sh-meta[hidden] { display: none; }
 .sh-meta span + span::before { content: '·'; margin-right: var(--sp-2); color: var(--faint); }
+.sh-meta span:empty { display: none; } /* 남은 시간을 아직 모르면(입장 전) 「·」 도 없이 */
 
 #sh-main { padding: var(--sp-3) 0 var(--sp-5); }
 .sh-alert { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: 8px; border-left: 3px solid var(--waiting); background: var(--waiting-bg); color: var(--waiting-text); font-size: 13px; }
 .sh-alert[hidden], .sh-alert a[hidden] { display: none; }
 .sh-alert a { margin-left: var(--sp-2); color: var(--waiting-text); font-weight: 600; }
+.sh-enter { max-width: 360px; margin: var(--sp-6) auto; padding: var(--sp-5); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); }
+.sh-enter[hidden], #sh-main[hidden] { display: none; }
+.sh-enter h2 { margin: 0 0 var(--sp-2); font-size: 17px; color: var(--text); }
+.sh-enter-help { margin: 0 0 var(--sp-3); color: var(--dim); font-size: 13px; }
+.sh-enter label { display: block; margin: var(--sp-3) 0 var(--sp-1); font-size: 12px; color: var(--dim); }
+.sh-enter input { width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; }
+#sh-pin { font: 600 22px/1.4 var(--mono); letter-spacing: .3em; }
+.sh-enter input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sh-enter-msg { min-height: 1.4em; margin: var(--sp-2) 0; color: var(--waiting-text); font-size: 13px; }
+.sh-enter button { width: 100%; height: 40px; background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 600; }
 .sh-note { margin: var(--sp-4) 0; color: var(--dim); font-size: 13px; text-align: center; }
 .sh-note[hidden] { display: none; }
 

@@ -12,16 +12,16 @@ const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turn
 
 function load(responses) {
   const els = {};
-  const el = (id) => (els[id] ??= { id, hidden: id === 'sh-alert' || id === 'sh-reopen', textContent: '', innerHTML: '', className: '', dataset: {} });
-  const calls = [], timers = [];
+  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {} });
+  const calls = [], timers = [], saved = {};
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, crypto: { getRandomValues: (a) => a.fill(7) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
-    setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date,
+    setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js']) vm.runInContext(read(f), ctx, { filename: f });
-  return { ctx, els, calls, timers, poll: () => vm.runInContext('poll()', ctx) };
+  return { ctx, els, calls, timers, saved, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -47,6 +47,7 @@ test('인증 끝: 로그인으로 넘김(opaqueredirect · redirected · 401/403
     { status: 0, ok: false, type: 'opaqueredirect', redirected: false, headers: { get: () => null } },
     { status: 200, ok: true, type: 'basic', redirected: true, headers: { get: () => 'text/html' } },
     { status: 403, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } },
+    { status: 401, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } }, // Access 의 HTML 401 (우리 PIN 401 은 JSON)
     { status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'text/html; charset=utf-8' } }, // Access 로그인 HTML
   ];
   for (const r of cases) {
@@ -73,4 +74,39 @@ test('연결 끊김: 머리에 알리고 계속 묻다가, 다시 되면 지운�
   await p.poll();
   assert.equal(p.els['sh-turns'].innerHTML, '');
   assert.equal(p.els['sh-title'].textContent, '공유가 끝났어요');
+});
+
+const res = (status, body) => ({ status, ok: status >= 200 && status < 300, type: 'basic', redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, json: async () => body });
+test('PIN 입장: 피드가 JSON 401 {enter:true} 이면 묻기를 멈추고 입장 화면(기억한 닉네임) — 틀림 · 잠김 · 꼴 안내, 맞으면 다시 묻고 닉네임을 기억', async () => {
+  const p = load([res(401, { enter: true })]);
+  await tick();
+  assert.equal(p.els['sh-enter'].hidden, false);
+  assert.equal(p.els['sh-main'].hidden, true);
+  assert.equal(p.els['sh-name'].value, '저장된이름');
+  assert.deepEqual(p.timers, []); // 입장 전엔 묻지 않는다
+  assert.ok(!p.els['sh-alert'] || p.els['sh-alert'].hidden); // 인증 끝 안내가 아님
+  const submit = () => p.els['sh-enter'].on.submit({ preventDefault() {} });
+  p.els['sh-pin'].value = '12';
+  await submit();
+  assert.equal(p.els['sh-enter-msg'].textContent, '6자리 숫자 PIN 을 넣어 주세요');
+  p.els['sh-pin'].value = '000000';
+  p.ctx.fetch = async (url, o) => { p.calls.push({ url, o }); return res(403, { wrong: true, left: 3 }); };
+  await submit();
+  assert.equal(p.els['sh-enter-msg'].textContent, 'PIN 이 맞지 않아요 — 3번 남았어요');
+  assert.deepEqual(JSON.parse(p.calls.at(-1).o.body), { pin: '000000', name: '저장된이름' });
+  assert.equal(p.calls.at(-1).o.headers['Content-Type'], 'application/json');
+  p.ctx.fetch = async () => res(429, { locked: 600 });
+  await submit();
+  assert.equal(p.els['sh-enter-msg'].textContent, '너무 많이 틀렸어요 — 10분 뒤 다시 해 주세요');
+  p.els['sh-name'].value = '민지';
+  p.els['sh-pin'].value = '042917';
+  const queue = [res(200, { ok: true }), json({ v: 'v1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['들어온 뒤 질문']) })];
+  p.ctx.fetch = async () => queue.shift();
+  await submit();
+  await tick();
+  assert.equal(p.els['sh-enter'].hidden, true);
+  assert.equal(p.els['sh-main'].hidden, false);
+  assert.match(p.els['sh-turns'].innerHTML, /들어온 뒤 질문/);
+  assert.equal(p.saved['ad-share-name'], '민지');
+  assert.equal(p.els['sh-pin'].value, ''); // PIN 은 남기지 않는다
 });

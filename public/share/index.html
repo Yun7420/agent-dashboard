@@ -22,6 +22,17 @@
   <div class="sh-meta"><span class="sh-ro" data-i18n="Read-only"></span><span id="sh-exp"></span></div>
   <p class="sh-alert" id="sh-alert" role="alert" hidden><span id="sh-alert-text"></span> <a id="sh-reopen" href="./" hidden data-i18n="Open the link again"></a></p>
 </header>
+<!-- 「링크 + PIN」 입장 화면(피드가 401 {enter:true} 일 때만, share.js): PIN 6자리 · 닉네임(선택) → POST ./enter -->
+<form id="sh-enter" class="sh-enter" hidden>
+  <h2 data-i18n="Enter the PIN"></h2>
+  <p class="sh-enter-help" data-i18n="Ask the person who shared this link for the 6-digit PIN."></p>
+  <label for="sh-pin" data-i18n="PIN"></label>
+  <input id="sh-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+  <label for="sh-name" data-i18n="Nickname (optional)"></label>
+  <input id="sh-name" maxlength="20" autocomplete="nickname">
+  <p class="sh-enter-msg" id="sh-enter-msg" role="alert"></p>
+  <button type="submit" id="sh-enter-btn" data-i18n="Enter"></button>
+</form>
 <main id="sh-main">
   <p class="sh-note" id="sh-note" role="status" data-i18n="Loading…"></p>
   <div id="sh-turns"></div>

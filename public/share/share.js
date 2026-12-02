@@ -19,6 +19,7 @@ lightMq.addEventListener('change', applyTheme);
 document.documentElement.lang = LANG;
 for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
 document.title = `${t('Shared session')} — Agent Dashboard`;
+$('sh-title').textContent = t('Shared session'); // 첫 피드(또는 PIN 입장) 전에도 빈 제목이 아니게
 
 // 보는 사람 수를 세는 난수(이 탭 하나 — 사람 · 기기를 알아내지 않는다)
 const VID = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -32,13 +33,14 @@ const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
 
 // 초대 모드의 Cloudflare Access 인증이 끝나면 피드 요청이 로그인으로 넘어가거나(302) 로그인 HTML 이 온다 —
 // 그 길을 따라가지 않고(redirect: manual — 뒤에서 인증 흐름을 건드리지 않게) 알아채서, 묻기를 멈추고 링크를 다시 열라고 안내한다
-const authEnded = (r) => r.type === 'opaqueredirect' || r.redirected || r.status === 401 || r.status === 403
-  || (r.ok && !/^application\/json\b/i.test(r.headers.get('content-type') || ''));
+const isJson = (r) => /^application\/json\b/i.test(r.headers.get('content-type') || '');
+const authEnded = (r) => r.type === 'opaqueredirect' || r.redirected || ((r.status === 401 || r.status === 403) && !isJson(r)) || (r.ok && !isJson(r));
 
 async function poll() {
   try {
     const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
     if (r.status === 404) return end();
+    if (r.status === 401 && isJson(r)) return showEnter(); // 「링크 + PIN」 입장 전(우리 서버의 JSON 401 — Access 의 HTML 401 과 다름)
     if (authEnded(r)) { stopped = true; return alertBar(t('Sign-in ended — open the link again'), true); }
     if (r.status === 429) {
       const j = await r.json().catch(() => ({}));
@@ -59,6 +61,46 @@ async function poll() {
   later(2000);
 }
 
+// 「링크 + PIN」 입장: 묻기를 멈추고 입장 화면 → 맞으면 쿠키(HttpOnly)를 받고 다시 묻는다. 닉네임은 이 브라우저에만 기억(되면)
+const NAME_KEY = 'ad-share-name';
+function showEnter() {
+  stopped = true;
+  $('sh-enter').hidden = false;
+  $('sh-main').hidden = true;
+  try { $('sh-name').value ||= localStorage.getItem(NAME_KEY) ?? ''; } catch { /* 저장소 막힘 */ }
+  $('sh-pin').focus?.();
+}
+async function submitEnter(e) {
+  e.preventDefault();
+  const pin = $('sh-pin').value.trim(), name = $('sh-name').value.trim();
+  const msg = (text) => { $('sh-enter-msg').textContent = text; };
+  if (!/^\d{6}$/.test(pin)) return msg(t('Please enter the 6-digit PIN'));
+  $('sh-enter-btn').disabled = true;
+  try {
+    const r = await fetch('./enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin, ...(name ? { name } : {}) }), redirect: 'manual' });
+    if (r.status === 404) return end();
+    if (authEnded(r)) { $('sh-enter').hidden = true; $('sh-main').hidden = false; return alertBar(t('Sign-in ended — open the link again'), true); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      try { if (name) localStorage.setItem(NAME_KEY, name); } catch { /* 저장소 막힘 */ }
+      $('sh-enter').hidden = true;
+      $('sh-main').hidden = false;
+      $('sh-pin').value = '';
+      msg('');
+      stopped = false;
+      return poll();
+    }
+    if (j.locked) return msg(t('Too many tries — try again in {m} min', { m: Math.ceil(j.locked / 60) }));
+    if (j.wrong) return msg(t('Wrong PIN — {n} tries left', { n: j.left }));
+    msg(j.name === false ? t('Nickname: up to 20 letters, numbers and spaces') : t('Could not enter — please try again'));
+  } catch {
+    msg(t('Could not enter — please try again'));
+  } finally {
+    $('sh-enter-btn').disabled = false;
+  }
+}
+$('sh-enter').addEventListener('submit', submitEnter);
+
 function meta() {
   const left = expiresAt - (Date.now() + skew);
   $('sh-exp').textContent = left < 60_000 ? t('Expires in under a minute') : t('Expires in {n} min', { n: Math.ceil(left / 60_000) });
@@ -67,6 +109,8 @@ function meta() {
 // 꺼짐 · 만료: 이미 받은 내용도 지운다(공유한 사람이 끈 뒤엔 남기지 않게)
 function end() {
   stopped = true;
+  $('sh-enter').hidden = true;
+  $('sh-main').hidden = false;
   snap = null;
   $('sh-turns').innerHTML = '';
   $('sh-cmds').innerHTML = '';
