@@ -11,10 +11,10 @@ const token = crypto.randomBytes(32).toString('base64url');
 const HOST = 'pin-test.trycloudflare.com';
 const PIN = '042917';
 let clock = 5_000_000;
-let lockouts = 0;
-const mk = () => {
-  const h = createShareHandler({ token, expiresAt: clock + 3_600_000, now: () => clock, pin: PIN, onLockout: () => lockouts++, assets: { 'index.html': { type: 'text/html; charset=utf-8', body: '<title>x</title>' } },
-    snapshot: async () => ({ title: 'T', status: 'idle', tool: 'claude', turns: [{ at: 'x', prompt: '비밀 아님 요청', reply: '', tools: 0, from: null }], commands: [] }), limits: { ...SHARE_LIMITS, requestsPerIp: 1000, requests: 5000 } });
+let frozen = 0;
+const mk = (o = {}) => {
+  const h = createShareHandler({ token, expiresAt: clock + 3_600_000, now: () => clock, pin: PIN, onFrozen: () => frozen++, pinLimits: o.pinLimits, assets: { 'index.html': { type: 'text/html; charset=utf-8', body: '<title>x</title>' } },
+    snapshot: async () => ({ title: 'T', status: 'idle', tool: 'claude', turns: [{ at: 'x', prompt: '비밀 아님 요청', reply: '', tools: 0, from: null }], commands: [] }), limits: o.limits ?? { ...SHARE_LIMITS, requestsPerIp: 1000, requests: 5000 } });
   h.allowHost(HOST, { tunnel: true });
   return h;
 };
@@ -37,6 +37,12 @@ function req(path, { method = 'GET', headers = {}, body } = {}) {
 }
 const ORIGIN = { origin: `https://${HOST}`, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' };
 const enter = (b, ip = '203.0.113.1', extra = {}) => req(`/s/${token}/enter`, { method: 'POST', headers: { ...ORIGIN, 'cf-connecting-ip': ip, ...extra }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+// 본문을 다 보내지 않는 입장 요청 — 서버가 끊으면 'closed'
+const slowEnter = (ip) => new Promise((resolve) => {
+  const r = http.request({ host: '127.0.0.1', port, path: `/s/${token}/enter`, method: 'POST', headers: { host: HOST, ...ORIGIN, 'cf-connecting-ip': ip, 'content-length': 100 } }, (res) => { res.resume(); res.on('end', () => resolve(`status ${res.statusCode}`)); });
+  r.on('error', () => resolve('closed'));
+  r.write('{"pin":"');
+});
 const vid = () => crypto.randomBytes(8).toString('hex');
 const cookieOf = (r) => r.headers['set-cookie']?.[0]?.split(';')[0];
 
@@ -74,16 +80,66 @@ test('PIN 틀림: 남은 횟수 · IP 당 5번이면 10분 잠금(맞는 PIN 도
   assert.equal((await enter({ pin: PIN }, '198.51.100.9')).status, 200);
 });
 
-test('전체 30번 틀리면 그 공유를 끈다(onLockout) — 그 뒤 모든 경로 404 · 이미 받은 쿠키도 무효', async () => {
+test('전체 30번 틀리면 새 입장만 얼린다(onFrozen) — 맞는 PIN 도 423 · 이미 들어온 쿠키 · 피드는 그대로 · 새 PIN 발급으로 다시 열림', async () => {
   h = mk();
-  lockouts = 0;
+  frozen = 0;
   const good = cookieOf(await enter({ pin: PIN }, '192.0.2.1'));
   let last;
   for (let i = 0; i < PIN_LIMITS.failsTotal; i++) last = await enter({ pin: '111111' }, `192.0.2.${10 + Math.floor(i / 4)}`); // IP 를 바꿔 가며(IP 잠금 피하기)
-  assert.equal(last.status, 404);
-  assert.equal(lockouts, 1);
-  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: good } })).status, 404);
-  assert.equal((await req(`/s/${token}/`)).status, 404);
+  assert.equal(last.status, 423);
+  assert.deepEqual(JSON.parse(last.body), { frozen: true });
+  assert.equal(frozen, 1);
+  assert.equal(h.frozen(), true);
+  for (let i = 0; i < 6; i++) assert.equal((await enter({ pin: PIN }, '192.0.2.200')).status, 423); // 맞아도 새 입장은 막힘(시도로 세지도 않아 잠금으로 바뀌지 않음)
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: good } })).status, 200); // 이미 들어온 사람은 계속
+  assert.equal((await req(`/s/${token}/`)).status, 200);
+  h.resetPin('550055');
+  assert.equal(h.frozen(), false);
+  assert.equal((await enter({ pin: PIN }, '192.0.2.201')).status, 403); // 옛 PIN 은 이제 틀림
+  assert.equal((await enter({ pin: '550055' }, '192.0.2.201')).status, 200);
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: good } })).status, 200);
+});
+
+test('동시 요청: 같은 IP 병렬 12번 오답 — 시도를 본문 기다리기 전에 세어 4번만 「남은 횟수」, 나머지는 잠금(입장 동시 한도를 넓혀서 셈만 봄)', async () => {
+  h = mk({ pinLimits: { ...PIN_LIMITS, active: 50, activePerIp: 50 } });
+  const all = await Promise.all(Array.from({ length: 12 }, () => enter({ pin: '999999' }, '203.0.113.77')));
+  const wrong = all.filter((r) => r.status === 403);
+  const locked = all.filter((r) => r.status === 429 && JSON.parse(r.body).locked);
+  assert.equal(wrong.length, PIN_LIMITS.failsPerIp - 1, all.map((r) => r.status).join(','));
+  assert.equal(locked.length, 12 - wrong.length);
+  assert.deepEqual(wrong.map((r) => JSON.parse(r.body).left).sort(), [1, 2, 3, 4]);
+});
+
+test('동시 요청: 같은 IP 가 오답 11개를 동시에 보낸 뒤 맞는 PIN 을 보내도 — 다섯 번째 뒤의 시도는 PIN 을 견주지도 않고 거절', async () => {
+  h = mk({ pinLimits: { ...PIN_LIMITS, active: 50, activePerIp: 50 } });
+  // 오답 11개는 본문을 늦게(200ms) 보내 맞는 PIN 이 도착할 때 아직 기다리는 중이게
+  const late = (ip) => new Promise((resolve) => {
+    const body = JSON.stringify({ pin: '999999' });
+    const r = http.request({ host: '127.0.0.1', port, path: `/s/${token}/enter`, method: 'POST', headers: { host: HOST, ...ORIGIN, 'cf-connecting-ip': ip, 'content-length': Buffer.byteLength(body) } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    r.on('error', () => resolve('closed'));
+    r.flushHeaders(); // 머리글은 바로(서버가 시도를 먼저 센다), 본문만 늦게
+    setTimeout(() => r.end(body), 200);
+  });
+  const many = Array.from({ length: 11 }, () => late('203.0.113.78'));
+  await new Promise((r) => setTimeout(r, 50));
+  const right = await enter({ pin: PIN }, '203.0.113.78');
+  await Promise.all(many);
+  assert.equal(right.status, 429); // 맞혀도 잠금(동시 추측으로 5번을 넘지 못함)
+  assert.equal(right.headers['set-cookie'], undefined);
+});
+
+test('입장 동시 한도: 기본은 IP 당 1 · 전체 5 — 같은 IP 의 겹친 요청은 429 busy, 공용 요청 자리(inflight)는 쓰지 않는다', async () => {
+  h = mk({ pinLimits: { ...PIN_LIMITS, bodyMs: 400 }, limits: { ...SHARE_LIMITS, inflight: 1, requestsPerIp: 1000, requests: 5000 } });
+  const slow = slowEnter('203.0.113.80'); // 본문을 다 보내지 않는 입장
+  await new Promise((r) => setTimeout(r, 50));
+  const second = await enter({ pin: PIN }, '203.0.113.80');
+  assert.equal(second.status, 429);
+  assert.deepEqual(JSON.parse(second.body), { busy: 'enter' });
+  assert.equal((await req(`/s/${token}/`)).status, 200); // inflight 1 인데도 페이지 · 피드는 그대로(입장이 자리를 안 씀)
+  const t0 = Date.now();
+  assert.equal(await slow, 'closed'); // 시간 안에 본문이 안 오면 연결을 끊는다
+  assert.ok(Date.now() - t0 < 1500);
+  assert.equal(PIN_LIMITS.bodyMs, 5_000);
 });
 
 test('받는 것 좁게: 출처 · Sec-Fetch-Site · Content-Type · 200바이트 · 필드 · PIN 꼴 · 닉네임 꼴 — 모두 거절하고 쿠키 없음', async () => {
@@ -104,10 +160,12 @@ test('받는 것 좁게: 출처 · Sec-Fetch-Site · Content-Type · 200바이�
     [{ pin: PIN, name: 'a'.repeat(21) }, {}, 400],
     [{ pin: PIN, name: 7 }, {}, 400],
   ];
+  let n = 0;
   for (const [b, extra, code] of cases) {
+    n++; // 시도마다 다른 IP — 꼴이 틀린 본문도 시도로 세어 한 IP 는 5번에 잠기므로
     const headers = { ...extra };
     if ('origin' in extra && extra.origin === undefined) delete headers.origin;
-    const r = await req(`/s/${token}/enter`, { method: 'POST', headers: { ...ORIGIN, 'cf-connecting-ip': '203.0.113.50', ...headers, ...('origin' in extra && extra.origin === undefined ? { origin: '' } : {}) }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+    const r = await req(`/s/${token}/enter`, { method: 'POST', headers: { ...ORIGIN, 'cf-connecting-ip': `203.0.114.${n}`, ...headers, ...('origin' in extra && extra.origin === undefined ? { origin: '' } : {}) }, body: typeof b === 'string' ? b : JSON.stringify(b) });
     assert.equal(r.status, code, `${JSON.stringify(b).slice(0, 60)} ${JSON.stringify(extra)}`);
     assert.equal(r.headers['set-cookie'], undefined);
   }
@@ -133,8 +191,42 @@ test('닉네임 검사 · PIN 난수: 20글자 · 글자 · 숫자 · 공백 · 
   assert.deepEqual(checkName("Jane O'Neil (QA)"), { name: "Jane O'Neil (QA)" });
   assert.deepEqual(checkName(''), { name: null });
   assert.deepEqual(checkName(null), { name: null });
-  for (const bad of ['<b>x</b>', 'a"b', 'x'.repeat(21), 'a\u0000b', 'javascript:alert(1)', '😀😀', 'a/b']) assert.ok(checkName(bad).error, bad);
+  for (const bad of ['<b>x</b>', 'a"b', 'x'.repeat(21), 'a\u0000b', 'javascript:alert(1)', '😀😀', 'a/b', 'me@example.com']) assert.ok(checkName(bad).error, bad); // @ 도 거절(이메일처럼 보이지 않게)
   const pins = new Set(Array.from({ length: 200 }, newPin));
   assert.ok([...pins].every((p) => /^\d{6}$/.test(p)));
   assert.ok(pins.size > 150);
+});
+
+test('보는 사람 목록: 키는 세션마다 — 같은 닉네임 둘 · 숫자 닉네임과 익명 번호가 겹치지 않는다', async () => {
+  h = mk();
+  const cs = [];
+  for (const [name, ip] of [['민지', '198.51.100.31'], ['민지', '198.51.100.32'], ['1', '198.51.100.33'], [undefined, '198.51.100.34']]) cs.push(cookieOf(await enter(name ? { pin: PIN, name } : { pin: PIN }, ip)));
+  for (const [i, c] of cs.entries()) await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: c, 'cf-connecting-ip': `198.51.100.${31 + i}` } }); // IP 당 보는 사람 3 상한에 걸리지 않게
+  assert.deepEqual(h.viewerList(), [{ name: '민지', kind: 'typed' }, { name: '민지', kind: 'typed' }, { name: '1', kind: 'typed' }, { anon: 1, kind: 'anon' }]);
+});
+
+test('세션 표: IP 당 5개를 넘으면 그 IP 의 가장 오래된 것부터 · 10분 넘게 피드를 안 물은 세션부터 비워 자리를 만든다', async () => {
+  h = mk({ pinLimits: { ...PIN_LIMITS, sessions: 6 } });
+  const mine = [];
+  for (let i = 0; i < 6; i++) { mine.push(cookieOf(await enter({ pin: PIN }, '198.51.100.50'))); clock += 1; }
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: mine[0] } })).status, 401); // 가장 오래된 것이 비워짐
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: mine[5] } })).status, 200);
+  assert.equal((await enter({ pin: PIN }, '198.51.100.60')).status, 200); // 표 6칸이 찼어도
+  assert.equal((await enter({ pin: PIN }, '198.51.100.61')).status, 429); // 다 최근이면 더는 없음
+  clock += PIN_LIMITS.idleMs + 1;
+  assert.equal((await enter({ pin: PIN }, '198.51.100.61')).status, 200); // 오래 안 물은 세션을 비우고 들어감
+});
+
+test('기다리는 사이 얼면: 본문을 기다리던 맞는 PIN 도 423(다시 확인)', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { createPinGate } = await import('../lib/share/pin.mjs');
+  const g = createPinGate({ pin: PIN, expiresAt: clock + 60_000, now: () => clock, limits: { ...PIN_LIMITS, failsTotal: 2 } });
+  const fake = (ip) => { const r = new EventEmitter(); r.headers = { origin: 'https://x', 'content-type': 'application/json' }; r.destroy = () => {}; r.resume = () => {}; return r; };
+  const waiting = fake();
+  const p = g.enter(waiting, { ip: 'a', origin: 'https://x', secure: true, path: '/s/t/' });
+  for (const ip of ['b', 'c']) { const r = fake(); const q = g.enter(r, { ip, origin: 'https://x', secure: true, path: '/s/t/' }); r.emit('data', Buffer.from('{"pin":"000000"}')); r.emit('end'); await q; }
+  assert.equal(g.frozen(), true);
+  waiting.emit('data', Buffer.from(JSON.stringify({ pin: PIN })));
+  waiting.emit('end');
+  assert.equal((await p).code, 423);
 });
