@@ -274,7 +274,9 @@ test('서로의 커서 · 보기 페이지: 피드에 cursors 가 없으면 보�
   const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })], {}, { wide: true });
   await tick();
   p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return /presence/.test(url) ? json({ cursors: [{ who: 'owner', id: 'AAAAAAAAAAAAAAAA', fx: 0.5, fy: 0.5 }] }) : json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true }); };
-  p.els['sh-graph'].on.pointermove({ clientX: 30, clientY: 400 });
+  // 노드 한가운데(조직도 좌표 → 화면 좌표)
+  const [nx, ny] = JSON.parse(vm.runInContext('JSON.stringify([orgView.x + (orgNodes[0].x + orgNodes[0].w / 2) * orgView.k, orgView.y + (orgNodes[0].y + orgNodes[0].h / 2) * orgView.k])', p.ctx));
+  p.els['sh-graph'].on.pointermove({ clientX: nx, clientY: ny });
   await runAll(p);
   const c = presenceCalls(p).at(-1);
   assert.ok(c, '보냄');
@@ -284,10 +286,14 @@ test('서로의 커서 · 보기 페이지: 피드에 cursors 가 없으면 보�
   assert.equal(body.c[0], 'AAAAAAAAAAAAAAAA'); // 가장 가까운 세션 노드 기준
   assert.match(p.els['sh-cur'].innerHTML, /class="sh-cursor"/);
   assert.match(p.els['sh-cur'].innerHTML, /공유한 사람/);
+  // 노드에서 먼 빈 곳 → 숨김(null)
+  p.els['sh-graph'].on.pointermove({ clientX: nx + 1000, clientY: ny });
+  await runAll(p);
+  assert.equal(JSON.parse(presenceCalls(p).at(-1).opts.body).c, null);
   // 주인이 끄면(404) 그리기를 지우고 멈춤
   p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return { status: 404, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/plain' } }; };
   await runAll(p);
-  assert.equal(p.els['sh-cur'].innerHTML, '');
+  assert.equal(vm.runInContext('curAt.shown', p.ctx), false); // 숨김(서서히 투명 — 다음에 나타나면 그 자리에서, 보간 없음)
   const n = presenceCalls(p).length;
   await runAll(p);
   assert.equal(presenceCalls(p).length, n);
@@ -329,4 +335,17 @@ test('4545 같은 3단(넓은 화면): 머리 CPU 칩(숫자 · 압력 색) · �
   assert.notEqual(n.els['sh-side']?.hidden, false);
   assert.equal(n.els['sh-side']?.innerHTML ?? '', '');
   assert.match(n.els['sh-dash'].innerHTML, /data-sid="AAAAAAAAAAAAAAAA"/);
+});
+
+test('주인 커서: 숨겼다 다시 나타나면 그 자리에서 바로(앞 자리에서 미끄러지지 않음)', async () => {
+  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: 'AAAAAAAAAAAAAAAA', status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }, { id: 'BBBBBBBBBBBBBBBB', status: 'idle', tool: 'claude', title: 'B', folder: 'q', cpu: null, mem: null }] };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })], {}, { wide: true });
+  await tick();
+  const owner = (id) => { p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return /presence/.test(url) ? json({ cursors: id ? [{ who: 'owner', id, fx: 0.5, fy: 0.5 }] : [] }) : json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true }); }; };
+  const run = async () => { for (const fn of p.intervals) await fn(); };
+  owner('AAAAAAAAAAAAAAAA'); await run();
+  owner(null); await run(); // 숨김
+  owner('BBBBBBBBBBBBBBBB'); await run(); // 다른 노드에서 다시
+  const [x, tx] = JSON.parse(vm.runInContext('JSON.stringify([curAt.x, orgNodes[1].x + 0.5 * orgNodes[1].w])', p.ctx));
+  assert.equal(x, tx); // 보간 없이 그 자리
 });

@@ -52,5 +52,7 @@
 
 /* 주인 커서(cursor.js) — 보간은 스크립트가, 모양만 여기 */
 #sh-cur { pointer-events: none; }
+.sh-cursor { transition: opacity .3s; }
+.sh-cursor.gone { opacity: 0; }
 .sh-cursor path { fill: var(--accent); stroke: var(--bg); stroke-width: 1.2; }
 .sh-cursor text { fill: var(--accent-text); font: 600 11px var(--sans); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }

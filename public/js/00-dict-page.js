@@ -174,6 +174,7 @@ const KO_PAGE = {
   "Also issue a new PIN when removing someone": "내보낼 때 새 PIN 도 발급(같은 PIN 이면 다른 곳에서 다시 들어올 수 있어요)",
   "Viewers on a wide screen see where you point in the org chart, and you see theirs. Viewers don't see each other. Up to 10 viewers while on.": "넓은 화면으로 보는 사람은 내가 조직도에서 가리키는 곳을, 나는 그 사람들의 커서를 봐요. 보는 사람끼리는 서로 안 보여요. 켜 둔 동안은 최대 10명이에요.",
   "Hide viewer cursors on my screen": "내 화면에서 보는 사람 커서 숨기기",
+  "Cursors line up only near session boxes.": "커서는 세션 상자 근처에서만 서로 맞춰져요.",
   "Unlocking shows it in this browser for 10 minutes": "풀면 이 브라우저에서 10분 동안 보여요",
   "Password": "비밀번호",
   "Forgot the password?": "비밀번호를 잊었나요?",

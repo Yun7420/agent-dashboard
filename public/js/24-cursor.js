@@ -20,10 +20,13 @@ $('#graph').addEventListener('pointermove', (e) => {
     const dx = Math.max(n.x - lx, 0, lx - n.x - n.w), dy = Math.max(n.y - ly, 0, ly - n.y - n.h), d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = n; }
   }
-  const f = (v) => Math.round(Math.max(-1.5, Math.min(2.5, v)) * 1000) / 1000;
-  curKey = best ? [best.key, f((lx - best.x) / best.w), f((ly - best.y) / best.h)] : null;
+  const fx = best ? (lx - best.x) / best.w : NaN, fy = best ? (ly - best.y) / best.h : NaN;
+  // 노드 상자 크기의 0.75배 둘레 안쪽일 때만 — 멀면 숨김(두 화면 배치가 노드에서 멀수록 달라서). 잠긴 노드 근처면 서버가 숨긴다
+  curKey = fx >= -0.75 && fx <= 1.75 && fy >= -0.75 && fy <= 1.75 ? [best.key, Math.round(fx * 1000) / 1000, Math.round(fy * 1000) / 1000] : null;
 });
 $('#graph').addEventListener('pointerleave', () => { curKey = null; });
+// 조직도 밖(목록 · 패널 · 머리줄 · 떠 있는 판)에 있으면 숨김 — 패널 입력 칸에 있는데 가장 가까운 노드로 붙어 보내던 문제(2026-12-02 실사용)
+document.addEventListener('pointermove', (e) => { if (!e.target?.closest?.('#graph')) curKey = null; });
 
 setInterval(async () => {
   if (!curActive()) { if (viewerCurs.length) { viewerCurs = []; drawCursors(); } return; }
@@ -53,7 +56,8 @@ function drawCursors() {
     }
     d.target = c;
   });
-  for (const [id, d] of curDraw) if (!labels.has(id)) { d.el.remove(); curDraw.delete(id); }
+  // 사라진 커서는 서서히 투명하게 지운다(다시 나타나면 새로 — 그 자리에서, 보간 없음)
+  for (const [id, d] of curDraw) if (!labels.has(id)) { d.el.classList.add('gone'); setTimeout(() => d.el.remove(), 300); curDraw.delete(id); }
   if (!curRaf && curDraw.size) curRaf = requestAnimationFrame(curStep);
 }
 function curStep() {

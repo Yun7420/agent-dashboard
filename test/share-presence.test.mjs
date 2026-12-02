@@ -12,8 +12,9 @@ import { createShareApi } from '../lib/share-api.mjs';
 
 const A = 'AAAAAAAAAAAAAAAA', B = 'BBBBBBBBBBBBBBBB';
 
-test('꼴: { c: [id, fx, fy] } 또는 { c: null } 만 — 그 밖은 버림 · 좌표는 상자 둘레까지 자름', () => {
-  assert.deepEqual(parseCursor(JSON.stringify({ c: [A, 0.5, 9] })), { c: { id: A, fx: 0.5, fy: 2.5 } });
+test('꼴: { c: [id, fx, fy] } 또는 { c: null } 만 — 그 밖은 버림 · 노드 상자의 0.75배 둘레보다 멀면 숨김({ c: null })', () => {
+  assert.deepEqual(parseCursor(JSON.stringify({ c: [A, 0.5, 1.75] })), { c: { id: A, fx: 0.5, fy: 1.75 } });
+  for (const far of [[0.5, 9], [-0.8, 0.5], [0.5, 1.76], [2, 2]]) assert.deepEqual(parseCursor(JSON.stringify({ c: [A, ...far] })), { c: null }, String(far));
   assert.deepEqual(parseCursor('{"c":null}'), { c: null });
   for (const bad of ['', 'x', '[]', '{}', '{"c":1}', `{"c":["${A}",1]}`, `{"c":["${A}",1,2,3]}`, '{"c":["short",1,2]}', `{"c":["${A}","1",2]}`, `{"c":["${A}",1,2],"name":"x"}`, `{"c":["../../etc/pas",1,2]}`, `{"c":["${A}",1e999,2]}`]) assert.equal(parseCursor(bad), null, bad);
 });
@@ -276,4 +277,18 @@ test('손잡이 표 상한: 지울 키는 지금 만든 것 · 살아 있는 것
   assert.equal(evictKey(['a', 'b', 'c', 'd'], (k) => live.has(k), 'd'), 'b');
   assert.equal(evictKey(['a', 'c', 'd'], (k) => live.has(k), 'd'), 'a'); // 남은 게 모두 살아 있으면 가장 오래된 것
   assert.equal(evictKey(['d', 'x'], () => false, 'd'), 'x'); // 방금 만든 것은 지우지 않음
+});
+
+test('주인 커서가 노드에서 멀면(0.75배 둘레 밖) 원격에 숨김 · 가까우면 보임', async () => {
+  const { api, viewer } = await setup();
+  const v1 = viewer('203.0.113.70');
+  await v1.enter('가');
+  await v1.feed();
+  await call(api, '/api/share/cursors', { on: true });
+  await call(api, '/api/share/presence', { c: ['claude:a', 3, 0.5] }); // 멀리
+  assert.deepEqual(JSON.parse((await v1.post('{"c":null}')).body).cursors, []);
+  await call(api, '/api/share/presence', { c: ['claude:a', 1.2, -0.5] }); // 둘레 안
+  await new Promise((r) => setTimeout(r, 550));
+  assert.equal(JSON.parse((await v1.post('{"c":null}')).body).cursors.length, 1);
+  await api.stop();
 });

@@ -10,14 +10,15 @@ const mk = (tag) => {
   return { tag, hidden: false, innerHTML: '', textContent: '', className: '', dataset: {}, style: {}, children: [], on: {}, checked: false, attrs: {},
     addEventListener(k, fn) { this.on[k] = fn; }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; },
     querySelector(q) { return (kids[q] ??= mk(q)); }, querySelectorAll: () => [], append(c) { this.children.push(c); }, remove() { this.removed = true; },
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }), classList: { add() {}, remove() {}, toggle() {}, contains: () => false } };
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }), classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle() {}, contains(c) { return this.set.has(c); } } };
 };
 const el = (sel) => (els[sel] ??= mk(sel));
 const intervals = [], posts = [];
 const nodeG = { dataset: { key: 'claude:a' }, getAttribute: () => 'translate(100,200)', querySelector: () => ({ getAttribute: (k) => (k === 'width' ? '152' : '82') }) };
 el('#viewport').querySelectorAll = () => [nodeG];
+let docMove = () => {};
 const { run } = loadFront(['00-md.js', '01-core.js', '22-share.js', '24-cursor.js'], {
-  window: {}, document: { querySelector: el, querySelectorAll: () => [], createElement: mk, addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true },
+  window: {}, document: { querySelector: el, querySelectorAll: () => [], createElement: mk, addEventListener(k, fn) { if (k === 'pointermove') docMove = fn; }, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true },
   localStorage: { getItem: () => null, setItem() {} }, setInterval: (fn) => intervals.push(fn), setTimeout() {}, clearTimeout() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
   fetch: () => new Promise(() => {}),
 });
@@ -25,7 +26,20 @@ run(`api = async (path, body) => { globalThis.__posts.push({ path, body }); retu
 run('globalThis.__posts = [];');
 const tickAll = async () => { for (const fn of intervals) await fn(); };
 
+test('보내는 자리: 노드 위 → 그 노드 기준 · 노드에서 먼 빈 곳(0.75배 둘레 밖) → null · 조직도 밖(패널 · 목록) → null', async () => {
+  run(`share = { on: true, kind: 'dash', cursors: true, expiresAt: Date.now() + 60000, now: Date.now(), fetchedAt: Date.now() }; view.x = 0; view.y = 0; view.k = 1; globalThis.__posts = []; globalThis.__reply = { cursors: [] };`);
+  const last = async () => { await tickAll(); return JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1).body)')).c; };
+  el('#graph').on.pointermove({ clientX: 176, clientY: 241, target: { closest: () => ({}) } }); // 노드(100,200 · 152×82) 한가운데
+  assert.deepEqual(await last(), ['claude:a', 0.5, 0.5]);
+  el('#graph').on.pointermove({ clientX: 100 + 152 * 1.8, clientY: 241, target: { closest: () => ({}) } }); // 오른쪽으로 1.8배 — 멂
+  assert.equal(await last(), null);
+  el('#graph').on.pointermove({ clientX: 176, clientY: 241 });
+  docMove({ target: { closest: () => null } }); // 패널 입력 칸 위(조직도 밖)
+  assert.equal(await last(), null);
+});
+
 test('꺼져 있거나 세션 공유면 보내지 않음 · 대시보드 보기 + 켜짐이면 0.5초마다 내 커서(가장 가까운 노드 기준 key)를 보내고 보는 사람 커서를 이름표(글자로만)와 그림 · 숨기기', async () => {
+  run('globalThis.__posts = [];');
   run(`share = { on: true, kind: 'session', cursors: true, expiresAt: Date.now() + 60000, now: Date.now(), fetchedAt: Date.now() }; view.x = 0; view.y = 0; view.k = 1;`);
   await tickAll();
   assert.equal(run('globalThis.__posts.length'), 0);
@@ -45,7 +59,7 @@ test('꺼져 있거나 세션 공유면 보내지 않음 · 대시보드 보기 
   assert.equal(drawn[0].querySelector('span').textContent, '<img src=x>'); // 글자로만
   assert.doesNotMatch(drawn[0].innerHTML, /img/);
   el('#shd-cur-hide').on.change({ target: { checked: true } });
-  assert.equal(drawn[0].removed, true);  // 공유가 끝나 서버가 거절하면(409) 묻기를 멈춘다
+  assert.equal(drawn[0].classList.contains('gone'), true); // 서서히 투명하게 지움  // 공유가 끝나 서버가 거절하면(409) 묻기를 멈춘다
   run(`api = async () => { globalThis.__posts.push('x'); throw new Error('409'); };`);
   run('globalThis.__posts = [];');
   await tickAll();

@@ -64,5 +64,7 @@
 .cursors { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: var(--z-raised); }
 .vcur { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 2px; will-change: transform; }
 .vcur[hidden] { display: none; }
+.vcur { transition: opacity .3s; }
+.vcur.gone { opacity: 0; }
 .vcur path { fill: var(--peer); stroke: var(--bg); stroke-width: 1.2; }
 .vcur span { margin-top: 12px; padding: 1px 6px; border-radius: 999px; background: var(--peer-bg); color: var(--peer-text); font: 600 11px var(--sans); white-space: nowrap; }
