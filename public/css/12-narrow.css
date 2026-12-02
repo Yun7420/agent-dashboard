@@ -73,5 +73,3 @@
 @container (max-width: 385px) { #drawer .head-top h2 { min-width: 2em; } #drawer .head-top .tab { padding: 0 6px; } } /* 이름(점 + 말줄임까지)과 탭 여백이 먼저 준다 */
 /* 터치 화면 · 좁은 화면은 마우스를 올릴 수 없으니 코드 복사 단추를 늘 보인다 */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
-/* 「공유 중」 칩: 휴대폰에선 남은 시간을 빼고 점 + 「공유 중」만(남은 시간은 누르면 창에). 공유하는 동안은 CPU 칩을 감춘다 —
-   머리줄이 좁아 둘 다 두면 검색 단추가 CPU 칩 위에 겹쳤고, 늘 보여야 하는 쪽은 공유 표시라서. 공유 창의 두 방식은 위아래로 */
