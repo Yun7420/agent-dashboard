@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { WATCHDOG } from '../lib/share-watchdog.mjs';
+import { spawn } from 'node:child_process';
 import { startTunnel, demoTunnel, tunnelArgs, checkEmails, cleanOrphanTunnel, cloudflaredVersion, markFile, URL_RE, EMAIL_MAX } from '../lib/share-tunnel.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
@@ -57,12 +59,15 @@ test('띄우기: 받은 인자 그대로(셸 없음) · 주소가 나오면 끝 
   await new Promise((r) => setTimeout(r, 50)); // args 파일이 다 써질 때까지
   assert.deepEqual(fs.readFileSync(`${bin}.args`, 'utf8').trim().split('\n'), tunnelArgs(4321, ['a@x.com']));
   const m = JSON.parse(fs.readFileSync(mark, 'utf8'));
-  assert.deepEqual(m, { owner: process.pid, pid: t.pid, cmd: [bin, ...tunnelArgs(4321, ['a@x.com'])].join(' ') });
-  assert.ok(alive(t.pid));
+  // 표식: 감시 자식(PID · 명령 줄) + 감시가 fd 3 으로 알린 cloudflared(PID · 명령 줄)
+  assert.deepEqual({ ...m, tunnel: { ...m.tunnel, pid: 0 } }, { owner: process.pid, pid: t.pid, cmd: [process.execPath, WATCHDOG, bin, ...tunnelArgs(4321, ['a@x.com'])].join(' '), tunnel: { pid: 0, cmd: [bin, ...tunnelArgs(4321, ['a@x.com'])].join(' ') } });
+  const cf = m.tunnel.pid;
+  assert.ok(alive(t.pid) && alive(cf) && cf !== t.pid);
   const stopping = t.stop();
   assert.equal(fs.existsSync(mark), false); // 표식은 끄는 즉시(동기) — 신호 훅에서 본체가 바로 끝나도 남지 않게
   await stopping;
   assert.equal(alive(t.pid), false);
+  assert.equal(alive(cf), false); // 감시가 cloudflared 도 끄고 끝났다
   assert.equal(fs.existsSync(mark), false);
   assert.ok(alive(process.pid)); // 당연하지만: 자기 자신 · 다른 프로세스는 그대로
 });
@@ -84,7 +89,9 @@ test('환경 변수: 자식에는 PATH · HOME 만(TUNNEL_URL 같은 사용자 �
   assert.throws(() => startTunnel({ bin: '/x/cloudflared', port: 1234, spawnFn, markDir: tmpDir('ad-mark-') }), /stop here/);
   assert.deepEqual(Object.keys(seen.opts.env).sort(), ['HOME', 'PATH']);
   assert.equal(seen.opts.shell, undefined);
-  assert.deepEqual(seen.args, tunnelArgs(1234));
+  assert.equal(seen.bin, process.execPath); // 본체는 감시 자식을 띄우고, 감시가 cloudflared 를 그대로의 인자로
+  assert.deepEqual(seen.args, [WATCHDOG, '/x/cloudflared', ...tunnelArgs(1234)]);
+  assert.deepEqual(seen.opts.stdio, ['pipe', 'pipe', 'pipe', 'pipe']); // stdin 파이프(본체가 죽으면 닫힘) · fd 3(cloudflared PID)
 });
 
 test('남은 터널 정리: 띄운 본체가 죽었고 그 PID 명령이 표식과 똑같을 때만 끈다 — 본체가 살아 있으면 표식째 그대로, 명령이 다르면 표식만 지움', async () => {
@@ -139,4 +146,51 @@ test('켤 때 순서: 남은 터널 정리는 서버를 열기(listen) 전에 �
   const clean = src.indexOf('cleanOrphanTunnel({');
   assert.ok(clean > 0 && clean < src.indexOf("server.listen(PORT"), '정리가 listen 앞에 있어야 해요');
   assert.equal(src.split('cleanOrphanTunnel({').length, 2); // 한 번만
+});
+
+// 본체 대신 띄우는 작은 node 프로세스: startTunnel 로 가짜 cloudflared 를 띄우고 표식 경로를 알린 뒤 기다린다 — 시험이 이 프로세스를 SIGKILL 한다
+test('감시 자식: 본체를 SIGKILL 로 죽이면 4초 안에 cloudflared 도 사라진다(OS 가 stdin 파이프를 닫음) · 감시도 끝난다', { timeout: 20_000 }, async () => {
+  const md = tmpDir('ad-mark-');
+  const host = path.join(dir, 'host.mjs');
+  fs.writeFileSync(host, `import { startTunnel } from ${JSON.stringify(new URL('../lib/share-tunnel.mjs', import.meta.url).href)};\nconst t = await startTunnel({ bin: process.argv[2], port: 4321, markDir: process.argv[3] });\nsetTimeout(() => console.log(JSON.stringify({ mark: t.mark })), 100);\nsetInterval(() => {}, 1000);\n`);
+  const main = spawn(process.execPath, [host, fake('url'), md], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let mark = null;
+  try {
+    const line = await new Promise((resolve) => main.stdout.setEncoding('utf8').once('data', resolve));
+    mark = JSON.parse(fs.readFileSync(JSON.parse(line).mark, 'utf8'));
+    assert.ok(alive(mark.pid) && alive(mark.tunnel?.pid));
+    main.kill('SIGKILL');
+    const t0 = Date.now();
+    while ((alive(mark.tunnel.pid) || alive(mark.pid)) && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(alive(mark.tunnel.pid), false, '4초 안에 cloudflared 가 꺼져야 해요');
+    assert.equal(alive(mark.pid), false);
+  } finally {
+    // 실패해도 이 시험이 띄운 것은 남기지 않는다(본체 대역 · 감시 · 가짜 cloudflared — 모두 이 시험이 띄운 PID)
+    main.kill('SIGKILL');
+    for (const pid of [mark?.pid, mark?.tunnel?.pid]) if (pid && alive(pid)) process.kill(pid, 'SIGKILL');
+  }
+});
+
+test('감시 자식: 끝난 코드를 그대로 돌려주고, 절대 경로 · tunnel 인자가 아니면 실행하지 않는다', async () => {
+  await assert.rejects(startTunnel({ bin: fake('exit'), port: 4321, timeoutMs: 5000, markDir: tmpDir('ad-mark-') }), /코드 3/);
+  const run = (args) => new Promise((resolve) => { const c = spawn(process.execPath, [WATCHDOG, ...args], { stdio: ['pipe', 'ignore', 'pipe'] }); let e = ''; c.stderr.on('data', (d) => (e += d)); c.on('exit', (code) => resolve({ code, e })); });
+  for (const args of [[], ['cloudflared', 'tunnel'], [fake('url'), '--hello-world'], ['/bin/sh', '-c', 'id']]) {
+    const r = await run(args);
+    assert.equal(r.code, 2, JSON.stringify(args));
+    assert.match(r.e, /절대 경로와 tunnel/);
+  }
+});
+
+test('남은 터널 정리(새 구조): 감시와 cloudflared 를 각각 명령 줄이 표식과 같을 때만 끈다', async () => {
+  const d = tmpDir('ad-orphan-');
+  const w = '/usr/local/bin/node /x/lib/share-watchdog.mjs /opt/homebrew/bin/cloudflared tunnel --url http://127.0.0.1:5000';
+  const c = '/opt/homebrew/bin/cloudflared tunnel --url http://127.0.0.1:5000';
+  fs.writeFileSync(markFile(d, 777, 7001), JSON.stringify({ owner: 777, pid: 7001, cmd: w, tunnel: { pid: 7002, cmd: c } }));
+  fs.writeFileSync(markFile(d, 778, 7011), JSON.stringify({ owner: 778, pid: 7011, cmd: w, tunnel: { pid: 7012, cmd: c } })); // 감시는 이미 없음, cloudflared 만 남음
+  const ps = { 7001: w, 7002: c, 7012: c };
+  const killed = [];
+  const n = await cleanOrphanTunnel({ dir: d, alive: () => false, psCommand: async (pid) => ps[pid] ?? '', kill: (pid) => killed.push(pid) });
+  assert.equal(n, 3);
+  assert.deepEqual(killed.sort(), [7001, 7002, 7012]);
+  assert.deepEqual(fs.readdirSync(d), []);
 });
