@@ -45,8 +45,7 @@ import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAl
 import { createRecent, liveEntries, recentInfo } from './lib/recent.mjs';
 import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
-import { createShareApi } from './lib/share-api.mjs';
-import { cleanOrphanTunnel } from './lib/share-tunnel.mjs';
+import { cleanOldShare } from './lib/old-share.mjs';
 import { createLockApi } from './lib/lock-api.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
 const DEMO = process.env.DEMO === '1'; // 가짜 데이터로 화면만 보여 주는 모드(스크린샷용)
@@ -72,8 +71,8 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 });
 
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
-// 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림 · 공유
-const lock = createLockApi({ cookieName: auth.cookieName, findSession, sessions: () => feed.latest()?.sessions ?? [], titleOf: (k) => history.titleOf(k), onLock: (s) => share.lockChanged(s?.key) });
+// 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림
+const lock = createLockApi({ cookieName: auth.cookieName, findSession, sessions: () => feed.latest()?.sessions ?? [], titleOf: (k) => history.titleOf(k) });
 const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: (s, req) => (req ? lock.deniedFor(req)(s) : lock.isLocked(s)) }); // 검색 · 오늘 한 일: 이 브라우저가 그 세션을 풀었으면 보임
 
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
@@ -174,13 +173,6 @@ const handleCommand = createCommands({
   recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate,
 });
 
-// 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에(서버를 여는 곳은 이 파일 하나라 여는 함수를 넘김) — 4545 의 입구 · 검사는 그대로.
-// 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다. 데모는 기본이 가짜 터널 — 진짜는 DASHBOARD_DEMO_REAL_TUNNEL=1(데모에서만)
-const share = createShareApi({
-  findSession, promptHistory: history.promptHistory, isLocked: lock.isLocked, sessions: () => feed.latest()?.sessions ?? [], usage: () => feed.latest()?.usage, links: () => feed.latest()?.links ?? [], sysload: () => feed.latest()?.sysload, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
-  listen: (handler) => new Promise((resolve, reject) => { const srv = http.createServer(handler).once('error', reject).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) })); }),
-});
-
 // ---------- 경로 표: 주소 → 처리 함수 ----------
 // method 가 적힌 경로는 그 방식만(다른 방식은 404). 처리 함수 (req, res, url) 는 그 값을 가진 모듈에 — 이 표에 오기 전에 handle 이 로그인 · 잠금을 본다(/events · /api/ 는 모두 검사를 거침)
 const ROUTES = [
@@ -199,7 +191,6 @@ const ROUTES = [
   { path: '/api/search', handler: history.getSearch },
   { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
   { path: '/api/pane', handler: getPane },
-  { prefix: '/api/share', handler: share.route }, // 실시간 읽기 공유: 상태 · 켜기 · 끄기(lib/share-api.mjs)
   { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
@@ -272,8 +263,8 @@ server.on('error', (e) => {
   exitAfterListenFail(); // 자동 실행이면 5분 뒤(launchd 가 10초마다 다시 켜 로그가 쌓이지 않게, lib/launch.mjs)
 });
 
-// 다른 일보다 먼저: 지난번 본체가 갑자기 죽어 남은 「우리」 공유 터널(옛 포트를 가리킴)만 정리 — 그 포트를 다른 프로그램이 잡기 전에(lib/share-tunnel.mjs)
-cleanOrphanTunnel({ log: termLog }).catch(() => {});
+// 다른 일보다 먼저: 예전 판이 공유 중 갑자기 죽어 남긴 「우리」 공유 터널만 정리(실시간 공유는 뺐다 — lib/old-share.mjs)
+cleanOldShare({ log: termLog }).catch(() => {});
 server.listen(PORT, '127.0.0.1', () => {
   // localhost 는 [::1] 로도 가므로, 다른 프로그램이 [::1]:포트 를 쓰고 있으면 켜지 않고 끝낸다 — 그대로 켜면 열린 탭이 그쪽에
   // 로그인 쿠키를 보낼 수 있다(보안 검토 2026-11-18). IPv6 가 없는 Mac(EADDRNOTAVAIL 등)은 이유만 남기고 127.0.0.1 로 계속. 링크는 그 뒤에
