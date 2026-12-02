@@ -18,13 +18,15 @@ function fake(mode = 'url') {
     api: 'echo "ERR failed to request quick Tunnel: Post \\"https://api.trycloudflare.com/tunnel\\"" >&2\n',
     silent: '',
     exit: 'echo "ERR boom" >&2\nexit 3\n',
+    usage: 'echo "Incorrect Usage. flag provided but not defined: -icmpv4-src" >&2\nfor i in 1 2 3 4 5 6 7 8; do echo "   --help line $i" >&2; done\nexit 0\n', // 0.1.18 사고 모양: 사용법을 길게 찍고 코드 0
+    quiet0: 'exit 0\n',
   }[mode];
   fs.writeFileSync(f, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > "$0.args"\n${body}exec sleep 30\n`, { mode: 0o700 });
   return f;
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-const BASE = ['tunnel', '--no-autoupdate', '--management-diagnostics=false', '--icmpv4-src=127.0.0.1', '--icmpv6-src=::1', '--config', '/dev/null', '--url']; // ICMP 출발 주소를 루프백으로 — 사설 주소 탐색(로컬 네트워크 창) 없음
+const BASE = ['tunnel', '--no-autoupdate', '--management-diagnostics=false', '--config', '/dev/null', '--url'];
 test('인자: 자동 업데이트 · 관리 진단 끔 · 설정 파일 안 읽음(--config /dev/null) · --url http://127.0.0.1:<포트> + 초대 이메일은 「--allowed-mail=<주소>」 한 덩어리씩', () => {
   assert.deepEqual(tunnelArgs(5000), [...BASE, 'http://127.0.0.1:5000']);
   assert.deepEqual(tunnelArgs(5000, ['a@x.com', 'b@y.org']), [...BASE, 'http://127.0.0.1:5000', '--allowed-mail=a@x.com', '--allowed-mail=b@y.org']);
@@ -193,4 +195,20 @@ test('남은 터널 정리(새 구조): 감시와 cloudflared 를 각각 명령 
   assert.equal(n, 3);
   assert.deepEqual(killed.sort(), [7001, 7002, 7012]);
   assert.deepEqual(fs.readdirSync(d), []);
+});
+
+test('인자를 모르는 cloudflared(사용법 출력 · 코드 0) → 사용법 줄을 담아 실패 · 주소 없이 코드 0 으로 끝나도 실패 · 인자에 icmp 없음(0.1.18 사고)', async () => {
+  assert.ok(!tunnelArgs(4321).some((a) => /icmp/.test(a)));
+  await assert.rejects(startTunnel({ bin: fake('usage'), port: 4321, markDir: tmpDir('ad-mark-') }), /주소를 주지 않고 끝났어요\(코드 0\) Incorrect Usage\. flag provided but not defined: -icmpv4-src/);
+  await assert.rejects(startTunnel({ bin: fake('quiet0'), port: 4321, markDir: tmpDir('ad-mark-') }), /주소를 주지 않고 끝났어요\(코드 0\)/);
+});
+
+// 설치본 검사: 이 Mac 에 cloudflared 가 있으면 우리 인자 그대로 --help 를 돌려 「Incorrect Usage」가 없는지(연결은 생기지 않는다). CI(설치본 없음)는 건너뜀
+const INSTALLED = ['/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared'].find((f) => fs.existsSync(f));
+test('설치본이 우리 인자를 안다(cloudflared <인자> --help 에 Incorrect Usage 없음)', { skip: !INSTALLED || process.env.CI ? '설치본 없음 · CI' : false }, async () => {
+  const { execFileSync } = await import('node:child_process');
+  for (const args of [tunnelArgs(4321), tunnelArgs(4321, ['a@x.com'])]) {
+    const out = execFileSync(INSTALLED, [...args, '--help'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10_000, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+    assert.doesNotMatch(out, /Incorrect Usage|flag provided but not defined/, args.join(' '));
+  }
 });

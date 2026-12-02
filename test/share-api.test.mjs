@@ -373,6 +373,10 @@ test('Cloudflare 429 네 번 → 503 cloudflare-busy 「1분쯤 뒤」 · 다른
   const other = flaky(9, 'cloudflared 가 끝났어요(코드 1) failed to parse flags');
   const o = await call(quick({ tunnel: other.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
   assert.deepEqual([o.status, o.body.code, other.attempts.length], [502, 'tunnel', 1]);
+  const usage = flaky(9, 'cloudflared 가 주소를 주지 않고 끝났어요(코드 0) Incorrect Usage. flag provided but not defined: -icmpv4-src');
+  const u = await call(quick({ tunnel: usage.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
+  assert.deepEqual([u.status, u.body.code, usage.attempts.length], [502, 'cloudflared-usage', 1]); // 인자를 모름 — 다시 시도 없이
+  assert.match(u.body.error, /brew upgrade cloudflared/);
   const net = flaky(9, 'cloudflared 가 끝났어요(코드 1) dial tcp: lookup api.trycloudflare.com: no such host');
   const n = await call(quick({ tunnel: net.tunnel }).api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 15 });
   assert.deepEqual([n.status, n.body.code, net.attempts.length], [502, 'network', 1]);
