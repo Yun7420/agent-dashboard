@@ -14,16 +14,16 @@ const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: tr
 
 test('끼우기: 이 브라우저가 푼 세션만 전체 상태로, 해제가 끝나면 버리고 다시 잠긴 판', () => {
   const full = { ...LOCKED, lastPrompt: '내용', unlockedView: true };
-  run(`lockOpen.until = Date.now() + 60000; lockOpen.full.set('claude:s', ${JSON.stringify(full)});`);
+  run(`lockOpen.until.set('claude:s', Date.now() + 60000); lockOpen.full.set('claude:s', ${JSON.stringify(full)});`);
   const st = run(`JSON.stringify(lockOverlay({ sessions: [${JSON.stringify(LOCKED)}, { key: 'claude:o', title: 'O' }] }).sessions)`);
   assert.equal(JSON.parse(st)[0].lastPrompt, '내용');
-  run('lockOpen.until = Date.now() - 1;');
+  run("lockOpen.until.set('claude:s', Date.now() - 1);");
   assert.equal(JSON.parse(run(`JSON.stringify(lockOverlay({ sessions: [${JSON.stringify(LOCKED)}] }).sessions)`))[0].lastPrompt, undefined);
   assert.equal(run('lockOpen.full.size'), 0);
   // 지금 잠그기: 상태에 끼워 둔 전체 상태를 SSE 조각을 기다리지 않고 잠긴 판으로 되돌린다
-  run(`lockOpen.until = Date.now() + 60000; lockOpen.full.set('claude:s', ${JSON.stringify(full)}); state = lockOverlay({ sessions: [${JSON.stringify(LOCKED)}] });`);
+  run(`lockOpen.until.set('claude:s', Date.now() + 60000); lockOpen.full.set('claude:s', ${JSON.stringify(full)}); state = lockOverlay({ sessions: [${JSON.stringify(LOCKED)}] });`);
   assert.equal(run('state.sessions[0].lastPrompt'), '내용');
-  run('lockOpen.until = 0; lockClear();');
+  run("lockOpen.until.clear(); lockClear();");
   assert.equal(run('state.sessions[0].lastPrompt'), undefined);
   assert.equal(run('state.sessions[0].locked'), true);
   assert.equal(run(`sealed(${JSON.stringify(LOCKED)})`), true);
@@ -32,7 +32,7 @@ test('끼우기: 이 브라우저가 푼 세션만 전체 상태로, 해제가 �
 });
 
 test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요면 「잠금을 풀어 주세요」 · 공유 · 종료 · 터미널 숨김 / 풀리면 남은 분 · 「지금 잠그기」', () => {
-  run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until = 0; lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
+  run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
   assert.equal(els['#drawer'].classList.contains('sealed'), true);
   assert.equal(els['#lock-screen'].hidden, false);
   assert.equal(els['#lock-wait'].hidden, false);
@@ -44,7 +44,7 @@ test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요�
   run(`lockInfo.blockedFor = 290; renderLock();`);
   assert.equal(els['#lock-go'].disabled, true);
   assert.equal(els['#lock-msg'].textContent, '여러 번 틀렸어요 — 5분 뒤 다시 해 주세요');
-  run(`lockInfo.blockedFor = 0; lockOpen.until = Date.now() + 9.5 * 60000; state.sessions = [${JSON.stringify({ ...LOCKED, unlockedView: true })}]; renderLock();`);
+  run(`lockInfo.blockedFor = 0; lockOpen.until.set('claude:s', Date.now() + 9.5 * 60000); state.sessions = [${JSON.stringify({ ...LOCKED, unlockedView: true })}]; renderLock();`);
   assert.equal(els['#drawer'].classList.contains('sealed'), false);
   assert.equal(els['#lock-screen'].hidden, true);
   assert.equal(els['#lock-bar'].hidden, false);
@@ -83,6 +83,14 @@ test('잠긴 채면 묻지 않기: 기록 · 「/」 목록 · 화면 · 변경 
   assert.equal(run(`sealedKey('claude:s')`), true);
 });
 
+
+test('풀기는 고른 세션 key 를 보낸다(세션마다 따로)', async () => {
+  run(`globalThis.__lk = null; api = async (p, b) => { if (p === '/api/lock/unlock') globalThis.__lk = b; return '{"open":{}}'; }; state = { sessions: [{ key: 'claude:b', title: 'B', locked: true }] }; selected = 'claude:b';`);
+  el('#lock-pw').value = 'pw-123456';
+  await els['#lock-screen'].on.submit({ preventDefault() {} });
+  assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__lk)')), { key: 'claude:b', password: 'pw-123456' });
+});
+
 test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 · 화면 · 지금 탭 DOM 과 기록 · 변경 캐시를 비운다', () => {
   const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
   env.run('render = () => {};');
@@ -105,7 +113,7 @@ test('잠금 화면 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은
   // 문구: 막힘이면 보이고, 풀리면 숨김
   const f0 = els['#lock-pw']?.focused ?? 0;
   el('#lock-screen').hidden = true; // 앞 시험이 남긴 상태와 상관없이 「숨긴 채 시작」
-  run(`document.activeElement = null; innerWidth = 1600; state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until = 0; lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; lockFocusKey = null; wipedKey = null; renderLock();`);
+  run(`document.activeElement = null; innerWidth = 1600; state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; lockFocusKey = null; wipedKey = null; renderLock();`);
   assert.equal(els['#lock-msg'].hidden, true);
   assert.equal(els['#lock-pw'].focused, f0 + 1); // 넓은 화면 → 커서
   assert.equal(els['#lock-pw'].screenHiddenAtFocus, false); // 잠금 화면을 보인 뒤에 초점(숨긴 칸에는 가지 않는다)
@@ -128,3 +136,34 @@ test('잠금 화면 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은
   assert.equal(els['#lock-reset'].hidden, true);
 });
 function renderTwice() { run('renderLock(); renderLock();'); }
+
+test('세션마다 따로: A 를 풀어 끼워도 B 는 잠긴 판 · 다른 잠긴 세션을 고르면 다시 잠금 화면 · 자물쇠는 푼 것만 열림 · A 만 만료되면 A 만 되돌림', () => {
+  const A = { key: 'claude:a', title: 'A', status: 'idle', locked: true }, B = { key: 'claude:b', title: 'B', status: 'idle', locked: true };
+  run(`lockOpen.until.clear(); lockOpen.full.clear(); lockOpen.until.set('claude:a', Date.now() + 60000); lockOpen.full.set('claude:a', ${JSON.stringify({ ...A, lastPrompt: 'A 내용', unlockedView: true })});
+    state = lockOverlay({ sessions: [${JSON.stringify(A)}, ${JSON.stringify(B)}] }); lockInfo = { hasPassword: true, blockedFor: 0 };`);
+  assert.equal(run('state.sessions[0].lastPrompt'), 'A 내용');
+  assert.equal(run('state.sessions[1].unlockedView ?? false'), false);
+  assert.match(run('lockMark(state.sessions[0])'), /lock-ic open/);
+  assert.doesNotMatch(run('lockMark(state.sessions[1])'), /open/);
+  run(`selected = 'claude:a'; renderLock();`);
+  assert.equal(els['#lock-screen'].hidden, true);
+  assert.equal(els['#lock-bar'].hidden, false);
+  run(`selected = 'claude:b'; renderLock();`); // 다른 잠긴 세션 — 다시 물음
+  assert.equal(els['#lock-screen'].hidden, false);
+  assert.equal(els['#lock-bar'].hidden, true);
+  run(`lockOpen.until.set('claude:a', Date.now() - 1); state = lockOverlay(state);`);
+  assert.equal(run('state.sessions[0].lastPrompt ?? null'), null); // A 만 되돌림
+});
+
+test('세션마다 따로(더): A · B 둘 다 풀었다가 A 만 만료되면 A 만 잠긴 판 · 풀린 줄은 그 세션 해제가 살아 있을 때만 · 풀기는 그 세션 key 를 보냄', async () => {
+  const A = { key: 'claude:a', title: 'A', status: 'idle', locked: true }, B = { key: 'claude:b', title: 'B', status: 'idle', locked: true };
+  run(`lockOpen.until.clear(); lockOpen.full.clear(); lockOpen.shut.clear();
+    lockOpen.until.set('claude:a', Date.now() + 60000); lockOpen.until.set('claude:b', Date.now() + 60000);
+    lockOpen.full.set('claude:a', ${JSON.stringify({ ...A, lastPrompt: 'A 내용', unlockedView: true })}); lockOpen.full.set('claude:b', ${JSON.stringify({ ...B, lastPrompt: 'B 내용', unlockedView: true })});
+    state = lockOverlay({ sessions: [${JSON.stringify(A)}, ${JSON.stringify(B)}] });`);
+  run(`lockOpen.until.set('claude:a', Date.now() - 1); state = lockOverlay(state);`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(state.sessions.map((s) => s.lastPrompt ?? null))')), [null, 'B 내용']); // A 만 되돌림
+  // 풀린 줄: A 가 전체 상태여도 A 의 해제가 없으면 안 보임(B 만 살아 있음)
+  run(`state.sessions[0] = ${JSON.stringify({ ...A, unlockedView: true })}; selected = 'claude:a'; lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
+  assert.equal(els['#lock-bar'].hidden, true);
+});

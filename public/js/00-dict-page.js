@@ -170,6 +170,7 @@ const KO_PAGE = {
   "Approval needed — unlock to see it": "승인이 필요해요 — 잠금을 풀어 주세요",
   "Lock password": "잠금 비밀번호",
   "Unlock for 10 minutes": "10분 동안 풀기",
+  "Lock all now": "모두 다시 잠그기",
   "Show cursors together": "커서 함께 보기",
   "Also issue a new PIN when removing someone": "내보낼 때 새 PIN 도 발급(같은 PIN 이면 다른 곳에서 다시 들어올 수 있어요)",
   "Viewers on a wide screen see where you point in the org chart, and you see theirs. Viewers don't see each other. Up to 10 viewers while on.": "넓은 화면으로 보는 사람은 내가 조직도에서 가리키는 곳을, 나는 그 사람들의 커서를 봐요. 보는 사람끼리는 서로 안 보여요. 켜 둔 동안은 최대 10명이에요.",

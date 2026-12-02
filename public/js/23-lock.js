@@ -1,7 +1,7 @@
 // 세션 잠금(화면): 세션 ⋯ 「이 세션 잠그기」 창 · 패널 잠금 화면(비밀번호 · 남은 시도) · 풀린 동안 남은 시간 + 「지금 잠그기」 · 설정의 「잠긴 세션」 목록.
 // 막는 일은 서버가 한다(lib/session-lock.mjs · lock-api.mjs — SSE 에 내용 없음 · 기록 · 명령 423). 여기서는 보여 주기와,
-// 이 브라우저가 풀면 2초마다 /api/lock/session 으로 그 세션의 전체 상태를 받아 02-lock.js 에 두는 일만
-let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], unlockedUntil, blockedFor, left, now }
+// 이 브라우저가 그 세션을 풀면 2초마다 /api/lock/session 으로 그 세션의 전체 상태를 받아 02-lock.js 에 두는 일만. 풀기는 세션마다 따로(다른 잠긴 세션은 다시 물음)
+let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], open: { 세션 key: 만료 }, blockedFor, left, now }
 let lockPoll = null;
 const lockErr = (err) => { try { return JSON.parse(err.message); } catch { return { error: err.message }; } };
 const lockSel = () => state?.sessions?.find((s) => s.key === selected) ?? null;
@@ -10,8 +10,9 @@ const lockMsg = (text) => { $('#lock-msg').textContent = text; $('#lock-msg').hi
 
 async function loadLock() {
   try { lockInfo = JSON.parse(await api('/api/lock')); } catch { return; }
-  lockOpen.until = lockInfo.unlockedUntil ? Date.now() + (lockInfo.unlockedUntil - lockInfo.now) : 0; // 서버 시계 기준 남은 시간을 이 기기 시계로
-  if (!lockOpen.until) lockClear();
+  // 서버 시계 기준 남은 시간을 이 기기 시계로 — 세션마다. 서버에 없는(만료 · 다른 곳에서 잠금) 세션은 잠긴 판으로
+  lockOpen.until = new Map(Object.entries(lockInfo.open ?? {}).map(([k, u]) => [k, Date.now() + (u - lockInfo.now)]));
+  for (const k of [...lockOpen.full.keys()]) if (!lockOpen.until.has(k)) lockClear(state, k);
   renderLock();
   renderLockList();
 }
@@ -21,17 +22,17 @@ async function pullUnlocked() {
   clearTimeout(lockPoll);
   lockPoll = null;
   const s = lockSel();
-  if (!s?.locked || lockOpen.until <= Date.now()) return;
+  if (!s?.locked || !lockLive(s.key)) return;
   try {
     lockOpen.full.set(s.key, { ...JSON.parse(await api(`/api/lock/session?key=${encodeURIComponent(s.key)}`)), unlockedView: true });
   } catch {
-    lockOpen.until = 0; // 서버가 거절(만료 · 다른 곳에서 잠금) — 다시 잠긴 화면
-    lockClear();
+    lockOpen.until.delete(s.key); // 서버가 거절(만료 · 다른 곳에서 잠금) — 그 세션만 다시 잠긴 화면
+    lockClear(state, s.key);
   }
   lockOverlay(state);
   render();
   renderLock();
-  if (lockOpen.until > Date.now()) lockPoll = setTimeout(pullUnlocked, 2000);
+  if (lockLive(s.key)) lockPoll = setTimeout(pullUnlocked, 2000);
 }
 
 // 잠긴 판을 받으면(다른 탭에서 잠금 · 해제 만료 · 지금 잠그기) 이 패널이 이미 받아 둔 그 세션의 내용을 지운다 — 화면 DOM 과 메모리 캐시 모두(보안 검토 9)
@@ -71,9 +72,9 @@ function renderLock() {
     $('#lock-go').disabled = Boolean(blocked);
     if (blocked) lockMsg(t('Too many wrong tries — try again in {m} min', { m: blocked }));
   }
-  const open = Boolean(s?.locked && !shut && lockOpen.until > Date.now());
+  const open = Boolean(s?.locked && !shut && lockLive(s.key)); // 이 세션의 풀림만(다른 잠긴 세션과 따로)
   $('#lock-bar').hidden = !open;
-  if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until - Date.now()) / 60_000) });
+  if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until.get(s.key) - Date.now()) / 60_000) });
   // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 터미널 · 공유 · 종료도 숨김(서버도 거절)
   $('#lock-open').hidden = !s || Boolean(s.locked);
   $('#share-open').hidden = $('#end-session').hidden = shut;
@@ -82,8 +83,10 @@ function renderLock() {
 
 // 1초마다: 남은 시간 · 만료(만료면 풀린 전체 상태를 버리고 잠긴 화면) · 고른 세션이 바뀌면 받기 시작
 setInterval(() => {
-  if (lockOpen.full.size && lockOpen.until <= Date.now()) { lockClear(); render(); }
-  if (!lockPoll && lockSel()?.locked && lockOpen.until > Date.now()) pullUnlocked();
+  let gone = false;
+  for (const [k, u] of [...lockOpen.until]) if (u <= Date.now()) { lockOpen.until.delete(k); lockClear(state, k); gone = true; } // 만료된 세션만
+  if (gone) render();
+  if (!lockPoll && lockSel()?.locked && lockLive(lockSel().key)) pullUnlocked();
   renderLock();
 }, 1000);
 
@@ -93,7 +96,7 @@ $('#lock-screen').addEventListener('submit', async (e) => {
   $('#lock-pw').value = '';
   if (!pw) return;
   try {
-    await api('/api/lock/unlock', { password: pw });
+    await api('/api/lock/unlock', { key: selected, password: pw }); // 이 세션만
     lockMsg('');
     await loadLock();
     pullUnlocked();
@@ -110,9 +113,10 @@ $('#lock-forgot').addEventListener('click', () => {
   $('#lock-forgot').setAttribute('aria-expanded', String(open));
 });
 $('#lock-now').addEventListener('click', async () => {
-  try { await api('/api/lock/relock', {}); } catch { /* 다음 확인 때 */ }
-  lockOpen.until = 0;
-  lockClear();
+  const key = selected;
+  try { await api('/api/lock/relock', { key }); } catch { /* 다음 확인 때 */ }
+  lockOpen.until.delete(key); // 이 세션만 다시 잠금
+  lockClear(state, key);
   render();
   loadLock();
 });
@@ -144,8 +148,8 @@ $('#lock-form').addEventListener('submit', async (e) => {
     render();
     $('#lock-dlg').close();
     toast(t('Locked — the dashboard will not show it until you unlock'));
-    lockOpen.until = 0;
-    lockClear();
+    lockOpen.until.delete(body.key);
+    lockClear(state, body.key);
     await loadLock();
   } catch (err) {
     const j = lockErr(err);
@@ -158,7 +162,16 @@ function renderLockList() {
   const ul = $('#lock-list');
   const names = lockInfo?.locked ?? [];
   ul.innerHTML = names.length ? names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" class="ghost" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('') : `<li class="empty">${t('None')}</li>`;
+  $('#lock-all').hidden = !lockOpen.until.size; // 이 브라우저가 푼 세션이 있을 때만
 }
+// 모두 잠그기: 이 브라우저가 푼 세션을 한 번에 다시 잠근다
+$('#lock-all').addEventListener('click', async () => {
+  try { await api('/api/lock/relock', { all: true }); } catch { /* 다음 확인 때 */ }
+  lockOpen.until.clear();
+  lockClear();
+  render();
+  loadLock();
+});
 $('#lock-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lock-rm]');
   if (!b) return;

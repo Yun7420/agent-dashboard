@@ -43,15 +43,15 @@ test('풀기: 맞으면 그 브라우저만 10분 · 다른 브라우저는 그�
   const { L, tick } = mk();
   await L.add(S, PW, PW);
   assert.equal(L.denied('A', S), true);
-  assert.deepEqual(await L.unlock('A', PW), { ok: true });
+  assert.deepEqual(await L.unlock('A', PW, S), { ok: true });
   assert.equal(L.denied('A', S), false);
   assert.equal(L.denied('B', S), true); // 다른 브라우저(쿠키)
   assert.equal(L.denied(null, S), true);
-  assert.equal(L.status('A').unlockedUntil, 1_000_000 + LOCK_LIMITS.unlockMs);
+  assert.equal(L.untilFor('A', S), 1_000_000 + LOCK_LIMITS.unlockMs);
   tick(LOCK_LIMITS.unlockMs + 1);
   assert.equal(L.denied('A', S), true);
-  await L.unlock('A', PW);
-  L.relock('A');
+  await L.unlock('A', PW, S);
+  L.relock('A', S);
   assert.equal(L.denied('A', S), true);
 });
 
@@ -59,14 +59,14 @@ test('틀림 막기: 5번이면 5분 · 다음 막기는 10분(두 배, 최대 1
   const logs = [];
   const { L, tick } = mk({ log: (m) => logs.push(m) });
   await L.add(S, PW, PW);
-  for (let i = 1; i < 5; i++) assert.deepEqual(await L.unlock('A', 'nope-nope'), { wrong: true, left: 5 - i });
-  assert.deepEqual(await L.unlock('A', 'nope-nope'), { blocked: 300 });
-  assert.deepEqual(await L.unlock('A', PW), { blocked: 300 });
+  for (let i = 1; i < 5; i++) assert.deepEqual(await L.unlock('A', 'nope-nope', S), { wrong: true, left: 5 - i });
+  assert.deepEqual(await L.unlock('A', 'nope-nope', S), { blocked: 300 });
+  assert.deepEqual(await L.unlock('A', PW, S), { blocked: 300 });
   tick(300_001);
-  for (let i = 0; i < 4; i++) await L.unlock('A', 'nope-nope');
-  assert.deepEqual(await L.unlock('A', 'nope-nope'), { blocked: 600 });
+  for (let i = 0; i < 4; i++) await L.unlock('A', 'nope-nope', S);
+  assert.deepEqual(await L.unlock('A', 'nope-nope', S), { blocked: 600 });
   tick(600_001);
-  assert.deepEqual(await L.unlock('A', PW), { ok: true });
+  assert.deepEqual(await L.unlock('A', PW, S), { ok: true });
   assert.equal(L.status('A').left, 5);
   assert.ok(logs.length >= 10 && logs.every((m) => !m.includes('nope') && !m.includes(PW)));
 });
@@ -102,7 +102,7 @@ test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대�
 test('알림 · 초기화: 잠긴 세션 알림은 「잠긴 세션」(도구 이름 없음) · lock reset 은 파일째 지워 켜진 인스턴스도 바로 풀림', async () => {
   const { L, file } = mk();
   await L.add(S, PW, PW);
-  await L.unlock('A', PW);
+  await L.unlock('A', PW, S);
   const [n] = L.forNotify([S]);
   assert.equal(n.title, '잠긴 세션');
   assert.equal(n.waitingFor, null);
@@ -153,7 +153,7 @@ test('SSE 틱: 2초마다 보내는 조각도 밖으로 보내는 판(view)으�
 test('동시 요청(보안 검토 2): 틀린 비밀번호 200개를 한꺼번에 — 한 줄로 서서 5번만 견주고 나머지는 막힘 · 막힌 뒤 줄 선 맞는 비밀번호도 거절', async () => {
   const { L } = mk();
   await L.add(S, PW, PW);
-  const all = await Promise.all([...Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope')), L.unlock('A', PW)]);
+  const all = await Promise.all([...Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope', S)), L.unlock('A', PW, S)]);
   const wrong = all.filter((r) => r.wrong).length, blocked = all.filter((r) => r.blocked).length;
   assert.equal(wrong, 4);
   assert.equal(blocked, 197);
@@ -168,7 +168,7 @@ test('동시 요청: 한 줄로 서서 비밀번호 비교(scrypt)는 막히기 
   const { L } = mk({ kdf });
   await L.add(S, PW, PW);
   n = 0;
-  await Promise.all(Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope')));
+  await Promise.all(Array.from({ length: 200 }, () => L.unlock('A', 'nope-nope', S)));
   assert.equal(n, 5);
 });
 
@@ -191,4 +191,23 @@ test('겹친 잠그기(보안 검토 6): 처음 잠그기 둘이 겹쳐도 둘 �
   assert.deepEqual(await L.add({ key: 'claude:d', title: 'D' }, long), { error: 'bad' });
   assert.deepEqual(await L.remove('Other', long), { error: 'bad' });
   assert.equal(L.status('A').left, 5); // 길이 초과는 틀림으로 세지 않음
+});
+
+test('세션마다 따로 풀기: A 를 풀어도 B 는 잠긴 채 · 같은 항목의 다른 key(다시 켠 같은 세션)는 같이 풀림 · relock A 는 A 만 · 모두 잠그기 · 잠긴 세션이 아니면 풀기 거절 · 다른 브라우저는 모두 잠김', async () => {
+  const { L } = mk();
+  const B2 = { key: 'claude:bbb', title: 'Other Work' };
+  await L.add(S, PW, PW);
+  await L.add(B2, PW);
+  assert.deepEqual(await L.unlock('A', PW, S), { ok: true });
+  assert.equal(L.denied('A', S), false);
+  assert.equal(L.denied('A', B2), true); // 다른 잠긴 세션은 그대로
+  assert.equal(L.denied('A', { key: 'claude:aaa-again', title: 'Secret Work' }), false); // 같은 항목(이름으로 잡힌 새 key)
+  assert.equal(L.denied('Z', S), true); // 다른 브라우저
+  await L.unlock('A', PW, B2);
+  L.relock('A', S);
+  assert.deepEqual([L.denied('A', S), L.denied('A', B2)], [true, false]); // A 만 다시 잠김
+  L.relockAll('A');
+  assert.equal(L.denied('A', B2), true);
+  assert.deepEqual(await L.unlock('A', PW, { key: 'claude:public', title: 'Public' }), { error: 'session' }); // 잠긴 세션이 아니면 — 비밀번호를 견주지도 않음
+  assert.equal(L.status('A').left, 5);
 });

@@ -1,5 +1,6 @@
 /* 세션 잠금(23-lock.js): 카드 · 노드 이름 앞 자물쇠 · 패널 잠금 화면 · 풀린 동안의 줄 · 잠그기 창 · 설정의 「잠긴 세션」 목록. 좁은 화면은 12-narrow.css */
 .lock-ic { flex: none; margin-right: var(--sp-1); vertical-align: -1px; color: var(--dim); }
+.lock-ic.open { color: var(--accent-text); } /* 이 브라우저가 푼 세션(세션마다 따로) */
 /* 잠긴 채면 패널 머리만 남기고 내용 칸은 모두 잠금 화면으로(서버도 내용을 주지 않는다) */
 #drawer.sealed > :not(.head):not(#lock-screen) { display: none !important; }
 #drawer.sealed .head .tabs, #drawer.sealed #d-model { visibility: hidden; }

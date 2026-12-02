@@ -40,7 +40,7 @@ test('잠그기 전: 공유를 켜 두고 → 잠그면 그 공유가 바로 꺼
   assert.equal(r.status, 200, r.text);
   assert.equal(JSON.parse((await get(A, '/api/share')).text).on, false);
   const st = JSON.parse((await get(A, '/api/lock')).text);
-  assert.deepEqual([st.hasPassword, st.locked, st.unlockedUntil], [true, [TITLE], null]); // 잠근 브라우저도 바로 잠긴 화면
+  assert.deepEqual([st.hasPassword, st.locked, st.open], [true, [TITLE], {}]); // 잠근 브라우저도 바로 잠긴 화면
   const file = path.join(home, '.agent-dashboard', 'lock.json');
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.ok(!fs.readFileSync(file, 'utf8').includes(PW));
@@ -72,18 +72,22 @@ test('잠긴 동안(풀지 않음): SSE · key 경로 · 명령 · 폴더 · 공
 });
 
 test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세션 내용이 다시 — 다른 브라우저는 그대로 423 · 지금 잠그기 뒤 다시 423', async () => {
-  const wrong = await post(A, '/api/lock/unlock', { password: 'nope-nope' });
+  const wrong = await post(A, '/api/lock/unlock', { key: KEY, password: 'nope-nope' });
   assert.equal(wrong.status, 401); // 403 은 화면이 「로그인 필요」로 읽는다
   assert.equal(JSON.parse(wrong.text).left, 4);
-  assert.equal((await post(A, '/api/lock/unlock', { password: PW })).status, 200);
+  assert.equal((await post(A, '/api/lock/unlock', { password: PW })).status, 400); // key 없이는 거절
+  assert.equal((await post(A, '/api/lock/unlock', { key: KEY, password: PW })).status, 200);
+  assert.ok(JSON.parse((await get(A, '/api/lock')).text).open[KEY] > Date.now()); // 이 브라우저가 푼 세션 · 만료
   for (const p of KEYED) assert.equal((await get(A, p)).status, 200, p);
   assert.equal((await post(A, '/api/cmd/send', { key: KEY, text: 'hi' })).status, 200);
   const full = JSON.parse((await get(A, `/api/lock/session?key=${KEY}`)).text);
   assert.ok(full.lastPrompt && full.locked === true);
+  const found = JSON.parse((await get(A, `/api/search?q=${encodeURIComponent('필터')}`)).text);
+  assert.ok(found.some((x) => x.key === KEY), '푼 브라우저는 검색에 보임');
   const ev = await firstEvent(PORT, A);
   assert.equal(ev.sessions.find((x) => x.key === KEY).lastPrompt ?? null, null); // 푼 브라우저도 SSE 로는 내용을 받지 않는다
   await assertLocked(B); // 다른 브라우저
-  assert.equal((await post(A, '/api/lock/relock')).status, 200);
+  assert.equal((await post(A, '/api/lock/relock', { key: KEY })).status, 200);
   await assertLocked(A);
 });
 
@@ -117,4 +121,26 @@ test('목록에 없는 옛 id(보안 검토 4): 이름으로만 잠긴 끝난 �
   assert.equal(await api.blocked(req, res(), new URL('http://x/api/history?key=claude:other')), false);
   const noName = createLockApi({ cookieName: 'ad_session_1', findSession: () => null, lock: L });
   assert.equal(await noName.blocked(req, res(), new URL('http://x/api/history?key=claude:old-id')), true); // 한 번 잡힌 옛 id 는 key 로도 기억됨
+});
+
+test('세션마다 따로 풀기(데모 서버): 둘을 잠그고 하나만 풀면 다른 하나는 423 · SSE 판도 잠긴 판 · 폴더 열기는 그 폴더의 잠긴 세션이 모두 풀렸을 때만 · 다른 브라우저는 모두 잠김', async () => {
+  const P2 = ['claude:demo-builder', 'claude:demo-planner']; // 같은 폴더(project2)
+  for (const k of P2) assert.equal((await post(A, '/api/lock/add', { key: k, password: PW })).status, 200);
+  assert.equal((await post(A, '/api/lock/unlock', { key: P2[0], password: PW })).status, 200);
+  assert.equal((await get(A, `/api/history?key=${P2[0]}`)).status, 200);
+  assert.equal((await get(A, `/api/history?key=${P2[1]}`)).status, 423); // 다른 잠긴 세션
+  assert.equal((await get(A, `/api/lock/session?key=${P2[1]}`)).status, 423);
+  const ev = await firstEvent(PORT, A);
+  assert.equal(ev.sessions.find((x) => x.key === P2[1]).locked, true);
+  assert.equal(ev.sessions.find((x) => x.key === P2[1]).lastPrompt ?? null, null);
+  const dir = ev.sessions.find((x) => x.key === P2[0]).cwd;
+  assert.equal((await post(A, '/api/cmd/open-dir', { dir, app: 'finder' })).status, 423); // 한쪽만 풀림
+  assert.equal((await post(A, '/api/lock/unlock', { key: P2[1], password: PW })).status, 200);
+  assert.notEqual((await post(A, '/api/cmd/open-dir', { dir, app: 'finder' })).status, 423); // 둘 다 풀림
+  assert.equal((await get(B, `/api/history?key=${P2[0]}`)).status, 423); // 다른 브라우저는 그대로
+  assert.equal((await post(A, '/api/lock/relock', { key: P2[0] })).status, 200);
+  assert.deepEqual([(await get(A, `/api/history?key=${P2[0]}`)).status, (await get(A, `/api/history?key=${P2[1]}`)).status], [423, 200]); // 그것만 다시
+  assert.equal((await post(A, '/api/lock/relock', { all: true })).status, 200);
+  assert.equal((await get(A, `/api/history?key=${P2[1]}`)).status, 423);
+  for (const t of ['Project2 Builder', 'Project2 Planner']) await post(A, '/api/lock/remove', { title: t, password: PW });
 });

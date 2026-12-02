@@ -203,7 +203,7 @@
   <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
   <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
   <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
-  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: agent-dashboard lock reset</small><ul id="lock-list"></ul></div>
+  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: agent-dashboard lock reset</small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
 </dialog>
 <!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->
 <dialog id="lock-dlg" class="modal" aria-labelledby="lock-t">

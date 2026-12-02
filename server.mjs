@@ -73,8 +73,8 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
 // 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림 · 공유
-const lock = createLockApi({ cookieName: auth.cookieName, findSession, titleOf: (k) => history.titleOf(k), onLock: (s) => share.lockChanged(s?.key) });
-const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: lock.isLocked });
+const lock = createLockApi({ cookieName: auth.cookieName, findSession, sessions: () => feed.latest()?.sessions ?? [], titleOf: (k) => history.titleOf(k), onLock: (s) => share.lockChanged(s?.key) });
+const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: (s, req) => (req ? lock.deniedFor(req)(s) : lock.isLocked(s)) }); // 검색 · 오늘 한 일: 이 브라우저가 그 세션을 풀었으면 보임
 
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
 const usage = createUsageBridge({ root: ROOT });
