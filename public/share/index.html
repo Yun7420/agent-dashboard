@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 실시간 읽기 공유의 보기 페이지(lib/share/server.mjs 가 /s/<토큰>/ 로 준다). 본체 화면 js 는 싣지 않는다 —
+     색 토큰(base.css = 본체 00-base.css) · 마크다운(md.js = 본체 00-md.js)만 같이 쓰고, 나머지는 이 폴더의 셋.
+     주소는 모두 같은 폴더 상대(./) — 토큰이 페이지 글자에 들어가지 않게. 인라인 스크립트 · on…= 없음(CSP) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Agent Dashboard</title>
+<link rel="stylesheet" href="./base.css">
+<link rel="stylesheet" href="./share.css">
+</head>
+<body>
+<header class="sh-head">
+  <div class="sh-row">
+    <span class="dot-s" id="sh-dot"></span>
+    <h1 id="sh-title"></h1>
+    <span class="sh-status" id="sh-status"></span>
+  </div>
+  <div class="sh-meta"><span class="sh-ro" data-i18n="Read-only"></span><span id="sh-exp"></span></div>
+</header>
+<main id="sh-main">
+  <p class="sh-note" id="sh-note" role="status" data-i18n="Loading…"></p>
+  <div id="sh-turns"></div>
+  <div id="sh-cmds"></div>
+</main>
+<footer class="sh-foot" data-i18n="Shared from Agent Dashboard · updates every 2 seconds"></footer>
+<script src="./dict.js"></script>
+<script src="./md.js"></script>
+<script src="./share.js"></script>
+</body>
+</html>

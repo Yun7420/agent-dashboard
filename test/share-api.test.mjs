@@ -1,0 +1,182 @@
+// lib/share-api.mjs: 본체 쪽 공유 관리 — 입력 검사 · 동시에 하나 · 끄면(만료 · 터널 끝 · 본체 종료) 바로 404 · 자기 자식만 끄기.
+// 터널은 가짜(주소만 돌려주는 함수), 공유 서버는 시험 안에서 연 진짜 http 서버로
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { EventEmitter } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { createShareApi, readAssets, SHARE_MINUTES } from '../lib/share-api.mjs';
+
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const servers = [];
+const listen = (handler) => new Promise((resolve) => {
+  const srv = http.createServer(handler).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) }));
+  servers.push(srv);
+});
+after(() => servers.forEach((s) => s.close()));
+
+function setup({ bin = '/fake/cloudflared', tunnelFail = false, keepOpen = false } = {}) {
+  const hooks = new EventEmitter();
+  hooks.exit = (code) => hooks.emit('exited', code);
+  const tunnels = [];
+  const logs = [];
+  let clock = 1_000_000;
+  const sessions = { 'claude:a': { key: 'claude:a', title: 'Frontend', status: 'working', tool: 'claude', changes: { commands: [] } }, 'claude:b': { key: 'claude:b', title: 'Backend', status: 'idle', tool: 'claude' } };
+  const tunnel = async ({ bin: b, port, emails }) => {
+    if (tunnelFail) throw new Error('터널 실패');
+    let end;
+    const t = { bin: b, port, emails, host: `t${tunnels.length}.trycloudflare.com`, stopped: 0, done: new Promise((r) => (end = r)) };
+    t.url = `https://${t.host}`;
+    t.stop = () => { t.stopped++; end({ code: 0 }); return t.done; };
+    t.end = end;
+    tunnels.push(t);
+    return t;
+  };
+  const api = createShareApi({
+    findSession: (k) => sessions[k] ?? null,
+    promptHistory: async (k) => [{ at: '2026-12-02T00:00:00Z', prompt: `${k} 요청 /Users/me/p`, reply: 'password=hunter2xx', tools: 1 }],
+    listen: keepOpen ? async (hd) => ({ ...(await listen(hd)), close: () => new Promise(() => {}) }) : listen, cloudflared: () => bin, publicDir: PUBLIC, tunnel, now: () => clock, log: (...a) => logs.push(a.join(' ')), hooks,
+  });
+  return { api, hooks, tunnels, logs, sessions, tick: (ms) => (clock += ms) };
+}
+
+// 경로 처리 함수를 가짜 요청으로 부른다(본체 로그인 검사는 server.mjs 의 handle 이 이미 거친 뒤)
+function call(api, method, path, body) {
+  return new Promise((resolve) => {
+    const req = new EventEmitter();
+    Object.assign(req, { method, url: path, headers: { 'content-type': 'application/json', 'accept-language': 'ko' } });
+    const res = { req, headersSent: false, writeHead(code, h) { this.code = code; this.h = h; this.headersSent = true; return this; }, end(b) { resolve({ status: this.code, body: JSON.parse(b || 'null') }); } };
+    api.route(req, res, new URL(path, 'http://localhost')).catch((e) => resolve({ status: 'throw', body: e.message }));
+    setImmediate(() => { if (body !== undefined) req.emit('data', Buffer.from(JSON.stringify(body))); req.emit('end'); });
+  });
+}
+// 링크는 터널 주소 — 시험에선 공유 서버에 127.0.0.1 로 직접(Host 는 터널 호스트로)
+const viaLocal = (t, link, path = '') => new Promise((resolve) => {
+  const u = new URL(link + path);
+  http.get({ host: '127.0.0.1', port: t.port, path: u.pathname + u.search, headers: { host: u.host } }, (res) => { let b = ''; res.on('data', (c) => (b += c)).on('end', () => resolve({ status: res.statusCode, body: b })); })
+    .on('error', () => resolve({ status: 'closed', body: '' })); // 공유 서버가 이미 닫힘
+});
+
+test('켜기: 게시 1시간 → 링크(https://<터널>/s/<43글자>/) · 상태 · 보기 페이지와 가림 처리된 피드, 끄면 바로 404 · 자식 터널 끔', async () => {
+  const { api, tunnels, hooks } = setup();
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.link, /^https:\/\/t0\.trycloudflare\.com\/s\/[A-Za-z0-9_-]{43}\/$/);
+  assert.equal(r.body.expiresAt - r.body.now, 60 * 60_000);
+  assert.equal(r.body.mode, 'public');
+  assert.deepEqual(tunnels[0].emails, []);
+  assert.equal(hooks.listenerCount('exit'), 1);
+  assert.equal(hooks.listenerCount('SIGTERM'), 1);
+  const page = await viaLocal(tunnels[0], r.body.link);
+  assert.equal(page.status, 200);
+  assert.match(page.body, /share\.js/);
+  const feed = JSON.parse((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).body);
+  assert.equal(feed.snap.title, 'Frontend');
+  assert.equal(feed.snap.turns[0].prompt, 'claude:a 요청 ~/p');
+  assert.equal(feed.snap.turns[0].reply, 'password=••••');
+  const st = await call(api, 'GET', '/api/share');
+  assert.equal(st.body.on, true);
+  assert.equal(st.body.viewers, 1);
+  assert.equal(st.body.cloudflared.installCmd, 'brew install cloudflared');
+  const off = await call(api, 'POST', '/api/share/stop');
+  assert.equal(off.body.on, false);
+  assert.equal(tunnels[0].stopped, 1);
+  assert.equal(hooks.listenerCount('exit'), 0); // 끄면 종료 훅도 뗀다
+  assert.equal(hooks.listenerCount('SIGTERM'), 0);
+});
+
+test('끈 뒤 404: 공유 서버가 닫히기 전에 들어온 요청도 내용 없이 404 — 처리 함수를 먼저 닫는다', async () => {
+  const { api, tunnels } = setup({ keepOpen: true }); // 공유 서버 · 터널이 끝나기를 오래 기다리는 사이
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 15 });
+  const t = tunnels[0];
+  t.stop = () => new Promise(() => {});
+  assert.equal((await viaLocal(t, r.body.link, 'feed?v=0123456789abcdef')).status, 200);
+  void api.stop();
+  for (const p of ['', 'feed?v=0123456789abcdef', 'share.js']) assert.equal((await viaLocal(t, r.body.link, p)).status, 404, p);
+});
+
+test('초대 모드: 이메일 검사 뒤 터널에 넘김 · 검사 실패(옵션 꼴 · 빈 목록)는 400 이고 터널을 띄우지 않는다', async () => {
+  const { api, tunnels } = setup();
+  for (const emails of [['--url=http://evil'], [], ['a@x.com,b@y.com'], 'a@x.com']) {
+    const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'invite', emails, minutes: 60 });
+    assert.equal(r.status, 400, JSON.stringify(emails));
+  }
+  assert.equal(tunnels.length, 0);
+  const ok = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'invite', emails: ['Me@Example.com'], minutes: 240 });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(tunnels[0].emails, ['me@example.com']);
+  assert.deepEqual(ok.body.emails, ['me@example.com']);
+  await api.stop();
+});
+
+test('입력 검사: 세션 · 방식 · 시간(15 · 60 · 240 만) · 목록에 없는 세션 404 · 본문 아님 400', async () => {
+  const { api, tunnels } = setup();
+  const bad = [[{ key: '../x', mode: 'public', minutes: 60 }, 400], [{ key: 'claude:zz', mode: 'public', minutes: 60 }, 404], [{ key: 'claude:a', mode: 'edit', minutes: 60 }, 400], [{ key: 'claude:a', mode: 'public', minutes: 30 }, 400], [{ key: 'claude:a', mode: 'public', minutes: '60' }, 400], [[1], 400]];
+  for (const [body, code] of bad) assert.equal((await call(api, 'POST', '/api/share/start', body)).status, code, JSON.stringify(body));
+  assert.equal(tunnels.length, 0);
+  assert.deepEqual(SHARE_MINUTES, [15, 60, 240]);
+  assert.equal((await call(api, 'POST', '/api/share/nope', {})).status, 404);
+  assert.equal((await call(api, 'PUT', '/api/share/start', {})).status, 404);
+});
+
+test('cloudflared 없음: 409 code no-cloudflared + 설치 안내(명령 · 공식 페이지), 상태에 installed false', async () => {
+  const { api, tunnels } = setup({ bin: null });
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'no-cloudflared');
+  assert.match(r.body.error, /brew install cloudflared/);
+  const st = await call(api, 'GET', '/api/share');
+  assert.deepEqual(st.body.cloudflared, { installed: false, version: null, installCmd: 'brew install cloudflared', installUrl: 'https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/' });
+  assert.equal(tunnels.length, 0);
+});
+
+test('동시에 하나: 켜져 있으면 409 busy, replace 면 앞의 것을 끄고(그 터널만) 새로 · 터널 실패면 502 · 공유 서버도 닫힘', async () => {
+  const { api, tunnels } = setup();
+  await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  const busy = await call(api, 'POST', '/api/share/start', { key: 'claude:b', mode: 'public', minutes: 60 });
+  assert.equal(busy.status, 409);
+  assert.equal(busy.body.code, 'busy');
+  const next = await call(api, 'POST', '/api/share/start', { key: 'claude:b', mode: 'public', minutes: 60, replace: true });
+  assert.equal(next.status, 200);
+  assert.equal(next.body.title, 'Backend');
+  assert.deepEqual(tunnels.map((t) => t.stopped), [1, 0]);
+  await api.stop();
+  const f = setup({ tunnelFail: true });
+  const r = await call(f.api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  assert.equal(r.status, 502);
+  assert.equal((await call(f.api, 'GET', '/api/share')).body.on, false);
+});
+
+test('저절로 끝남: 만료 시각 · 터널(cloudflared)이 먼저 끝남 → 상태 꺼짐, 그 뒤 링크 404', async () => {
+  const { api, tunnels, tick } = setup();
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 15 });
+  tick(15 * 60_000);
+  assert.equal((await viaLocal(tunnels[0], r.body.link)).status, 404); // 만료 시각이 지나면 타이머 전에도 404
+  tunnels[0].end({ code: 1 }); // 터널이 끝남
+  await new Promise((res) => setTimeout(res, 20));
+  assert.equal(api.status().on, false);
+});
+
+test('본체 종료: 공유 중 exit · SIGTERM · SIGINT 를 받으면 자식 터널을 끄고(SIGTERM 은 143 으로 끝냄) — 공유가 없으면 훅도 없다', async () => {
+  const { api, hooks, tunnels } = setup();
+  assert.equal(hooks.listenerCount('SIGINT'), 0);
+  await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'public', minutes: 60 });
+  const codes = [];
+  hooks.on('exited', (c) => codes.push(c));
+  hooks.emit('SIGTERM', 'SIGTERM');
+  assert.deepEqual(codes, [143]);
+  assert.equal(tunnels[0].stopped, 1);
+  hooks.emit('exit');
+  assert.equal(tunnels[0].stopped, 2); // 이미 끝난 자식에 다시 — 가짜 터널은 세기만(진짜 stop 은 끝났으면 아무것도 안 함)
+  await api.stop();
+});
+
+test('보기 페이지 파일: public/share 셋 + 색 토큰 · 마크다운만 — 본체 화면 js(채팅 · 승인 · apiFetch)는 싣지 않는다', () => {
+  const a = readAssets(PUBLIC);
+  assert.deepEqual(Object.keys(a).sort(), ['base.css', 'dict.js', 'index.html', 'md.js', 'share.css', 'share.js']);
+  const js = String(a['share.js'].body) + String(a['md.js'].body) + String(a['dict.js'].body);
+  for (const word of ['apiFetch', '/api/', 'EventSource', 'X-Dashboard-Request', 'approve', 'sendChat']) assert.ok(!js.includes(word), word);
+  const html = String(a['index.html'].body);
+  assert.doesNotMatch(html, /<script>|<script [^>]*>[^<]|\son\w+=|javascript:/i); // 인라인 스크립트 · 이벤트 속성 없음(CSP)
+  for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.match(m[1], /^\.\/[\w.-]+$/, m[1]); // 모두 같은 폴더 상대 주소(토큰이 페이지 글자에 없음)
+});

@@ -1,0 +1,106 @@
+// 실시간 읽기 공유의 보기 페이지: 2초마다 ./feed 에 묻고(빠른 터널은 SSE 를 지원하지 않아 폴링) 고른 세션 하나의 대화를 그린다.
+// 읽기만 — 입력 · 승인 · 명령 단추가 없고, 묻는 곳도 ./feed 하나. 404 면(꺼짐 · 만료) 내용을 지우고 멈춘다.
+// 글자는 영어 원문 → 한국어는 dict.js(SHARE_KO), 마크다운 md() · esc() 는 본체의 00-md.js 를 그대로 쓴다
+const LANG = /^ko\b/i.test(navigator.languages?.[0] || navigator.language || '') ? 'ko' : 'en';
+const LOCALE = LANG === 'ko' ? 'ko-KR' : 'en-US';
+// md.js 의 복사 단추가 부르는 t() 도 이것
+function t(s, vars = {}) {
+  let out = (LANG === 'ko' && SHARE_KO[s]) || s;
+  for (const [k, v] of Object.entries(vars)) out = out.replaceAll(`{${k}}`, String(v));
+  return out;
+}
+const $ = (id) => document.getElementById(id);
+
+// 테마: 보는 기기 설정을 따른다(어두운 판 = 본체 기본 「초록」, 밝은 판 = 「밝음」)
+const lightMq = matchMedia('(prefers-color-scheme: light)');
+const applyTheme = () => { if (lightMq.matches) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; };
+applyTheme();
+lightMq.addEventListener('change', applyTheme);
+document.documentElement.lang = LANG;
+for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+document.title = `${t('Shared session')} — Agent Dashboard`;
+
+// 보는 사람 수를 세는 난수(이 탭 하나 — 사람 · 기기를 알아내지 않는다)
+const VID = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+const STATUS = { working: 'Working', waiting: 'Needs approval', idle: 'Idle', ended: 'Ended' };
+let since = '', expiresAt = 0, skew = 0, snap = null, stopped = false, cmdsOpen = false;
+
+const note = (text) => { $('sh-note').textContent = text; $('sh-note').hidden = !text; };
+const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
+
+async function poll() {
+  try {
+    const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store' });
+    if (r.status === 404) return end();
+    if (r.status === 429) {
+      const j = await r.json().catch(() => ({}));
+      note(j.busy === 'viewers' ? t('Too many viewers right now — retrying…') : t('Busy — retrying…'));
+      return later(5000);
+    }
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    expiresAt = j.expiresAt;
+    skew = j.now - Date.now(); // 이 기기 시계가 달라도 남은 시간은 공유한 Mac 기준으로
+    if (!j.same) { since = j.v; snap = j.snap; render(); }
+    note(snap.turns.length ? '' : t('No prompts yet'));
+    meta();
+  } catch {
+    note(t('Connection lost — retrying…'));
+  }
+  later(2000);
+}
+
+function meta() {
+  const left = expiresAt - (Date.now() + skew);
+  $('sh-exp').textContent = left < 60_000 ? t('Expires in under a minute') : t('Expires in {n} min', { n: Math.ceil(left / 60_000) });
+}
+
+// 꺼짐 · 만료: 이미 받은 내용도 지운다(공유한 사람이 끈 뒤엔 남기지 않게)
+function end() {
+  stopped = true;
+  snap = null;
+  $('sh-turns').innerHTML = '';
+  $('sh-cmds').innerHTML = '';
+  $('sh-exp').textContent = '';
+  $('sh-dot').className = 'dot-s ended';
+  $('sh-status').textContent = '';
+  $('sh-title').textContent = t('This share has ended');
+  note(t('The owner turned it off or it expired. Ask for a new link if you need it.'));
+}
+
+const when = (at) => new Date(at).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function render() {
+  const main = document.scrollingElement;
+  const atBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120; // 아래를 보고 있었을 때만 새 내용으로 따라 내려간다
+  const who = snap.tool === 'codex' ? 'CODEX' : 'CLAUDE';
+  $('sh-title').textContent = snap.title || t('Shared session');
+  $('sh-dot').className = `dot-s ${snap.status}`;
+  $('sh-status').textContent = t(STATUS[snap.status] ?? 'Ended');
+  $('sh-status').dataset.s = snap.status;
+  $('sh-turns').innerHTML = snap.turns.map((h) => `
+    <article class="sh-turn">
+      <div class="sh-time"><span>${esc(when(h.at))}</span>${h.tools ? `<span class="sh-tools">${esc(t('tools {n}×', { n: h.tools }))}</span>` : ''}</div>
+      <div class="ask"><div class="ask-who">${esc(h.from ? t('From {name}', { name: h.from }) : t('You'))}</div><div class="ask-p">${esc(h.prompt)}</div></div>
+      ${h.reply ? `<div class="who">${who}</div><div class="r md">${md(h.reply)}</div>` : ''}
+    </article>`).join('');
+  const cmds = snap.commands;
+  $('sh-cmds').innerHTML = cmds.length ? `<details class="sh-cmds"${cmdsOpen ? ' open' : ''}><summary>${esc(t('{n} commands run (this turn)', { n: cmds.length }))}</summary><ul>${cmds.map((c) => `
+    <li class="${c.error ? 'err' : c.done ? 'ok' : 'run'}"><span class="mark" aria-label="${esc(c.error ? t('failed') : c.done ? '' : t('running'))}">${c.error ? '✕' : c.done ? '✓' : '…'}</span><code>${esc(c.command)}</code>${c.description ? `<span class="desc">${esc(c.description)}</span>` : ''}</li>`).join('')}</ul></details>` : '';
+  if (atBottom || !main.dataset.seen) { main.scrollTop = main.scrollHeight; main.dataset.seen = '1'; }
+}
+
+// 명령 요약을 펼친 채로 두기(2초마다 다시 그려도) · 코드 블록 복사
+document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('sh-cmds')) cmdsOpen = e.target.open; }, true);
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.copy-code');
+  if (!b) return;
+  try {
+    await navigator.clipboard.writeText(b.previousElementSibling.textContent);
+    b.classList.add('done');
+    b.title = t('Copied');
+    setTimeout(() => { b.classList.remove('done'); b.title = t('Copy code'); }, 1500);
+  } catch { /* 복사 권한 없음 — 그대로 */ }
+});
+setInterval(() => { if (!stopped && expiresAt) meta(); }, 15_000);
+poll();

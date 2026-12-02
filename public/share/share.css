@@ -1,0 +1,64 @@
+/* 실시간 읽기 공유 보기 페이지 모양. 색은 base.css(본체 00-base.css) 토큰만 — 어두운 판(기본) · 밝은 판(data-theme="light")이 그대로.
+   요청 말풍선 · 답변 · 마크다운 모양은 본체 기록 탭(04-drawer.css)과 같은 값을 이 페이지에 필요한 만큼만 옮겼다(본체 css 를 통째로 싣지 않게) */
+body { display: block; height: auto; min-height: 100vh; overflow: auto; max-width: 860px; margin: 0 auto; padding: 0 var(--sp-4); }
+
+.sh-head { position: sticky; top: 0; z-index: var(--z-raised); padding: var(--sp-4) 0 var(--sp-3); background: var(--bg); border-bottom: 1px solid var(--border); }
+.sh-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.sh-row h1 { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-status { flex: none; font-size: 12px; font-weight: 600; color: var(--dim); }
+.sh-status[data-s="working"] { color: var(--working-text); }
+.sh-status[data-s="waiting"] { color: var(--waiting-text); }
+.sh-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); padding-left: 15px; font-size: 12px; color: var(--dim); }
+.sh-ro { color: var(--accent-text); font-weight: 600; }
+.sh-meta span + span::before { content: '·'; margin-right: var(--sp-2); color: var(--faint); }
+
+#sh-main { padding: var(--sp-3) 0 var(--sp-5); }
+.sh-note { margin: var(--sp-4) 0; color: var(--dim); font-size: 13px; text-align: center; }
+.sh-note[hidden] { display: none; }
+
+.sh-turn { padding: var(--sp-4) 0; border-bottom: 1px solid var(--card-line); }
+.sh-time { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: 11px; color: var(--faint); }
+.sh-tools { margin-left: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 0 var(--sp-2); }
+.ask { display: flex; flex-direction: column; align-items: flex-end; max-width: 88%; margin-left: auto; }
+.ask-who { margin: 0 var(--sp-1) 3px; font-size: 11px; color: var(--faint); }
+.ask-p { max-width: 100%; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 12px 12px 4px 12px; padding: var(--sp-2) var(--sp-3); font-size: 13px; line-height: 1.6; color: var(--accent-text); white-space: pre-wrap; word-break: break-word; }
+.who { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--claude); margin: var(--sp-3) 0 var(--sp-1); }
+.r { color: var(--reply-text); font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+
+/* 마크다운(md.js) — 본체 04-drawer.css 의 .md 와 같은 값 */
+.md b { color: var(--text); }
+.md code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; color: var(--code-inline); }
+.md .h { color: var(--text); font-weight: 700; }
+.md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; white-space: normal; }
+.md th, .md td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; vertical-align: top; }
+.md th { background: var(--surface-2); color: var(--text); font-weight: 700; white-space: nowrap; }
+.md ul, .md ol { margin: 0; padding-left: 1.5em; white-space: normal; }
+.md li { white-space: pre-wrap; }
+.md li::marker { color: var(--faint); }
+.md blockquote { margin: 0; padding: 2px 0 2px var(--sp-3); border-left: 3px solid var(--border-strong); color: var(--dim); }
+.md pre { margin: 0; max-width: 100%; overflow-x: auto; padding: 9px 40px 9px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font: 12px/1.55 var(--mono); color: var(--code-text); white-space: pre; }
+.md pre code { background: none; padding: 0; color: inherit; font: inherit; }
+.code-box { position: relative; }
+.copy-code { position: absolute; top: 5px; right: 5px; display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 26px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--dim); }
+.copy-code.done { color: var(--ok-text); border-color: var(--ok); }
+
+/* 이번 턴 명령: 접힌 요약 */
+.sh-cmds { margin-top: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sh-cmds summary { padding: var(--sp-2) var(--sp-3); font-size: 13px; color: var(--dim); cursor: pointer; }
+.sh-cmds ul { list-style: none; margin: 0; padding: 0 var(--sp-3) var(--sp-3); }
+.sh-cmds li { display: grid; grid-template-columns: 16px 1fr; gap: 2px var(--sp-2); padding: var(--sp-1) 0; font-size: 12px; }
+.sh-cmds .mark { color: var(--faint); }
+.sh-cmds li.ok .mark { color: var(--ok); }
+.sh-cmds li.err .mark { color: var(--waiting); }
+.sh-cmds code { color: var(--code-text); white-space: pre-wrap; word-break: break-all; }
+.sh-cmds .desc { grid-column: 2; color: var(--faint); }
+
+.sh-foot { padding: var(--sp-4) 0 var(--sp-5); font-size: 11px; color: var(--faint); text-align: center; }
+
+/* 좁은 화면(휴대폰): 말풍선을 넓게, 글자를 조금 작게 */
+@media (max-width: 600px) {
+  body { padding: 0 var(--sp-3); }
+  .ask { max-width: 96%; }
+  .r { font-size: 13.5px; }
+  .copy-code { min-width: 40px; height: 40px; top: 2px; right: 2px; }
+}

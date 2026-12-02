@@ -45,6 +45,8 @@ import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAl
 import { createRecent, liveEntries, recentInfo } from './lib/recent.mjs';
 import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
+import { createShareApi } from './lib/share-api.mjs';
+import { cleanOrphanTunnel } from './lib/share-tunnel.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
 const DEMO = process.env.DEMO === '1'; // 가짜 데이터로 화면만 보여 주는 모드(스크린샷용)
 const PORT = Number(process.env.PORT ?? 4545);
@@ -164,24 +166,18 @@ async function handle(req, res) {
 
 // 명령 처리(/api/cmd/<이름>)는 lib/commands.mjs — 필요한 것만 이름 붙여 넘긴다
 const handleCommand = createCommands({
-  demo: DEMO, demoRecentRestore: demo.demoRecentRestore,
-  tmux, claudeBin: () => findCommand('claude'),
-  findSession,
-  sessions: () => feed.latest()?.sessions ?? [],
-  hasState: () => Boolean(feed.latest()),
-  liveIdSet,
-  uploadDir: UPLOAD_DIR,
-  readDefaultModel: usage.readDefaultModel,
-  restoreDefaultModel: usage.restoreDefaultModel,
-  enableUsage: usage.enableUsage,
-  disableUsage: usage.disableUsage,
+  demo: DEMO, demoRecentRestore: demo.demoRecentRestore, tmux, claudeBin: () => findCommand('claude'),
+  findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet, uploadDir: UPLOAD_DIR,
+  readDefaultModel: usage.readDefaultModel, restoreDefaultModel: usage.restoreDefaultModel, enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
   openDir, terminals: detectTerminals, openTerminal: (target, app) => openTerminal(target, app, { tmuxBin: findCommand('tmux') ?? 'tmux' }),
-  recent,
-  restoreLock,
-  restoreSessions,
-  restoreCandidates,
-  spawned,
-  onChanged: feed.invalidate,
+  recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate,
+});
+
+// 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에 연다 — 이 서버(4545)의 입구 · 검사는 그대로.
+// 서버를 여는 곳은 이 파일 하나라 여는 함수를 넘긴다. 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다
+const share = createShareApi({
+  findSession, promptHistory: history.promptHistory, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR,
+  listen: (handler) => new Promise((resolve, reject) => { const srv = http.createServer(handler).once('error', reject).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) })); }),
 });
 
 // ---------- 경로 표: 주소 → 처리 함수 ----------
@@ -203,6 +199,7 @@ const ROUTES = [
   { path: '/api/search', handler: history.getSearch },
   { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
   { path: '/api/pane', handler: getPane },
+  { prefix: '/api/share', handler: share.route }, // 실시간 읽기 공유: 상태 · 켜기 · 끄기(lib/share-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
 ];
@@ -288,6 +285,7 @@ server.listen(PORT, '127.0.0.1', () => {
   checkEnv().then((e) => { if (!DEMO) for (const line of startupNotices(e)) termLog(line); }).catch((e) => console.error(logTime(), '[환경 점검]', e.message)); // 시작 때 실패해도 서버는 계속(화면에서 다시 점검 가능)
   env.update.start(termLog); // 켜기를 기다리게 하지 않는다(새 판이 있을 때만 로그 한 줄, lib/update-check.mjs)
   feed.start();
+  cleanOrphanTunnel({ log: termLog }).catch(() => {}); // 지난번 본체가 갑자기 죽어 남은 「우리」 공유 터널만(표식과 명령 줄이 같을 때, lib/share-tunnel.mjs)
   if (!DEMO) {
     startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
     // 사용 한도가 켜져 있으면 다리 복사본을 패키지의 최신으로 맞추고, 옛 경로 등록은 새 경로로(꺼져 있으면 아무것도 안 함)
