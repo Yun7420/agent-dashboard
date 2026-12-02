@@ -83,6 +83,7 @@
       <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="currentColor"/></marker>
     </defs>
     <g id="viewport"></g>
+    <g id="views-g"></g>
   </svg>
   <!-- 지도 앱처럼: 왼쪽 위 = 상태 칩(누르면 그 상태의 첫 세션), 왼쪽 아래 = 지금 떠 있는 에이전트 종류 범례 + 사용 한도(13-controls.js) -->
   <div class="status-chips" id="status-chips" role="group" aria-label="Sessions by status">
@@ -97,7 +98,15 @@
     <div id="limits-body"></div>
     <div class="lp-foot"><span id="limits-asof"></span><span id="limits-sw"></span></div>
   </div>
-  <div class="cursors" id="cursors" aria-hidden="true"></div>
+  <!-- 함께 보기 채팅(24-together.js) — 대시보드 보기 공유에서 켰을 때만, 오른쪽 아래에서 접고 펼침 -->
+  <div class="tg-chat" id="tg-chat" hidden>
+    <button type="button" class="tg-chat-btn" id="tg-chat-btn" aria-expanded="false" aria-controls="tg-chat-panel"><span>Chat</span><span class="tg-dot" id="tg-chat-dot" hidden></span></button>
+    <div class="tg-chat-panel" id="tg-chat-panel" hidden>
+      <ul class="tg-chat-list" id="tg-chat-list" aria-live="polite"></ul>
+      <form class="tg-chat-form" id="tg-chat-form"><input id="tg-chat-in" maxlength="120" autocomplete="off" aria-label="Message"><button type="submit">Send</button></form>
+      <p class="tg-chat-note" id="tg-chat-note" hidden>Chat is turned off</p>
+    </div>
+  </div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>
   <!-- 오른쪽 아래: 조직도 + · − · ⌖ 제자리로 한 덩어리(07-center.js) — 키 + · - · 0 -->
   <div class="zoom-btns" role="group" aria-label="Org chart zoom">
@@ -305,15 +314,14 @@
     <button type="button" class="ghost shd-msg-btn" id="shd-copy-msg">Copy message for teammates</button>
     <p class="shd-stat" id="shd-stat" role="status"></p>
     <p class="shd-viewers" id="shd-viewers"></p>
-    <!-- 보는 사람 내보내기(24-cursor.js): 그 입장을 끊고 그 IP 를 10분 막는다 -->
+    <!-- 보는 사람 내보내기(24-together.js): 그 입장을 끊고 그 IP 를 10분 막는다 -->
     <label class="shd-kick-pin" id="shd-kick-pin-row" hidden><input type="checkbox" id="shd-kick-pin" checked> Also issue a new PIN when removing someone</label>
     <ul class="shd-kick" id="shd-kick"></ul>
-    <!-- 서로의 커서(24-cursor.js) — 대시보드 보기 공유에서만, 기본 꺼짐 -->
-    <div class="shd-cur" id="shd-cur" hidden>
-      <label><input type="checkbox" id="shd-cur-on"> Show cursors together</label>
-      <small>Viewers on a wide screen see where you point in the org chart, and you see theirs. Viewers don't see each other. Up to 10 viewers while on.</small>
-      <small>Cursors line up only near session boxes.</small>
-      <label><input type="checkbox" id="shd-cur-hide"> Hide viewer cursors on my screen</label>
+    <!-- 함께 보기(24-together.js) — 대시보드 보기 공유에서만, 기본 꺼짐: 보는 위치 표시 + 채팅 -->
+    <div class="shd-cur" id="shd-tg" hidden>
+      <label><input type="checkbox" id="shd-tg-on"> Viewing together (positions · chat)</label>
+      <small>Everyone sees which session the others have open (a name dot on the card and node) and can chat. Nicknames are shown; emails never. Up to 10 viewers while on.</small>
+      <label><input type="checkbox" id="shd-chat-off"> Turn chat off (positions stay)</label>
     </div>
     <p class="shd-ready" id="shd-ready" role="status"></p>
     <p class="note">If it doesn't open yet, try again shortly — on a phone, turning airplane mode on and off also helps.</p>
@@ -437,6 +445,6 @@
 <script src="/js/21-slash.js"></script>
 <script src="/js/22-share.js"></script>
 <script src="/js/23-lock.js"></script>
-<script src="/js/24-cursor.js"></script>
+<script src="/js/24-together.js"></script>
 </body>
 </html>

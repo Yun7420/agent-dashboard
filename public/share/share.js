@@ -63,7 +63,7 @@ function authLost(r) {
 async function poll() {
   try {
     const asked = focus;
-    const r = await fetch(`./feed?v=${VID}${focus ? `&s=${focus}` : ''}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
+    const r = await fetch(`./feed?v=${VID}${focus ? `&s=${focus}` : ''}${since ? `&since=${since}` : ''}${window.togetherQ?.() ?? ''}`, { cache: 'no-store', redirect: 'manual' });
     if (asked !== focus) return later(0); // 그사이 목록 ↔ 세션을 바꿨으면 이 응답은 버림
     if (r.status === 404 && focus) { focus = null; since = ''; note(t('This session can\'t be viewed (locked or ended)')); return later(0); } // 세션이 잠김 · 끝남 — 목록으로
     if (r.status === 404) return end();
@@ -83,7 +83,7 @@ async function poll() {
     if (snap.kind !== 'dash') note(snap.turns.length ? '' : t('No prompts yet'));
     $('sh-back').hidden = !focus;
     meta();
-    renderCrowd(j.crowd); cursorFeed(j);
+    renderCrowd(j.crowd); togetherFeed(j);
   } catch {
     alertBar(t('Connection lost — retrying…'));
   }

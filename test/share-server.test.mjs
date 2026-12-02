@@ -11,7 +11,7 @@ const SHARE_DIR = new URL('../lib/share/', import.meta.url);
 
 test('공유 구역(lib/share/)은 node:crypto 와 같은 폴더 파일만 import — fs · child_process · net · 본체 lib 를 부르지 않는다', () => {
   const files = fs.readdirSync(SHARE_DIR).filter((f) => f.endsWith('.mjs'));
-  assert.deepEqual(files.sort(), ['dash.mjs', 'pin.mjs', 'presence.mjs', 'redact.mjs', 'server.mjs', 'snapshot.mjs']);
+  assert.deepEqual(files.sort(), ['chat.mjs', 'dash.mjs', 'pin.mjs', 'presence.mjs', 'redact.mjs', 'server.mjs', 'snapshot.mjs', 'together.mjs']);
   const bad = [];
   for (const f of files) {
     const src = fs.readFileSync(new URL(f, SHARE_DIR), 'utf8');

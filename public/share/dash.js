@@ -48,6 +48,7 @@ function drawWide() {
   $('sh-org').hidden = !wide;
   renderWide();
   if (wide) drawOrg(dashSnap.sessions, focus, dashSnap.links ?? []);
+  paintViews(); // 목록 · 조직도를 다시 그렸으니 보는 위치 동그라미도(together.js)
 }
 wideMq.addEventListener('change', () => { if (!dashSnap) return; orgView.init = false; if (!focus && snap?.kind === 'dash') renderDash(); else drawWide(); });
 

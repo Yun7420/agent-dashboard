@@ -1,57 +1,54 @@
-// 서로의 커서(lib/share/presence.mjs · share/server.mjs /presence · share-api /api/share/{cursors,presence,kick}): 표시 전용 —
-// 꼴 엄격(틀리면 버림) · 0.5초에 1번 · 잠긴 · 짝 없는 세션 기준은 버림 · 주인 ↔ 보는 사람만 · 이름표는 서버가(이메일 안 씀) · 기본 꺼짐 · 끄면 바로 404 ·
-// 같은 출처 · json · 256바이트 · 입장 쿠키 · 내보내기(입장 세션 무효 + IP 10분) · 커서 모드는 보는 사람 10명 · 명령 · tmux · 어댑터와 이어지지 않음
+// 함께 보기 — 보는 위치(lib/share/presence.mjs · share/together.mjs POST presence { s } · share-api /api/share/{together,presence,kick}): 표시 전용 —
+// 꼴 엄격(틀리면 버림) · 잠긴 · 짝 없는 세션을 보는 사람은 빠짐 · 이름표는 서버가(이메일 안 씀) · 보는 사람끼리도 보임 · 기본 꺼짐 · 끄면 본문 전 404 ·
+// 같은 출처 · json · 입장 쿠키 · 피드 먼저 · 내보내기(입장 세션 무효 + IP 10분) · 함께 보기는 보는 사람 10명 · 명령 · tmux · 어댑터와 이어지지 않음
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { parseCursor, createPresence } from '../lib/share/presence.mjs';
+import { parseView, createPresence } from '../lib/share/presence.mjs';
 import { createShareApi } from '../lib/share-api.mjs';
 
 const A = 'AAAAAAAAAAAAAAAA', B = 'BBBBBBBBBBBBBBBB';
 
-test('꼴: { c: [id, fx, fy] } 또는 { c: null } 만 — 그 밖은 버림 · 노드 상자의 0.75배 둘레보다 멀면 숨김({ c: null })', () => {
-  assert.deepEqual(parseCursor(JSON.stringify({ c: [A, 0.5, 1.75] })), { c: { id: A, fx: 0.5, fy: 1.75 } });
-  for (const far of [[0.5, 9], [-0.8, 0.5], [0.5, 1.76], [2, 2]]) assert.deepEqual(parseCursor(JSON.stringify({ c: [A, ...far] })), { c: null }, String(far));
-  assert.deepEqual(parseCursor('{"c":null}'), { c: null });
-  for (const bad of ['', 'x', '[]', '{}', '{"c":1}', `{"c":["${A}",1]}`, `{"c":["${A}",1,2,3]}`, '{"c":["short",1,2]}', `{"c":["${A}","1",2]}`, `{"c":["${A}",1,2],"name":"x"}`, `{"c":["../../etc/pas",1,2]}`, `{"c":["${A}",1e999,2]}`]) assert.equal(parseCursor(bad), null, bad);
+test('꼴: { s: 불투명 id | null } 만 — 그 밖은 버림', () => {
+  assert.deepEqual(parseView(JSON.stringify({ s: A })), { s: A });
+  assert.deepEqual(parseView('{"s":null}'), { s: null });
+  for (const bad of ['', 'x', '[]', '{}', '{"s":1}', '{"s":"short"}', `{"s":"${A}","x":1}`, '{"c":1}', '{"s":"../../etc/passw"}']) assert.equal(parseView(bad), null, bad);
 });
 
-test('표: 꺼져 있으면 아무것도 안 줌 · 0.5초에 1번(넘으면 버림, 계속이면 busy) · 짝 없는 세션 기준 · 8초 지난 것 · 잠긴 쪽 주인 커서는 숨김 · 이름표 없으면 익명 번호', () => {
+test('표: 꺼져 있으면 아무것도 안 줌 · 주인 · 보는 사람 위치 · 나는 me · 잠긴 · 짝 없는 세션을 보는 사람은 빠짐(받을 때 · 내줄 때 모두) · 15초 지나면 빠짐 · 이름표 없으면 익명 번호', () => {
   let t = 1000;
-  const known = new Set([A]);
+  const known = new Set([A, B]);
   const p = createPresence({ known: (id) => known.has(id), now: () => t });
-  p.owner({ id: A, fx: 0.1, fy: 0.2 });
-  assert.deepEqual(p.forViewer(), []); // 기본 꺼짐
+  p.owner(A);
+  assert.deepEqual(p.views(), []); // 기본 꺼짐
   p.set(true);
-  p.owner({ id: A, fx: 0.1, fy: 0.2 });
-  assert.deepEqual(p.forViewer(), [{ who: 'owner', id: A, fx: 0.1, fy: 0.2 }]);
-  assert.equal(p.viewer('v1', null, { id: A, fx: 1, fy: 1 }), 'ok');
-  assert.deepEqual(p.forOwner(), [{ anon: 1, id: A, fx: 1, fy: 1 }]); // 이메일 초대처럼 이름표가 없으면 익명 번호
-  assert.equal(p.viewer('v1', null, { id: A, fx: 0, fy: 0 }), 'fast');
-  for (let i = 0; i < 25; i++) p.viewer('v1', null, { id: A, fx: 0, fy: 0 });
-  assert.equal(p.viewer('v1', null, null), 'busy');
-  t += 600;
-  assert.equal(p.viewer('v2', { name: '민지' }, { id: B, fx: 0, fy: 0 }), 'ok');
-  assert.deepEqual(p.forOwner().map((r) => r.name ?? r.anon), [1]); // B 는 짝 없음 → 버림
+  p.owner(A);
+  p.viewer('v1', null, B);
+  p.viewer('v2', { name: '민지' }, A);
+  assert.deepEqual(p.views('v1'), [{ who: 'owner', s: A }, { who: { anon: 1 }, s: B, me: true }, { who: { name: '민지' }, s: A }]);
+  known.delete(B); // B 가 잠김 — 그 세션을 보는 사람은 빠짐
+  assert.deepEqual(p.views().map((v) => v.who.name ?? v.who.anon ?? v.who), ['owner', '민지']);
+  p.viewer('v3', null, B); // 받을 때 짝 없음 → 보는 곳 없음
   known.add(B);
-  assert.deepEqual(p.forOwner().map((r) => r.name ?? r.anon), [1]); // 받을 때 버렸으니 나중에 짝이 생겨도 안 나옴
-  known.delete(B);
-  p.owner({ id: B, fx: 0, fy: 0 }); // 잠긴(짝 없는) 쪽 주인 커서
-  known.add(B);
-  assert.deepEqual(p.forViewer(), []); // 받을 때 숨김 — 나중에 짝이 생겨도
-  known.delete(B);
-  known.delete(A); // 잠김
-  assert.deepEqual(p.forViewer(), []);
-  assert.deepEqual(p.forOwner(), []);
-  known.add(A);
-  t += 9000;
-  assert.deepEqual(p.forViewer(), []); // 8초 지남
-  p.set(false);
-  p.set(true);
-  assert.deepEqual(p.forOwner(), []); // 끄면 표를 비움
+  assert.ok(!p.views().some((v) => v.who.anon === 2)); // 나중에 짝이 생겨도
+  p.owner('ZZZZZZZZZZZZZZZZ'); // 주인도 짝 없는 세션이면 빠짐
+  assert.ok(!p.views().some((v) => v.who === 'owner'));
+  t += 16_000;
+  assert.deepEqual(p.views(), []); // 15초 지남
+  p.set(false); p.set(true);
+  assert.equal(p.size(), 0); // 끄면 표를 비움
+});
+
+test('presence 만의 셈: 보는 사람마다 1초 3번 · 전체 10초 400번', () => {
+  let t = 0;
+  const p = createPresence({ now: () => t });
+  assert.deepEqual([1, 2, 3, 4].map(() => p.allow('v1')), [true, true, true, false]);
+  assert.equal(p.allow('v2'), true);
+  t += 1000;
+  assert.equal(p.allow('v1'), true);
 });
 
 test('경계: presence 모듈은 아무것도 import 하지 않는다(명령 · tmux · 어댑터 · fs 와 이어지지 않음)', () => {
@@ -104,51 +101,45 @@ async function setup({ mode = 'pin', clock = null } = {}) {
   return { api, viewer, locked, pin: () => api.status().pin };
 }
 
-test('끝까지: 기본 꺼짐(404) → 켜면 피드에 cursors · 입구 검사(출처 · json · 256바이트 · 입장 · 피드 먼저) · 꼴 틀림 204 · 주인 ↔ 보는 사람(id ↔ key 는 본체만) · 잠긴 쪽 숨김 · 끄면 바로 404', async () => {
+test('끝까지: 기본 꺼짐(404) → 켜면 피드에 together · 입구 검사(출처 · json · 입장 · 피드 먼저) · 꼴 틀림 204 · 위치는 불투명 id(key 는 본체만) · 주인 위치 · 잠긴 세션은 빠짐 · 끄면 바로 404', async () => {
   const { api, viewer, locked } = await setup();
   const v1 = viewer();
   await v1.enter('민지');
   const list = JSON.parse((await v1.feed()).body);
-  assert.equal(list.cursors, undefined);
+  assert.equal(list.together, undefined);
   const front = list.snap.sessions.find((s) => s.title === 'Front').id;
-  assert.equal((await v1.post(JSON.stringify({ c: null }))).status, 404); // 기본 꺼짐
-  assert.equal((await call(api, '/api/share/presence', { c: ['claude:a', 0.5, 0.5] })).status, 409);
-  assert.equal((await call(api, '/api/share/cursors', { on: true })).body.cursors, true);
-  assert.equal(JSON.parse((await v1.feed()).body).cursors, true);
+  assert.equal((await v1.post(JSON.stringify({ s: front }))).status, 404); // 기본 꺼짐
+  assert.equal((await call(api, '/api/share/presence', { s: 'claude:a' })).status, 409);
+  assert.equal((await call(api, '/api/share/together', { on: true })).body.together, true);
   // 입구 검사
-  assert.equal((await v1.post('{"c":null}', { origin: 'https://evil.example' })).status, 404);
-  assert.equal((await v1.post('{"c":null}', { 'sec-fetch-site': 'cross-site' })).status, 404);
-  assert.equal((await v1.post('{"c":null}', { 'content-type': 'text/plain' })).status, 404);
-  assert.equal((await v1.post(JSON.stringify({ c: null, pad: 'x'.repeat(300) }))).status, 413);
-  const stranger = viewer(); // 입장 없이
-  assert.equal((await stranger.post('{"c":null}')).status, 404);
-  const quiet = viewer(); // 입장은 했지만 피드를 아직 안 물음
-  await quiet.enter();
-  assert.equal((await quiet.post('{"c":null}')).status, 404);
-  assert.equal((await v1.req('presence?v=0123456789abcdef', { method: 'GET' })).status, 404); // GET 없음
-  assert.equal((await v1.post('{"c":"x"}')).status, 204); // 꼴 틀림 — 조용히 버림
-  await new Promise((r) => setTimeout(r, 550));
-  // 주인 커서 → 보는 사람은 불투명 id 로 받음(세션 key 없음)
-  await call(api, '/api/share/presence', { c: ['claude:a', 0.25, 0.75] });
-  const got = await v1.post(JSON.stringify({ c: [front, 1, 0.5] }));
-  assert.equal(got.status, 200);
-  assert.deepEqual(JSON.parse(got.body), { cursors: [{ who: 'owner', id: front, fx: 0.25, fy: 0.75 }] });
-  assert.doesNotMatch(got.body, /claude:/);
-  // 보는 사람 커서 → 주인은 key 로 받음 · 이름표는 서버가 붙인 닉네임
-  const own = await call(api, '/api/share/presence', { c: null });
-  assert.deepEqual(own.body.cursors, [{ name: '민지', key: 'claude:a', fx: 1, fy: 0.5 }]);
-  // 잠그면: 주인 커서가 잠긴 쪽이면 원격에 숨김 · 보는 사람 커서도 그 세션 기준이면 버림
-  locked.add('claude:a');
-  await call(api, '/api/share/presence', { c: ['claude:a', 0.5, 0.5] });
-  await new Promise((r) => setTimeout(r, 550));
-  assert.deepEqual(JSON.parse((await v1.post(JSON.stringify({ c: [front, 1, 1] }))).body).cursors, []);
-  assert.deepEqual((await call(api, '/api/share/presence', { c: null })).body.cursors, []);
-  locked.delete('claude:a');
+  assert.equal((await v1.post('{"s":null}', { origin: 'https://evil.example' })).status, 404);
+  assert.equal((await v1.post('{"s":null}', { 'sec-fetch-site': 'cross-site' })).status, 404);
+  assert.equal((await v1.post('{"s":null}', { 'content-type': 'text/plain' })).status, 404);
+  assert.equal((await v1.post(JSON.stringify({ s: null, pad: 'x'.repeat(300) }))).status, 413);
+  assert.equal((await viewer().post('{"s":null}')).status, 404); // 입장 없이
+  const quiet = viewer(); await quiet.enter();
+  assert.equal((await quiet.post('{"s":null}')).status, 404); // 피드 먼저
+  assert.equal((await v1.post('{"s":"x"}')).status, 204); // 꼴 틀림 — 조용히 버림
+  assert.equal((await v1.post(JSON.stringify({ s: front }))).status, 200);
+  await call(api, '/api/share/presence', { s: 'claude:b' }); // 주인은 key 로
+  const tg = JSON.parse((await v1.feed()).body).together;
+  const back = list.snap.sessions.find((s) => s.title === 'Back').id;
+  assert.deepEqual(tg.views, [{ who: 'owner', s: back }, { who: { name: '민지' }, s: front, me: true }]);
+  assert.doesNotMatch(JSON.stringify(tg), /claude:/);
+  assert.deepEqual([tg.chatOn, tg.canChat], [true, true]);
+  // 주인은 key 로 받음
+  const own = await call(api, '/api/share/presence', { s: 'claude:b', cs: 0 });
+  assert.deepEqual(own.body.views, [{ who: 'owner', s: 'claude:b', me: true }, { who: { name: '민지' }, s: 'claude:a' }]);
+  // 잠그면: 그 세션을 보는 사람(주인 포함)은 빠짐 — 주인이 4545 에서 풀고 보는 중이어도(공유는 전역 잠김 기준)
+  locked.add('claude:a'); locked.add('claude:b');
+  assert.deepEqual(JSON.parse((await v1.feed()).body).together.views, []);
+  assert.deepEqual((await call(api, '/api/share/presence', { s: 'claude:b' })).body.views, []);
+  locked.clear();
   // 끄면 바로 404 — 본문을 읽기 전에(큰 본문도 413 이 아니라 404)
-  await call(api, '/api/share/cursors', { on: false });
-  assert.equal((await v1.post('{"c":null}')).status, 404);
-  assert.equal((await v1.post(JSON.stringify({ c: null, pad: 'x'.repeat(300) }))).status, 404);
-  assert.equal(JSON.parse((await v1.feed()).body).cursors, undefined);
+  await call(api, '/api/share/together', { on: false });
+  assert.equal((await v1.post('{"s":null}')).status, 404);
+  assert.equal((await v1.post(JSON.stringify({ s: null, pad: 'x'.repeat(300) }))).status, 404);
+  assert.equal(JSON.parse((await v1.feed()).body).together, undefined);
   await api.stop();
 });
 
@@ -157,7 +148,7 @@ test('내보내기: 입장 세션을 없애고 그 IP 는 10분 막음(모든 �
   const v1 = viewer('203.0.113.7');
   await v1.enter('민지');
   await v1.feed();
-  const st = (await call(api, '/api/share/cursors', { on: true })).body;
+  const st = (await call(api, '/api/share/together', { on: true })).body;
   const h = st.viewerList[0].h;
   assert.match(h, /^[a-f0-9]{16}$/);
   assert.equal((await call(api, '/api/share/kick', { h: 'nope' })).status, 404);
@@ -180,7 +171,7 @@ test('내보내기: 입장 세션을 없애고 그 IP 는 10분 막음(모든 �
   const token = 'x'.repeat(43);
   const hd = createShareHandler({ token, expiresAt: Date.now() + 60_000, snapshot: async () => ({ kind: 'dash', sessions: [] }), assets: {}, limits: { viewers: 20, viewerIdleMs: 8000, windowMs: 10_000, requests: 999, inflight: 40, viewersPerIp: 99, requestsPerIp: 999 } });
   hd.allowHost('h.local');
-  hd.presence.set(true);
+  hd.together.set(true);
   const codes = [];
   for (let i = 0; i < 11; i++) {
     const res = await new Promise((resolve) => { const r = { headersSent: false, writeHead(c) { this.code = c; return this; }, setHeader() {}, end() { resolve(this.code); } }; hd.handle({ method: 'GET', url: `/s/${token}/feed?v=${String(i).padStart(16, 'a')}`, headers: { host: 'h.local' }, socket: {} }, r); });
@@ -209,10 +200,10 @@ test('느린 본문: presence 는 공용 자리를 쓰지 않고 보는 사람�
   const v1 = viewer('203.0.113.9');
   await v1.enter('느림');
   await v1.feed();
-  await call(api, '/api/share/cursors', { on: true });
-  const a = v1.slow('{"c":');
+  await call(api, '/api/share/together', { on: true });
+  const a = v1.slow('{"s":');
   await new Promise((r) => setTimeout(r, 60));
-  assert.equal((await v1.post('{"c":null}')).status, 429); // 같은 사람 동시 둘째
+  assert.equal((await v1.post('{"s":null}')).status, 429); // 같은 사람 동시 둘째
   assert.equal((await v1.feed()).status, 200); // 피드 자리는 그대로
   await call(api, '/api/share/kick', { h: api.status().viewerList[0].h });
   a.finish('null}');
@@ -220,10 +211,10 @@ test('느린 본문: presence 는 공용 자리를 쓰지 않고 보는 사람�
   await api.stop();
 });
 
-test('커서 켜기: 보는 사람이 10명 넘으면 409 「10명 이하일 때」', async () => {
+test('함께 보기 켜기: 보는 사람이 10명 넘으면 409 「10명 이하일 때」', async () => {
   const { api, viewer } = await setup();
   for (let i = 0; i < 11; i++) { const v = viewer(`198.51.100.${i + 1}`); await v.enter(`n${i}`); await v.feed(); }
-  const r = await call(api, '/api/share/cursors', { on: true });
+  const r = await call(api, '/api/share/together', { on: true });
   assert.deepEqual([r.status, r.body.code], [409, 'viewers-over']);
   assert.match(r.body.error, /10명 이하/);
   await api.stop();
@@ -233,10 +224,10 @@ test('이메일 초대: presence 는 그 v 를 처음 본 곳(IP)에서만 — �
   const { api, viewer } = await setup({ mode: 'invite' });
   const me = viewer('192.0.2.10', 'me@example.com');
   await me.feed();
-  await call(api, '/api/share/cursors', { on: true });
-  assert.equal((await me.post('{"c":null}')).status, 200);
+  await call(api, '/api/share/together', { on: true });
+  assert.equal((await me.post('{"s":null}')).status, 200);
   const other = viewer('192.0.2.99', 'me@example.com');
-  assert.equal((await other.req(`presence?v=${me.v}`, { method: 'POST', body: '{"c":null}', headers: { origin: `https://t.trycloudflare.com`, 'content-type': 'application/json' } })).status, 404);
+  assert.equal((await other.req(`presence?v=${me.v}`, { method: 'POST', body: '{"s":null}', headers: { origin: `https://t.trycloudflare.com`, 'content-type': 'application/json' } })).status, 404);
   await api.stop();
 });
 
@@ -256,12 +247,12 @@ test('이메일 초대 내보내기: 그 이메일은 이 공유가 끝날 때�
   const { api, viewer } = await setup({ mode: 'invite', clock });
   const me = viewer('192.0.2.10', 'me@example.com');
   await me.feed();
-  await call(api, '/api/share/cursors', { on: true });
+  await call(api, '/api/share/together', { on: true });
   clock.t += 9_000; // 쉼 — seen 에서 빠짐
   await me.feed();
   const intruder = viewer('192.0.2.99', 'me@example.com');
   await intruder.feed();
-  assert.equal((await intruder.req(`presence?v=${intruder.v}`, { method: 'POST', body: '{"c":null}', headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } })).status, 404); // 같은 이메일 다른 IP — 처음 본 곳이 아님(쉬어도 그대로)
+  assert.equal((await intruder.req(`presence?v=${intruder.v}`, { method: 'POST', body: '{"s":null}', headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } })).status, 404); // 같은 이메일 다른 IP — 처음 본 곳이 아님(쉬어도 그대로)
   const h = api.status().viewerList.find((x) => x.kind === 'email').h;
   assert.equal((await call(api, '/api/share/kick', { h })).status, 200);
   assert.equal((await viewer('203.0.113.50', 'me@example.com').feed()).status, 404); // 휴대폰 데이터 · VPN 으로 와도
@@ -279,16 +270,52 @@ test('손잡이 표 상한: 지울 키는 지금 만든 것 · 살아 있는 것
   assert.equal(evictKey(['d', 'x'], () => false, 'd'), 'x'); // 방금 만든 것은 지우지 않음
 });
 
-test('주인 커서가 노드에서 멀면(0.75배 둘레 밖) 원격에 숨김 · 가까우면 보임', async () => {
+
+test('채팅 끝까지: PIN + 닉네임은 쓸 수 있음(피드 together.chat 에 이름표 · 정리된 글) · 닉네임 없으면 403 · 주인은 「공유한 사람」 · cs 뒤 글만 · 채팅 끄면 403 · 위치는 그대로 · 끄면 404', async () => {
   const { api, viewer } = await setup();
-  const v1 = viewer('203.0.113.70');
-  await v1.enter('가');
-  await v1.feed();
-  await call(api, '/api/share/cursors', { on: true });
-  await call(api, '/api/share/presence', { c: ['claude:a', 3, 0.5] }); // 멀리
-  assert.deepEqual(JSON.parse((await v1.post('{"c":null}')).body).cursors, []);
-  await call(api, '/api/share/presence', { c: ['claude:a', 1.2, -0.5] }); // 둘레 안
-  await new Promise((r) => setTimeout(r, 550));
-  assert.equal(JSON.parse((await v1.post('{"c":null}')).body).cursors.length, 1);
+  const named = viewer('203.0.113.80'); await named.enter('민지'); await named.feed();
+  const anon = viewer('203.0.113.81'); await anon.enter(); await anon.feed();
+  await call(api, '/api/share/together', { on: true });
+  const say = (v, text) => v.req(`chat?v=${v.v}`, { method: 'POST', body: JSON.stringify({ text }), headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } });
+  assert.equal((await say(named, '안녕‮하세요')).status, 200);
+  const no = await say(anon, '익명');
+  assert.deepEqual([no.status, JSON.parse(no.body)], [403, { name: false }]);
+  assert.equal((await say(named, '바로 또')).status, 429); // 3초 1개
+  assert.equal((await named.req(`chat?v=${named.v}`, { method: 'POST', body: '{"text":"x","more":1}', headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } })).status, 400);
+  assert.deepEqual((await call(api, '/api/share/chat', { text: '주인 글' })).body, { n: 2 });
+  const tg = JSON.parse((await anon.feed()).body).together;
+  assert.deepEqual(tg.chat.map((m) => [m.n, m.who, m.text]), [[1, { name: '민지' }, '안녕 하세요'], [2, 'owner', '주인 글']]);
+  assert.equal(tg.canChat, false); // 닉네임 없음
+  assert.deepEqual(JSON.parse((await anon.req(`feed?v=${anon.v}&cs=1`)).body).together.chat.map((m) => m.n), [2]); // cs 뒤 글만
+  assert.deepEqual(JSON.parse((await anon.req(`feed?v=${anon.v}&cs=abc`)).body).together.chat.length, 2); // 정수가 아니면 처음부터
+  // 주인 쪽도 cs 뒤 글
+  assert.deepEqual((await call(api, '/api/share/presence', { s: null, cs: 1 })).body.chat.map((m) => m.n), [2]);
+  // 채팅 끄기: 위치는 그대로, 쓰기 403
+  await call(api, '/api/share/chat-off', { off: true });
+  await new Promise((r) => setTimeout(r, 3100));
+  const off = await say(named, '꺼진 뒤');
+  assert.deepEqual([off.status, JSON.parse(off.body)], [403, { off: true }]);
+  assert.equal((await call(api, '/api/share/chat', { text: '주인도' })).status, 409);
+  const tg2 = JSON.parse((await named.feed()).body).together;
+  assert.deepEqual([tg2.chatOn, tg2.canChat, tg2.chat.length], [false, false, 2]); // 지난 글은 그대로
+  assert.equal((await named.post('{"s":null}')).status, 200); // 위치는 그대로
+  await call(api, '/api/share/together', { on: false });
+  assert.equal((await say(named, '끈 뒤')).status, 404);
+  await api.stop();
+});
+
+test('채팅 · 이메일 초대: 읽기만(쓰기 403 invite · canChat false) · 이름표는 익명 번호(이메일 안 씀)', async () => {
+  const { api, viewer } = await setup({ mode: 'invite' });
+  const me = viewer('192.0.2.30', 'me@example.com');
+  await me.feed();
+  await call(api, '/api/share/together', { on: true });
+  const r = await me.req(`chat?v=${me.v}`, { method: 'POST', body: JSON.stringify({ text: '안녕' }), headers: { origin: 'https://t.trycloudflare.com', 'content-type': 'application/json' } });
+  assert.deepEqual([r.status, JSON.parse(r.body)], [403, { invite: true }]);
+  const front = JSON.parse((await me.feed()).body).snap.sessions[0].id;
+  await me.post(JSON.stringify({ s: front }));
+  const tg = JSON.parse((await me.feed()).body).together;
+  assert.equal(tg.canChat, false);
+  assert.deepEqual(tg.views.map((v) => v.who), [{ anon: 1 }]);
+  assert.doesNotMatch(JSON.stringify(tg), /example\.com/);
   await api.stop();
 });

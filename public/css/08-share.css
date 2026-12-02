@@ -60,11 +60,24 @@
 .shd-cur[hidden] { display: none; }
 .shd-cur label { display: flex; align-items: center; gap: var(--sp-2); }
 .shd-cur small { display: block; margin: 2px 0 var(--sp-2) 22px; color: var(--dim); font-size: 11.5px; line-height: 1.5; }
-/* 보는 사람 커서(조직도 위 — 누르기는 아래로 지나간다) */
-.cursors { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: var(--z-raised); }
-.vcur { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 2px; will-change: transform; }
-.vcur[hidden] { display: none; }
-.vcur { transition: opacity .3s; }
-.vcur.gone { opacity: 0; }
-.vcur path { fill: var(--peer); stroke: var(--bg); stroke-width: 1.2; }
-.vcur span { margin-top: 12px; padding: 1px 6px; border-radius: 999px; background: var(--peer-bg); color: var(--peer-text); font: 600 11px var(--sans); white-space: nowrap; }
+/* 함께 보기(24-together.js): 목록 카드 · 조직도 노드의 이름 동그라미 · 오른쪽 아래 채팅 창 */
+.card { position: relative; }
+.tg-vws { position: absolute; bottom: 6px; right: 8px; display: inline-flex; gap: 2px; } /* 오른쪽 아래 — 위쪽 상태 글을 가리지 않게 */
+.tg-vw { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 700 10px var(--sans); color: var(--bg); border: 1.5px solid var(--surface); }
+.tg-vw.more { background: var(--surface-3); color: var(--dim); }
+.tg-vw.c0 { background: var(--claude); } .tg-vw.c1 { background: var(--codex); } .tg-vw.c2 { background: var(--working); } .tg-vw.c3 { background: var(--peer); } .tg-vw.c4 { background: var(--accent); } .tg-vw.c5 { background: var(--waiting); }
+#views-g .tg-vw circle { stroke: var(--surface); stroke-width: 1.5; } #views-g .tg-vw text { fill: var(--bg); font: 700 9px var(--sans); }
+#views-g .c0 circle { fill: var(--claude); } #views-g .c1 circle { fill: var(--codex); } #views-g .c2 circle { fill: var(--working); } #views-g .c3 circle { fill: var(--peer); } #views-g .c4 circle { fill: var(--accent); } #views-g .c5 circle { fill: var(--waiting); }
+#views-g .more circle { fill: var(--surface-3); } #views-g .more text { fill: var(--dim); }
+.tg-chat { position: absolute; left: calc(var(--aw) + var(--sp-4)); bottom: calc(var(--sp-4) + 48px); z-index: var(--z-float); display: flex; flex-direction: column-reverse; align-items: flex-start; gap: var(--sp-2); } /* 조직도 왼쪽 아래(한도 띠 위) — 오른쪽 패널의 승인 단추를 가리지 않게 */
+.tg-chat[hidden], .tg-chat-panel[hidden], .tg-chat-note[hidden], .tg-chat-form[hidden], .tg-dot[hidden] { display: none; }
+.tg-chat-btn { position: relative; height: 34px; padding: 0 var(--sp-4); border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); box-shadow: var(--shadow); font-size: 13px; white-space: nowrap; }
+.tg-dot { position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--waiting); }
+.tg-chat-panel { width: 300px; max-height: 50vh; display: flex; flex-direction: column; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
+.tg-chat-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: var(--sp-2) var(--sp-3); font-size: 13px; }
+.tg-chat-list li { padding: 3px 0; overflow-wrap: anywhere; }
+.tg-chat-list b { margin-right: var(--sp-2); color: var(--accent-text); font-weight: 600; }
+.tg-chat-form { display: flex; gap: var(--sp-2); padding: var(--sp-2); border-top: 1px solid var(--border); }
+.tg-chat-form input { flex: 1; min-width: 0; }
+.tg-chat-form button { height: 30px; padding: 0 var(--sp-3); white-space: nowrap; }
+.tg-chat-note { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--border); color: var(--dim); font-size: 12px; }

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="./share.css">
 <link rel="stylesheet" href="./org.css">
 <link rel="stylesheet" href="./wide.css">
+<link rel="stylesheet" href="./together.css">
 </head>
 <body>
 <!-- 대시보드 보기 · 넓은 화면만(wide.js): 4545 와 같은 머리줄 · 왼쪽 세션 목록 -->
@@ -26,7 +27,7 @@
 <!-- 넓은 화면 가운데 조직도(org.js) — 오른쪽 대화 칸(머리 · 대화)은 아래 그대로 -->
 <section class="sh-org" id="sh-org" hidden>
   <div class="sh-chips" id="sh-chips" aria-label="Sessions by status"></div>
-  <svg id="sh-graph" aria-label="Dashboard"><defs><marker id="sh-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z"/></marker></defs><g id="sh-vp"></g><g id="sh-cur"></g></svg>
+  <svg id="sh-graph" aria-label="Dashboard"><defs><marker id="sh-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z"/></marker></defs><g id="sh-vp"></g><g id="sh-views"></g></svg>
   <div class="sh-usage" id="sh-usage" hidden></div>
   <p class="sh-org-empty" id="sh-org-empty" data-i18n="No running sessions" hidden></p>
   <div class="sh-zoom"><button type="button" id="sh-zoom-in" aria-label="Zoom in">+</button><button type="button" id="sh-zoom-out" aria-label="Zoom out">−</button><button type="button" id="sh-zoom-fit" aria-label="Fit">⌖</button></div>
@@ -50,7 +51,8 @@
   <label for="sh-pin" data-i18n="PIN"></label>
   <input id="sh-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
   <label for="sh-name" data-i18n="Nickname (optional)"></label>
-  <input id="sh-name" maxlength="20" autocomplete="nickname">
+  <input id="sh-name" maxlength="20" autocomplete="nickname" aria-describedby="sh-name-note">
+  <p class="sh-enter-help" id="sh-name-note" data-i18n="Your nickname is shown to the people viewing with you. Chat needs a nickname."></p>
   <p class="sh-enter-msg" id="sh-enter-msg" role="alert"></p>
   <button type="submit" id="sh-enter-btn" data-i18n="Enter"></button>
 </form>
@@ -61,12 +63,21 @@
   <div id="sh-cmds"></div>
 </main>
 <footer class="sh-foot" data-i18n="Shared from Agent Dashboard · updates every 2 seconds"></footer>
+<!-- 함께 보기 채팅(together.js) — 주인이 켰을 때만, 오른쪽 아래에서 접고 펼침 -->
+<div class="tg-chat" id="sh-chat" hidden>
+  <button type="button" class="tg-chat-btn" id="sh-chat-btn" aria-expanded="false" aria-controls="sh-chat-panel"><span data-i18n="Chat"></span><span class="tg-dot" id="sh-chat-dot" hidden></span></button>
+  <div class="tg-chat-panel" id="sh-chat-panel" hidden>
+    <ul class="tg-chat-list" id="sh-chat-list" aria-live="polite"></ul>
+    <form class="tg-chat-form" id="sh-chat-form"><input id="sh-chat-in" maxlength="120" autocomplete="off" aria-label="Message"><button type="submit" data-i18n="Send"></button></form>
+    <p class="tg-chat-note" id="sh-chat-note" role="status" hidden></p>
+  </div>
+</div>
 <script src="./dict.js"></script>
 <script src="./md.js"></script>
 <script src="./share.js"></script>
 <script src="./dash.js"></script>
 <script src="./wide.js"></script>
 <script src="./org.js"></script>
-<script src="./cursor.js"></script>
+<script src="./together.js"></script>
 </body>
 </html>

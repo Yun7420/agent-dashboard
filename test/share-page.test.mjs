@@ -12,16 +12,16 @@ const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turn
 
 function load(responses, store = {}, { storageBlocked = false, wide = false } = {}) {
   const els = {};
-  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }), parentElement: null, append(c) { c.parentElement = this; }, insertBefore(c) { c.parentElement = this; } });
+  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }), parentElement: null, append(...cs) { for (const c of cs) { c.parentElement = this; (this.children ??= []).push(c); } }, insertBefore(c) { c.parentElement = this; } });
   const calls = [], timers = [], saved = {}, reloads = [], intervals = [];
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: (q) => ({ matches: wide && q.includes('min-width'), addEventListener() {} }), addEventListener() {},
-    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
+    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, createElement: (tag) => ({ tag, children: [], textContent: '', className: '', title: '', append(...c) { this.children.push(...c); } }), documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
     setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval: (fn) => intervals.push(fn), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   ctx.window = ctx;
-  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/wide.js', 'share/org.js', 'share/cursor.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/wide.js', 'share/org.js', 'share/together.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { ctx, els, calls, timers, saved, reloads, intervals, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -260,51 +260,6 @@ test('대시보드 보기 · 조직도 class 겹 방어: status · tool 은 허�
   assert.match(svg, /class="node +" data-sid="AAAAAAAAAAAAAAAA"/);
 });
 
-test('서로의 커서 · 보기 페이지: 피드에 cursors 가 없으면 보내지 않음 · 넓은 화면 + 켜짐이면 1초마다 POST ./presence(내 커서) · 응답의 주인 커서를 그림 · 404 면 멈춤 · 좁은 화면은 보내지 않음', async () => {
-  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: 'AAAAAAAAAAAAAAAA', status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
-  const presenceCalls = (p) => p.calls.filter((c) => /presence/.test(c.url));
-  const runAll = async (p) => { for (const fn of p.intervals) await fn(); };
-  // 꺼짐: 피드에 cursors 없음 → 보내지 않음
-  const off = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })], {}, { wide: true });
-  await tick();
-  off.ctx.fetch = async (url, opts) => { off.calls.push({ url, opts }); return json({ cursors: [] }); };
-  await runAll(off);
-  assert.equal(presenceCalls(off).length, 0);
-  // 켜짐 + 넓은 화면
-  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })], {}, { wide: true });
-  await tick();
-  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return /presence/.test(url) ? json({ cursors: [{ who: 'owner', id: 'AAAAAAAAAAAAAAAA', fx: 0.5, fy: 0.5 }] }) : json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true }); };
-  // 노드 한가운데(조직도 좌표 → 화면 좌표)
-  const [nx, ny] = JSON.parse(vm.runInContext('JSON.stringify([orgView.x + (orgNodes[0].x + orgNodes[0].w / 2) * orgView.k, orgView.y + (orgNodes[0].y + orgNodes[0].h / 2) * orgView.k])', p.ctx));
-  p.els['sh-graph'].on.pointermove({ clientX: nx, clientY: ny });
-  await runAll(p);
-  const c = presenceCalls(p).at(-1);
-  assert.ok(c, '보냄');
-  assert.equal(c.opts.method, 'POST');
-  assert.match(c.url, /^\.\/presence\?v=[a-f0-9]{16}$/);
-  const body = JSON.parse(c.opts.body);
-  assert.equal(body.c[0], 'AAAAAAAAAAAAAAAA'); // 가장 가까운 세션 노드 기준
-  assert.match(p.els['sh-cur'].innerHTML, /class="sh-cursor"/);
-  assert.match(p.els['sh-cur'].innerHTML, /공유한 사람/);
-  // 노드에서 먼 빈 곳 → 숨김(null)
-  p.els['sh-graph'].on.pointermove({ clientX: nx + 1000, clientY: ny });
-  await runAll(p);
-  assert.equal(JSON.parse(presenceCalls(p).at(-1).opts.body).c, null);
-  // 주인이 끄면(404) 그리기를 지우고 멈춤
-  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return { status: 404, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/plain' } }; };
-  await runAll(p);
-  assert.equal(vm.runInContext('curAt.shown', p.ctx), false); // 숨김(서서히 투명 — 다음에 나타나면 그 자리에서, 보간 없음)
-  const n = presenceCalls(p).length;
-  await runAll(p);
-  assert.equal(presenceCalls(p).length, n);
-  // 좁은 화면: 켜져 있어도 보내지 않음
-  const narrow = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })]);
-  await tick();
-  narrow.ctx.fetch = async (url, opts) => { narrow.calls.push({ url, opts }); return json({ cursors: [] }); };
-  await runAll(narrow);
-  assert.equal(presenceCalls(narrow).length, 0);
-});
-
 test('4545 같은 3단(넓은 화면): 머리 CPU 칩(숫자 · 압력 색) · 왼쪽 카드(이스케이프 · 폴더 · 서브 N) · 조직도 화살표는 판에 있는 두 세션 사이만 「→ N」 · 서브에이전트는 「진행 중 N개」 · 「완료 N개」 칸 · 좁은 화면은 목록만', async () => {
   const A = 'AAAAAAAAAAAAAAAA', B = 'BBBBBBBBBBBBBBBB';
   const dash = { kind: 'dash', usage: {}, locked: {}, sys: { cpu: 18, mem: { used: 12025908428, total: 17179869184 }, pressure: 'warn' },
@@ -337,15 +292,38 @@ test('4545 같은 3단(넓은 화면): 머리 CPU 칩(숫자 · 압력 색) · �
   assert.match(n.els['sh-dash'].innerHTML, /data-sid="AAAAAAAAAAAAAAAA"/);
 });
 
-test('주인 커서: 숨겼다 다시 나타나면 그 자리에서 바로(앞 자리에서 미끄러지지 않음)', async () => {
-  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: 'AAAAAAAAAAAAAAAA', status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }, { id: 'BBBBBBBBBBBBBBBB', status: 'idle', tool: 'claude', title: 'B', folder: 'q', cpu: null, mem: null }] };
-  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })], {}, { wide: true });
+
+test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에 이름 동그라미(이스케이프 · 나 표시 · +N) · 채팅 글은 글자로만 · 닉네임 없으면 입력 칸 대신 안내 · 다음 피드에 &cs= · 위치를 바뀔 때 + 10초마다 보냄 · 꺼지면 거둠', async () => {
+  const A = 'AAAAAAAAAAAAAAAA';
+  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: A, status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
+  const tg = { views: [{ who: 'owner', s: A }, { who: { name: '<b>지</b>' }, s: A }, { who: { anon: 2 }, s: A, me: true }, { who: { anon: 3 }, s: A }], chat: [{ n: 1, who: { name: '<img src=x>' }, text: '<script>x</script>', at: 1 }], chatOn: true, canChat: false };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 2, list: [] }, together: tg, snap: dash })], {}, { wide: true });
   await tick();
-  const owner = (id) => { p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return /presence/.test(url) ? json({ cursors: id ? [{ who: 'owner', id, fx: 0.5, fy: 0.5 }] : [] }) : json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true }); }; };
-  const run = async () => { for (const fn of p.intervals) await fn(); };
-  owner('AAAAAAAAAAAAAAAA'); await run();
-  owner(null); await run(); // 숨김
-  owner('BBBBBBBBBBBBBBBB'); await run(); // 다른 노드에서 다시
-  const [x, tx] = JSON.parse(vm.runInContext('JSON.stringify([curAt.x, orgNodes[1].x + 0.5 * orgNodes[1].w])', p.ctx));
-  assert.equal(x, tx); // 보간 없이 그 자리
+  const svg = p.els['sh-views'].innerHTML;
+  assert.equal((svg.match(/class="tg-vw/g) ?? []).length, 4); // 3 + 「+1」
+  assert.match(svg, /&lt;b&gt;지&lt;\/b&gt;/);
+  assert.doesNotMatch(svg, /<b>/);
+  assert.match(svg, /익명 2 \(나\)/);
+  assert.match(svg, />\+1</);
+  const li = p.els['sh-chat-list'].children[0];
+  assert.equal(li.children[0].textContent, '<img src=x>'); // 글자로만
+  assert.equal(li.children[1].textContent, '<script>x</script>');
+  assert.equal(p.els['sh-chat-form'].hidden, true); // 닉네임 없음
+  assert.match(p.els['sh-chat-note'].textContent, /닉네임을 정하면/);
+  assert.equal(p.els['sh-chat'].hidden, false);
+  assert.equal(p.els['sh-chat-dot'].hidden, false); // 새 글 알림 점
+  const pres = p.calls.find((c) => /presence/.test(c.url));
+  assert.deepEqual(JSON.parse(pres.opts.body), { s: null });
+  // 다음 피드는 &cs=1 · 같은 위치면 10초 안에는 다시 안 보냄
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 2, list: [] }, together: { ...tg, chat: [] } }); };
+  await p.poll();
+  assert.match(p.calls.filter((c) => /feed/.test(c.url)).at(-1).url, /&cs=1$/);
+  assert.equal(p.calls.filter((c) => /presence/.test(c.url)).length, 1);
+  // 꺼짐: together 없음 → 동그라미 · 창 거둠
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now() }); };
+  await p.poll();
+  assert.equal(p.els['sh-views'].innerHTML, '');
+  assert.equal(p.els['sh-chat'].hidden, true);
+  await p.poll(); // 그다음 피드부터 cs 없음
+  assert.doesNotMatch(p.calls.at(-1).url, /cs=/);
 });
