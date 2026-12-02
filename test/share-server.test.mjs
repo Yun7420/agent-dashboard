@@ -36,9 +36,9 @@ const HOST = 'abc-def.trycloudflare.com';
 h.allowHost(HOST);
 after(() => srv.close());
 
-function req(path, { method = 'GET', host = HOST } = {}) {
+function req(path, { method = 'GET', host = HOST, ip } = {}) {
   return new Promise((resolve, reject) => {
-    const r = http.request({ host: '127.0.0.1', port, path, method, headers: { host } }, (res) => {
+    const r = http.request({ host: '127.0.0.1', port, path, method, headers: { host, ...(ip ? { 'cf-connecting-ip': ip } : {}) } }, (res) => {
       let body = '';
       res.on('data', (c) => (body += c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
     });
@@ -133,4 +133,47 @@ test('토큰: 32바이트 난수(43글자 base64url) 보다 짧으면 만들지 
   assert.throws(() => createShareHandler({ token: 'short', expiresAt: 0, snapshot: async () => ({}), assets: {} }));
   assert.throws(() => createShareHandler({ token: 'a'.repeat(42), expiresAt: 0, snapshot: async () => ({}), assets: {} }));
   assert.ok(createShareHandler({ token, expiresAt: 0, snapshot: async () => ({}), assets: {} }));
+});
+
+test('IP 별 상한: 터널 호스트로 온 요청은 CF-Connecting-IP 마다 보는 사람 3 · 10초 60번 — 한 사람이 자리를 다 차지하지 못하고 다른 IP 는 계속', async () => {
+  clock += SHARE_LIMITS.windowMs + SHARE_LIMITS.viewerIdleMs + 1;
+  h = mk();
+  h.allowHost(HOST, { tunnel: true });
+  for (let i = 0; i < SHARE_LIMITS.viewersPerIp; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: '203.0.113.7' })).status, 200);
+  const hog = await req(`/s/${token}/feed?v=${vid()}`, { ip: '203.0.113.7' });
+  assert.equal(hog.status, 429);
+  assert.deepEqual(JSON.parse(hog.body), { busy: 'viewers' });
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: '198.51.100.2' })).status, 200); // 다른 사람은 들어온다
+  let last;
+  for (let i = 0; i <= SHARE_LIMITS.requestsPerIp; i++) last = await req(`/s/${token}/`, { ip: '192.0.2.9' });
+  assert.equal(last.status, 429); // 61번째
+  assert.equal((await req(`/s/${token}/`, { ip: '198.51.100.2' })).status, 200);
+  clock += SHARE_LIMITS.windowMs + 1;
+  assert.equal((await req(`/s/${token}/`, { ip: '192.0.2.9' })).status, 200);
+});
+
+test('IP 머리글: 로컬 미리보기(127.0.0.1 Host)는 CF-Connecting-IP 를 믿지 않고 한 묶음 · 꼴이 이상한 값은 unknown 한 묶음', async () => {
+  clock += SHARE_LIMITS.windowMs + SHARE_LIMITS.viewerIdleMs + 1;
+  h = mk();
+  h.allowHost(HOST, { tunnel: true });
+  h.allowHost(`127.0.0.1:${port}`);
+  const local = { host: `127.0.0.1:${port}` };
+  for (let i = 0; i < SHARE_LIMITS.viewersPerIp; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ...local, ip: `10.0.0.${i}` })).status, 200);
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ...local, ip: '10.0.0.99' })).status, 429); // 머리글을 바꿔도 같은 묶음
+  for (let i = 0; i < SHARE_LIMITS.viewersPerIp; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: `<x${i}>` })).status, 200);
+  assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: 'not an ip' })).status, 429);
+});
+
+test('스냅샷 몰림: 낡았을 때 동시에 온 요청들은 진행 중인 스냅샷 하나를 같이 기다린다', async () => {
+  clock += SHARE_LIMITS.windowMs + SHARE_LIMITS.viewerIdleMs + 1;
+  let calls = 0, release;
+  const gate = new Promise((r) => (release = r));
+  h = mk({ snapshot: async () => { calls++; await gate; return { title: 'B', status: 'idle', tool: 'claude', turns: [], commands: [] }; }, limits: { ...SHARE_LIMITS, viewersPerIp: 20 } });
+  h.allowHost(HOST);
+  const all = Array.from({ length: 8 }, () => req(`/s/${token}/feed?v=${vid()}`));
+  await new Promise((r) => setTimeout(r, 50));
+  release();
+  const res = await Promise.all(all);
+  assert.ok(res.every((r) => r.status === 200));
+  assert.equal(calls, 1);
 });
