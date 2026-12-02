@@ -196,7 +196,7 @@ test('보기 페이지 파일: public/share 셋 + 색 토큰 · 마크다운만 
   for (const word of ['apiFetch', '/api/', 'EventSource', 'X-Dashboard-Request', 'approve', 'sendChat']) assert.ok(!js.includes(word), word);
   const html = String(a['index.html'].body);
   assert.doesNotMatch(html, /<script>|<script [^>]*>[^<]|\son\w+=|javascript:/i); // 인라인 스크립트 · 이벤트 속성 없음(CSP)
-  for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.match(m[1], /^\.\/[\w.-]+$/, m[1]); // 모두 같은 폴더 상대 주소(토큰이 페이지 글자에 없음)
+  for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.match(m[1], /^\.\/[\w.-]*$/, m[1]); // 모두 같은 폴더 상대 주소(토큰이 페이지 글자에 없음)
 });
 
 test('켜는 중에 끄기: 터널이 뜨기 전에 「공유 끄기」가 오면 뜨자마자 정리 — 409 cancelled · 상태 꺼짐 · 종료 훅 없음', async () => {

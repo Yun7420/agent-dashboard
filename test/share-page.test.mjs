@@ -1,0 +1,76 @@
+// 공유 보기 페이지(public/share/share.js)를 브라우저 없이: 기록에 새 줄이 붙으면 다음 폴링에 보이고(since/v),
+// 초대 모드의 Cloudflare Access 인증이 끝나 피드가 로그인으로 넘어가거나(302 · opaqueredirect) HTML 이 오면 묻기를 멈추고 머리에 「다시 열기」 안내,
+// 연결이 끊기면 머리(늘 보이는 자리)에 알리고 다시 되면 지운다 — 2026-12-02 실사용에서 새 질문이 안 보이던 것
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const read = (p) => fs.readFileSync(new URL(`../public/${p}`, import.meta.url), 'utf8');
+const json = (body) => ({ status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, json: async () => body });
+const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turns: prompts.map((p) => ({ at: '2026-12-02T00:00:00Z', prompt: p, reply: '답', tools: 0, from: null })), commands: [] });
+
+function load(responses) {
+  const els = {};
+  const el = (id) => (els[id] ??= { id, hidden: id === 'sh-alert' || id === 'sh-reopen', textContent: '', innerHTML: '', className: '', dataset: {} });
+  const calls = [], timers = [];
+  const ctx = vm.createContext({
+    navigator: { languages: ['ko-KR'] }, crypto: { getRandomValues: (a) => a.fill(7) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
+    setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date,
+    fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
+  });
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js']) vm.runInContext(read(f), ctx, { filename: f });
+  return { ctx, els, calls, timers, poll: () => vm.runInContext('poll()', ctx) };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test('새 줄: 다음 폴링이 since=<지난 v> 로 묻고, 바뀐 스냅샷이면 새 요청이 그려진다 · 같으면 그대로', async () => {
+  const p = load([json({ v: 'v1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['첫 질문']) })]);
+  await tick();
+  assert.match(p.els['sh-turns'].innerHTML, /첫 질문/);
+  assert.doesNotMatch(p.els['sh-turns'].innerHTML, /두 번째/);
+  assert.equal(p.calls[0].opts.redirect, 'manual'); // 로그인 302 를 뒤에서 따라가지 않는다
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 'v2', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['첫 질문', '두 번째 질문']) }); };
+  await p.poll();
+  assert.match(p.calls.at(-1).url, /since=v1/);
+  assert.match(p.els['sh-turns'].innerHTML, /두 번째 질문/);
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 'v2', expiresAt: Date.now() + 60_000, now: Date.now(), same: true }); };
+  await p.poll();
+  assert.match(p.calls.at(-1).url, /since=v2/);
+  assert.match(p.els['sh-turns'].innerHTML, /두 번째 질문/);
+  assert.equal(p.els['sh-alert'].hidden, true);
+});
+
+test('인증 끝: 로그인으로 넘김(opaqueredirect · redirected · 401/403) · JSON 이 아닌 응답이면 묻기를 멈추고 머리에 「다시 열기」', async () => {
+  const cases = [
+    { status: 0, ok: false, type: 'opaqueredirect', redirected: false, headers: { get: () => null } },
+    { status: 200, ok: true, type: 'basic', redirected: true, headers: { get: () => 'text/html' } },
+    { status: 403, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } },
+    { status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'text/html; charset=utf-8' } }, // Access 로그인 HTML
+  ];
+  for (const r of cases) {
+    const p = load([r]);
+    await tick();
+    assert.equal(p.els['sh-alert'].hidden, false, JSON.stringify(r));
+    assert.equal(p.els['sh-alert-text'].textContent, '인증이 끝났어요 — 링크를 다시 열어 주세요');
+    assert.equal(p.els['sh-reopen'].hidden, false);
+    assert.deepEqual(p.timers, [], '더 묻지 않는다');
+  }
+});
+
+test('연결 끊김: 머리에 알리고 계속 묻다가, 다시 되면 지운다 · 404(꺼짐)는 내용을 지우고 끝', async () => {
+  const p = load([new TypeError('Failed to fetch')]);
+  await tick();
+  assert.equal(p.els['sh-alert'].hidden, false);
+  assert.equal(p.els['sh-alert-text'].textContent, '연결이 끊겼어요 — 다시 시도하는 중…');
+  assert.equal(p.els['sh-reopen'].hidden, true);
+  assert.deepEqual(p.timers, [2000]);
+  p.ctx.fetch = async () => json({ v: 'v1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['a']) });
+  await p.poll();
+  assert.equal(p.els['sh-alert'].hidden, true);
+  p.ctx.fetch = async () => ({ status: 404, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/plain' } });
+  await p.poll();
+  assert.equal(p.els['sh-turns'].innerHTML, '');
+  assert.equal(p.els['sh-title'].textContent, '공유가 끝났어요');
+});

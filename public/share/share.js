@@ -26,26 +26,35 @@ const STATUS = { working: 'Working', waiting: 'Needs approval', idle: 'Idle', en
 let since = '', expiresAt = 0, skew = 0, snap = null, stopped = false, cmdsOpen = false;
 
 const note = (text) => { $('sh-note').textContent = text; $('sh-note').hidden = !text; };
+// 연결 · 인증 문제는 머리(늘 보이는 자리)에 — 목록 맨 위 안내는 아래를 보고 있으면 안 보여서, 새 내용이 안 오는 줄 모르고 지나갔다(2026-12-02 실사용)
+const alertBar = (text, reopen = false) => { $('sh-alert').hidden = !text; $('sh-alert-text').textContent = text; $('sh-reopen').hidden = !reopen; };
 const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
+
+// 초대 모드의 Cloudflare Access 인증이 끝나면 피드 요청이 로그인으로 넘어가거나(302) 로그인 HTML 이 온다 —
+// 그 길을 따라가지 않고(redirect: manual — 뒤에서 인증 흐름을 건드리지 않게) 알아채서, 묻기를 멈추고 링크를 다시 열라고 안내한다
+const authEnded = (r) => r.type === 'opaqueredirect' || r.redirected || r.status === 401 || r.status === 403
+  || (r.ok && !/^application\/json\b/i.test(r.headers.get('content-type') || ''));
 
 async function poll() {
   try {
-    const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store' });
+    const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
     if (r.status === 404) return end();
+    if (authEnded(r)) { stopped = true; return alertBar(t('Sign-in ended — open the link again'), true); }
     if (r.status === 429) {
       const j = await r.json().catch(() => ({}));
-      note(j.busy === 'viewers' ? t('Too many viewers right now — retrying…') : t('Busy — retrying…'));
+      alertBar(j.busy === 'viewers' ? t('Too many viewers right now — retrying…') : t('Busy — retrying…'));
       return later(5000);
     }
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
+    alertBar('');
     expiresAt = j.expiresAt;
     skew = j.now - Date.now(); // 이 기기 시계가 달라도 남은 시간은 공유한 Mac 기준으로
     if (!j.same) { since = j.v; snap = j.snap; render(); }
     note(snap.turns.length ? '' : t('No prompts yet'));
     meta();
   } catch {
-    note(t('Connection lost — retrying…'));
+    alertBar(t('Connection lost — retrying…'));
   }
   later(2000);
 }
@@ -64,6 +73,7 @@ function end() {
   document.querySelector('.sh-meta').hidden = true;
   $('sh-dot').className = 'dot-s ended';
   $('sh-status').textContent = '';
+  alertBar('');
   $('sh-title').textContent = t('This share has ended');
   note(t('The owner turned it off or it expired. Ask for a new link if you need it.'));
 }

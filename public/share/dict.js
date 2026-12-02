@@ -22,6 +22,8 @@ const SHARE_KO = {
   'Too many viewers right now — retrying…': '지금 보는 사람이 너무 많아요 — 다시 시도하는 중…',
   'Busy — retrying…': '요청이 많아요 — 다시 시도하는 중…',
   'Connection lost — retrying…': '연결이 끊겼어요 — 다시 시도하는 중…',
+  'Sign-in ended — open the link again': '인증이 끝났어요 — 링크를 다시 열어 주세요',
+  'Open the link again': '링크 다시 열기',
   'Copy code': '코드 복사',
   'Copied': '복사했어요',
 };
