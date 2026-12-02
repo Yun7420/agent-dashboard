@@ -17,6 +17,7 @@ body { display: block; height: auto; min-height: 100vh; overflow: auto; max-widt
 #sh-main { padding: var(--sp-3) 0 var(--sp-5); }
 .sh-alert { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: 8px; border-left: 3px solid var(--waiting); background: var(--waiting-bg); color: var(--waiting-text); font-size: 13px; }
 .sh-alert[hidden], .sh-alert a[hidden] { display: none; }
+.sh-alert-code { margin-left: var(--sp-2); color: var(--faint); font: 11px var(--mono); }
 .sh-alert a { margin-left: var(--sp-2); color: var(--waiting-text); font-weight: 600; }
 .sh-enter { max-width: 360px; margin: var(--sp-6) auto; padding: var(--sp-5); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); }
 .sh-enter[hidden], #sh-main[hidden] { display: none; }

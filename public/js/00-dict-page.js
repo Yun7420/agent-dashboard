@@ -134,6 +134,7 @@ const KO_PAGE = {
   "Viewers enter a 6-digit PIN you send separately": "따로 전한 6자리 PIN 을 넣고 들어와요",
   "Email invite": "이메일 초대",
   "Signs in with a one-time code sent to their email": "이메일로 받은 일회용 코드로 인증해요",
+  "Refreshing may ask for the email code again — if people open and close it often, link + PIN is easier": "새로고침하면 이메일 코드를 다시 물을 수 있어요. 자주 열고 닫으면 링크 + PIN 이 편해요",
   "Emails (one per line, up to 20)": "이메일(한 줄에 하나, 20개까지)",
   "Time": "시간",
   "15 min": "15분",

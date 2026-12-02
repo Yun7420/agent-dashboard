@@ -22,7 +22,7 @@ const SHARE_KO = {
   'Too many viewers right now — retrying…': '지금 보는 사람이 너무 많아요 — 다시 시도하는 중…',
   'Busy — retrying…': '요청이 많아요 — 다시 시도하는 중…',
   'Connection lost — retrying…': '연결이 끊겼어요 — 다시 시도하는 중…',
-  'Sign-in ended — open the link again': '인증이 끝났어요 — 링크를 다시 열어 주세요',
+  'Need to check sign-in again — open the link again (it may ask for an email code: enter the new code sent to the same email)': '인증을 다시 확인해야 해요 — 링크를 다시 열어 주세요(이메일 코드를 다시 물을 수 있어요 — 같은 이메일로 받은 새 코드를 넣으면 돼요)',
   'Open the link again': '링크 다시 열기',
   'Enter the PIN': 'PIN 을 넣어 주세요',
   'Ask the person who shared this link for the 6-digit PIN.': '이 링크를 보낸 사람에게 6자리 PIN 을 받아 넣어 주세요.',

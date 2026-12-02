@@ -10,18 +10,18 @@ const read = (p) => fs.readFileSync(new URL(`../public/${p}`, import.meta.url), 
 const json = (body) => ({ status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, json: async () => body });
 const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turns: prompts.map((p) => ({ at: '2026-12-02T00:00:00Z', prompt: p, reply: '답', tools: 0, from: null })), commands: [] });
 
-function load(responses, store = {}) {
+function load(responses, store = {}, { storageBlocked = false } = {}) {
   const els = {};
   const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {} });
-  const calls = [], timers = [], saved = {};
+  const calls = [], timers = [], saved = {}, reloads = [];
   const ctx = vm.createContext({
-    navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
     setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js']) vm.runInContext(read(f), ctx, { filename: f });
-  return { ctx, els, calls, timers, saved, poll: () => vm.runInContext('poll()', ctx) };
+  return { ctx, els, calls, timers, saved, reloads, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -42,22 +42,36 @@ test('새 줄: 다음 폴링이 since=<지난 v> 로 묻고, 바뀐 스냅샷이
   assert.equal(p.els['sh-alert'].hidden, true);
 });
 
-test('인증 끝: 로그인으로 넘김(opaqueredirect · redirected · 401/403) · JSON 이 아닌 응답이면 묻기를 멈추고 머리에 「다시 열기」', async () => {
+test('인증 끝(이메일 초대 · Access): 처음엔 페이지를 한 번 새로 고침 · 60초 안에 또 걸리면 새로고침 없이 안내 + 진단 코드 · 저장소가 막히면 안내만', async () => {
   const cases = [
-    { status: 0, ok: false, type: 'opaqueredirect', redirected: false, headers: { get: () => null } },
-    { status: 200, ok: true, type: 'basic', redirected: true, headers: { get: () => 'text/html' } },
-    { status: 403, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } },
-    { status: 401, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } }, // Access 의 HTML 401 (우리 PIN 401 은 JSON)
-    { status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'text/html; charset=utf-8' } }, // Access 로그인 HTML
+    [{ status: 0, ok: false, type: 'opaqueredirect', redirected: false, headers: { get: () => null } }, '(0 opaqueredirect)'],
+    [{ status: 200, ok: true, type: 'basic', redirected: true, headers: { get: () => 'text/html' } }, '(200 basic redirected text/html)'],
+    [{ status: 403, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } }, '(403 basic text/html)'],
+    [{ status: 401, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/html' } }, '(401 basic text/html)'], // Access 의 HTML 401 (우리 PIN 401 은 JSON)
+    [{ status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'text/html; charset=utf-8' } }, '(200 basic text/html)'], // Access 로그인 HTML
   ];
-  for (const r of cases) {
-    const p = load([r]);
+  for (const [r, code] of cases) {
+    const store = {};
+    const first = load([r], store);
     await tick();
-    assert.equal(p.els['sh-alert'].hidden, false, JSON.stringify(r));
-    assert.equal(p.els['sh-alert-text'].textContent, '인증이 끝났어요 — 링크를 다시 열어 주세요');
-    assert.equal(p.els['sh-reopen'].hidden, false);
-    assert.deepEqual(p.timers, [], '더 묻지 않는다');
+    assert.equal(first.reloads.length, 1, code); // 처음은 새로 고침(조용한 재인증 또는 코드 화면)
+    assert.ok(Number(store['ad-share-reload']) > 0);
+    const again = load([r], store); // 새로 고친 뒤 60초 안에 또
+    await tick();
+    assert.equal(again.reloads.length, 0, code);
+    assert.equal(again.els['sh-alert'].hidden, false);
+    assert.equal(again.els['sh-alert-text'].textContent, '인증을 다시 확인해야 해요 — 링크를 다시 열어 주세요(이메일 코드를 다시 물을 수 있어요 — 같은 이메일로 받은 새 코드를 넣으면 돼요)');
+    assert.equal(again.els['sh-alert-code'].textContent, code); // 진단: 상태 · 종류만
+    assert.equal(again.els['sh-reopen'].hidden, false);
+    assert.deepEqual(again.timers, [], '더 묻지 않는다');
   }
+  const blocked = load([cases[0][0]], {}, { storageBlocked: true });
+  await tick();
+  assert.equal(blocked.reloads.length, 0); // 고리가 될 수 있어 자동 새로고침 안 함
+  assert.equal(blocked.els['sh-alert'].hidden, false);
+  const pin = load([res(401, { enter: true })]);
+  await tick();
+  assert.equal(pin.reloads.length, 0); // 링크 + PIN 의 401 은 입장 화면(새로고침 아님)
 });
 
 test('연결 끊김: 머리에 알리고 계속 묻다가, 다시 되면 지운다 · 404(꺼짐)는 내용을 지우고 끝', async () => {

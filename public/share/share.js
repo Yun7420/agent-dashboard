@@ -33,7 +33,7 @@ let since = '', expiresAt = 0, skew = 0, snap = null, stopped = false, cmdsOpen 
 
 const note = (text) => { $('sh-note').textContent = text; $('sh-note').hidden = !text; };
 // 연결 · 인증 문제는 머리(늘 보이는 자리)에 — 목록 맨 위 안내는 아래를 보고 있으면 안 보여서, 새 내용이 안 오는 줄 모르고 지나갔다(2026-12-02 실사용)
-const alertBar = (text, reopen = false) => { $('sh-alert').hidden = !text; $('sh-alert-text').textContent = text; $('sh-reopen').hidden = !reopen; };
+const alertBar = (text, reopen = false, code = '') => { $('sh-alert').hidden = !text; $('sh-alert-text').textContent = text; $('sh-reopen').hidden = !reopen; $('sh-alert-code').textContent = code; };
 const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
 
 // 초대 모드의 Cloudflare Access 인증이 끝나면 피드 요청이 로그인으로 넘어가거나(302) 로그인 HTML 이 온다 —
@@ -41,12 +41,28 @@ const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
 const isJson = (r) => /^application\/json\b/i.test(r.headers.get('content-type') || '');
 const authEnded = (r) => r.type === 'opaqueredirect' || r.redirected || ((r.status === 401 || r.status === 403) && !isJson(r)) || (r.ok && !isJson(r));
 
+// 인증이 끝난 듯할 때(이메일 초대 — Cloudflare Access): 피드(fetch)는 Access 의 다른 주소 로그인을 따라가지 못하지만, 페이지 열기(최상위 탐색)는
+// 조용히 다시 인증되거나 코드 화면으로 간다 → 처음 한 번은 페이지를 새로 고친다. 60초 안에 또 걸리면(고리 막기) · 저장소가 막혔으면 안내만.
+// 안내 끝에 어떤 조건이 걸렸는지 작은 진단 코드(상태 · 종류 · 내용 종류만 — 주소 · 쿠키 · 비밀은 넣지 않는다)
+const RELOAD_KEY = 'ad-share-reload';
+function authLost(r) {
+  stopped = true;
+  const kind = (r.headers.get('content-type') || '').split(';')[0].trim();
+  const code = `(${r.status} ${r.type}${r.redirected ? ' redirected' : ''}${kind ? ` ${kind}` : ''})`;
+  let last = null;
+  try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0; } catch { /* 저장소 막힘 — 자동 새로고침 안 함(고리가 될 수 있어서) */ }
+  if (last !== null && Date.now() - last > 60_000) {
+    try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); location.reload(); return; } catch { /* 안내로 */ }
+  }
+  alertBar(t('Need to check sign-in again — open the link again (it may ask for an email code: enter the new code sent to the same email)'), true, code);
+}
+
 async function poll() {
   try {
     const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
     if (r.status === 404) return end();
     if (r.status === 401 && isJson(r)) return showEnter(); // 「링크 + PIN」 입장 전(우리 서버의 JSON 401 — Access 의 HTML 401 과 다름)
-    if (authEnded(r)) { stopped = true; return alertBar(t('Sign-in ended — open the link again'), true); }
+    if (authEnded(r)) return authLost(r);
     if (r.status === 429) {
       const j = await r.json().catch(() => ({}));
       alertBar(t(BUSY[j.busy] ?? BUSY.requests)); // 이유는 서버가 코드로(전체 · 같은 곳 · 요청 수)
@@ -85,7 +101,7 @@ async function submitEnter(e) {
   try {
     const r = await fetch('./enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin, ...(name ? { name } : {}) }), redirect: 'manual' });
     if (r.status === 404) return end();
-    if (authEnded(r)) { $('sh-enter').hidden = true; $('sh-main').hidden = false; return alertBar(t('Sign-in ended — open the link again'), true); }
+    if (authEnded(r)) { $('sh-enter').hidden = true; $('sh-main').hidden = false; return authLost(r); }
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
       try { if (name) localStorage.setItem(NAME_KEY, name); } catch { /* 저장소 막힘 */ }
