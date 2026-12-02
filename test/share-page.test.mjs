@@ -12,7 +12,7 @@ const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turn
 
 function load(responses, store = {}, { storageBlocked = false, wide = false } = {}) {
   const els = {};
-  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }) });
+  const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, attrs: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? ''; }, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ width: 1000, height: 800, left: 0, top: 0 }), parentElement: null, append(c) { c.parentElement = this; }, insertBefore(c) { c.parentElement = this; } });
   const calls = [], timers = [], saved = {}, reloads = [], intervals = [];
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: (q) => ({ matches: wide && q.includes('min-width'), addEventListener() {} }), addEventListener() {},
@@ -21,7 +21,7 @@ function load(responses, store = {}, { storageBlocked = false, wide = false } = 
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   ctx.window = ctx;
-  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/org.js', 'share/cursor.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/wide.js', 'share/org.js', 'share/cursor.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { ctx, els, calls, timers, saved, reloads, intervals, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -218,9 +218,11 @@ test('대시보드 보기 · 넓은 화면: 조직도(도구 → 폴더 → 세�
   assert.match(svg, />Claude Code</);
   assert.match(svg, />Codex</);
   assert.match(svg, /CPU 12%/);
-  assert.match(p.els['sh-org-locked'].innerHTML, /잠긴 세션 2개/);
-  assert.equal(p.els['sh-org-locked'].hidden, false);
-  assert.equal(p.els['sh-org-usage'].textContent, '5시간 60% 남음');
+  assert.match(p.els['sh-side'].innerHTML, /잠긴 세션 2개/); // 왼쪽 목록 맨 아래 한 줄
+  assert.equal((p.els['sh-side'].innerHTML.match(/data-sid=/g) ?? []).length, 2);
+  assert.match(p.els['sh-usage'].innerHTML, /5시간 60% 남음/);
+  assert.match(p.els['sh-chips'].innerHTML, /승인 필요<\/span><b>1<\/b>/);
+  assert.match(p.els['sh-chips'].innerHTML, /작업 중<\/span><b>2<\/b>/); // 잠긴 작업 중 2 포함
   assert.equal(p.els['sh-note'].textContent, '조직도에서 세션을 누르면 대화가 여기 보여요');
   // 노드를 누르면 오른쪽 칸에 그 세션 대화
   p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 's1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['고른 세션']) }); };
@@ -295,4 +297,36 @@ test('서로의 커서 · 보기 페이지: 피드에 cursors 가 없으면 보�
   narrow.ctx.fetch = async (url, opts) => { narrow.calls.push({ url, opts }); return json({ cursors: [] }); };
   await runAll(narrow);
   assert.equal(presenceCalls(narrow).length, 0);
+});
+
+test('4545 같은 3단(넓은 화면): 머리 CPU 칩(숫자 · 압력 색) · 왼쪽 카드(이스케이프 · 폴더 · 서브 N) · 조직도 화살표는 판에 있는 두 세션 사이만 「→ N」 · 서브에이전트는 「진행 중 N개」 · 「완료 N개」 칸 · 좁은 화면은 목록만', async () => {
+  const A = 'AAAAAAAAAAAAAAAA', B = 'BBBBBBBBBBBBBBBB';
+  const dash = { kind: 'dash', usage: {}, locked: {}, sys: { cpu: 18, mem: { used: 12025908428, total: 17179869184 }, pressure: 'warn' },
+    sessions: [
+      { id: A, status: 'working', tool: 'claude', title: '<i>Lead</i>', folder: 'proj', lastAt: new Date(Date.now() - 90_000).toISOString(), cpu: 12, mem: null, subs: { running: 1, done: 3 } },
+      { id: B, status: 'idle', tool: 'codex', title: 'Ops', folder: 'proj', lastAt: null, cpu: null, mem: null },
+    ],
+    links: [{ from: A, to: B, n: 38 }, { from: B, to: A, n: 24 }, { from: A, to: 'ZZZZZZZZZZZZZZZZ', n: 5 }] };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })], {}, { wide: true });
+  await tick();
+  assert.equal(p.els['sh-sys'].textContent, 'CPU 18/100% · 메모리 11.2/16GB');
+  assert.match(p.els['sh-sys'].className, /warn/);
+  const side = p.els['sh-side'].innerHTML;
+  assert.match(side, /&lt;i&gt;Lead&lt;\/i&gt;/);
+  assert.doesNotMatch(side, /<i>/);
+  assert.match(side, /proj · 1분 전 · 서브 4/);
+  const svg = p.els['sh-vp'].innerHTML;
+  assert.equal((svg.match(/class="link"/g) ?? []).length, 2); // 판에 없는 id 로 가는 화살표는 그리지 않음
+  assert.match(svg, />→ 38</);
+  assert.match(svg, />← 24</);
+  assert.match(svg, />진행 중 1개</);
+  assert.doesNotMatch(svg, /NaN|undefined/); // 쌓인 서브에이전트 칸도 크기 · 자리가 숫자
+  assert.match(svg, />완료 3개</);
+  assert.doesNotMatch(svg, /ZZZZ/);
+  // 좁은 화면: 머리줄 · 왼쪽 목록 없이 지금 목록
+  const n = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })]);
+  await tick();
+  assert.notEqual(n.els['sh-side']?.hidden, false);
+  assert.equal(n.els['sh-side']?.innerHTML ?? '', '');
+  assert.match(n.els['sh-dash'].innerHTML, /data-sid="AAAAAAAAAAAAAAAA"/);
 });

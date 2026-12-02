@@ -12,12 +12,22 @@
 <link rel="stylesheet" href="./base.css">
 <link rel="stylesheet" href="./share.css">
 <link rel="stylesheet" href="./org.css">
+<link rel="stylesheet" href="./wide.css">
 </head>
 <body>
-<!-- 대시보드 보기 · 넓은 화면만(dash.js · org.js): 왼쪽 조직도 — 오른쪽 칸(머리 · 대화)은 아래 그대로 -->
+<!-- 대시보드 보기 · 넓은 화면만(wide.js): 4545 와 같은 머리줄 · 왼쪽 세션 목록 -->
+<div class="sh-top" id="sh-top" hidden>
+  <span class="sh-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-6 5M12 11.5l6 5"/></svg></span>
+  <b class="sh-brand">Agent <span>Dashboard</span></b>
+  <span class="sh-top-title" data-i18n="Dashboard (view only)"></span>
+  <span class="sh-sys" id="sh-sys" hidden></span>
+</div>
+<aside class="sh-side" id="sh-side" aria-label="Sessions" hidden></aside>
+<!-- 넓은 화면 가운데 조직도(org.js) — 오른쪽 대화 칸(머리 · 대화)은 아래 그대로 -->
 <section class="sh-org" id="sh-org" hidden>
-  <div class="sh-org-bar"><b data-i18n="Dashboard"></b><span id="sh-org-usage"></span><span class="sh-org-locked" id="sh-org-locked" hidden></span></div>
-  <svg id="sh-graph" aria-label="Dashboard"><g id="sh-vp"></g><g id="sh-cur"></g></svg>
+  <div class="sh-chips" id="sh-chips" aria-label="Sessions by status"></div>
+  <svg id="sh-graph" aria-label="Dashboard"><defs><marker id="sh-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z"/></marker></defs><g id="sh-vp"></g><g id="sh-cur"></g></svg>
+  <div class="sh-usage" id="sh-usage" hidden></div>
   <p class="sh-org-empty" id="sh-org-empty" data-i18n="No running sessions" hidden></p>
   <div class="sh-zoom"><button type="button" id="sh-zoom-in" aria-label="Zoom in">+</button><button type="button" id="sh-zoom-out" aria-label="Zoom out">−</button><button type="button" id="sh-zoom-fit" aria-label="Fit">⌖</button></div>
 </section>
@@ -28,6 +38,7 @@
     <span class="dot-s" id="sh-dot"></span>
     <h1 id="sh-title"></h1>
     <span class="sh-status" id="sh-status"></span>
+    <button type="button" class="sh-close" id="sh-close" aria-label="Close">×</button>
   </div>
   <div class="sh-meta"><span class="sh-ro" data-i18n="Read-only"></span><span id="sh-exp"></span><span id="sh-crowd"></span></div>
   <p class="sh-alert" id="sh-alert" role="alert" hidden><span id="sh-alert-text"></span> <a id="sh-reopen" href="./" hidden data-i18n="Open the link again"></a> <small class="sh-alert-code" id="sh-alert-code"></small></p>
@@ -54,6 +65,7 @@
 <script src="./md.js"></script>
 <script src="./share.js"></script>
 <script src="./dash.js"></script>
+<script src="./wide.js"></script>
 <script src="./org.js"></script>
 <script src="./cursor.js"></script>
 </body>

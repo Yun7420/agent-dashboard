@@ -177,7 +177,7 @@ const handleCommand = createCommands({
 // 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에(서버를 여는 곳은 이 파일 하나라 여는 함수를 넘김) — 4545 의 입구 · 검사는 그대로.
 // 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다. 데모는 기본이 가짜 터널 — 진짜는 DASHBOARD_DEMO_REAL_TUNNEL=1(데모에서만)
 const share = createShareApi({
-  findSession, promptHistory: history.promptHistory, isLocked: lock.isLocked, sessions: () => feed.latest()?.sessions ?? [], usage: () => feed.latest()?.usage, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
+  findSession, promptHistory: history.promptHistory, isLocked: lock.isLocked, sessions: () => feed.latest()?.sessions ?? [], usage: () => feed.latest()?.usage, links: () => feed.latest()?.links ?? [], sysload: () => feed.latest()?.sysload, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
   listen: (handler) => new Promise((resolve, reject) => { const srv = http.createServer(handler).once('error', reject).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) })); }),
 });
 

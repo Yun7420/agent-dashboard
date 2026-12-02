@@ -1,13 +1,10 @@
 /* 대시보드 보기 공유 · 넓은 화면(900px 초과): 왼쪽 조직도 + 오른쪽 대화 칸. 노드 · 선 모양은 본체 03-graph.css(+ 11-center.css 의 .km)와 같은 값을
    이 페이지에 필요한 만큼만 옮겼다 — 본체 css 를 통째로 실으면 main · .empty · 폴더 메뉴 같은 본체 화면 구조 규칙이 이 페이지에 번져서. 색은 base.css 토큰만 */
-.sh-org { position: fixed; inset: 0 var(--pw) 0 0; overflow: hidden; border-right: 1px solid var(--border); background:
+.sh-org { position: fixed; top: var(--th); right: var(--pr); bottom: 0; left: var(--sw); overflow: hidden; background:
   radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0) 0 0 / 22px 22px,
   radial-gradient(ellipse 55% 60% at 0% 0%, var(--aurora-1), transparent 70%),
   radial-gradient(ellipse 45% 50% at 100% 0%, var(--aurora-2), transparent 70%), var(--bg); }
-.sh-org[hidden], .sh-org-locked[hidden], .sh-org-empty[hidden] { display: none; }
-.sh-org-bar { position: absolute; top: var(--sp-3); left: var(--sp-4); right: var(--sp-4); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); font-size: 12.5px; color: var(--dim); pointer-events: none; }
-.sh-org-bar b { color: var(--text); font-size: 14px; }
-.sh-org-locked { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 4px var(--sp-3); border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--faint); }
+.sh-org[hidden], .sh-org-empty[hidden] { display: none; }
 .sh-org-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--faint); pointer-events: none; }
 #sh-graph { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #sh-graph.drag { cursor: grabbing; }
@@ -44,10 +41,15 @@
 #sh-graph .edge.working { stroke: var(--working); }
 #sh-graph .dot { fill: var(--text); opacity: .8; }
 #sh-graph .dot.working { fill: var(--working); opacity: 1; }
+#sh-graph .node.sub rect { fill: var(--node-bg); }
+#sh-graph .node.more rect { fill: var(--bg); stroke-dasharray: 3 3; }
+#sh-graph .node.more text { fill: var(--dim); }
+#sh-graph .edge.lv4 { stroke: color-mix(in srgb, var(--ink) 42%, transparent); stroke-width: 1.1; }
+#sh-graph .link { fill: none; stroke: var(--peer); opacity: .85; }
+#sh-graph .link-label rect { fill: var(--peer-bg); stroke: color-mix(in srgb, var(--peer) 60%, transparent); }
+#sh-graph .link-label text { fill: var(--peer-text); font: 600 10px var(--sans); }
+#sh-arrow path { fill: var(--peer); }
 
-/* 넓은 화면 배치: 머리 · 대화 · 바닥글은 오른쪽 칸(--pw)으로, 좁은 목록은 숨김(조직도가 대신) */
-body.dash-wide { --pw: clamp(380px, 36vw, 560px); max-width: var(--pw); margin: 0 0 0 auto; }
-body.dash-wide #sh-dash { display: none; }
 /* 주인 커서(cursor.js) — 보간은 스크립트가, 모양만 여기 */
 #sh-cur { pointer-events: none; }
 .sh-cursor path { fill: var(--accent); stroke: var(--bg); stroke-width: 1.2; }

@@ -1,8 +1,9 @@
 // 대시보드 보기 공유의 조직도(넓은 화면 — dash.js 가 부른다): 본체 조직도(public/js/03-graph.js)와 같은 모양 · 같은 노드 글(이름 · 상태 · CPU · 메모리)을
 // 이 페이지에 필요한 만큼만 작게 따로 그린다. 본체 그리기는 본체 상태(state · 고른 세션 · 패널 · 접기 저장)에 묶여 있어 떼어 오면 본체를 크게 고쳐야 해서.
 // 읽기 전용: 노드를 누르면 그 세션 대화를 오른쪽에 여는 것 · 끌어 옮기기 · 확대 축소뿐 — 순서 바꾸기 · 접기 · 폴더 열기 · 메시지 화살표는 없다.
-// 잠긴 세션은 서버가 줄로 보내지 않으니(locked: {상태: 개수}) 노드 · 폴더 상자도 생기지 않는다
-const ORG = { NODE_W: 152, NODE_H: 54, SES_H: 82, GAP_X: 20, GAP_Y: 64 }; // 본체 03-graph.js 와 같은 값
+// 잠긴 세션은 서버가 줄로 보내지 않으니(locked: {상태: 개수}) 노드 · 폴더 상자도 생기지 않는다.
+// 서브에이전트 · 세션 사이 메시지는 개수만 온다(이름 · 설명 · 글 없음) — 「진행 중 N」 · 「완료 N개」 칸, 화살표 「→ N」
+const ORG = { NODE_W: 152, NODE_H: 54, SES_H: 82, GAP_X: 20, GAP_Y: 64, SUB_W: 136, SUB_H: 44 }; // 본체 03-graph.js 와 같은 값(화살표가 있으면 GAP_Y 104)
 const TOOL_LABEL = { claude: 'Claude Code', codex: 'Codex' };
 const TOOL_MARK = { claude: 'C', codex: 'X' };
 // class 에 넣는 값은 허용 목록만(서버도 정해진 값만 보내지만 화면에서 한 번 더 — 겹 방어)
@@ -25,7 +26,7 @@ function orgTree(sessions) {
     for (const [folder, items] of byFolder) {
       grp.children.push({ kind: 'group', proj: true, label: folder, status: rank(items), children: items.map((s) => ({
         kind: 'session', id: s.id, tool, label: s.title, status: okStatus(s.status), sub: t(STATUS[s.status] ?? 'Idle'),
-        load: s.cpu != null ? { cpu: `CPU ${s.cpu}%`, mem: s.mem != null ? `${t('Memory')} ${dashMem(s.mem)}` : '' } : null, children: [],
+        load: s.cpu != null ? { cpu: `CPU ${s.cpu}%`, mem: s.mem != null ? `${t('Memory')} ${dashMem(s.mem)}` : '' } : null, children: subNodes(s.subs),
       })) });
     }
     root.children.push(grp);
@@ -33,10 +34,24 @@ function orgTree(sessions) {
   return root;
 }
 
+// 서브에이전트: 개수만 — 진행 중은 한 칸(본체는 하나씩, 이름이 없어 묶음), 끝난 것은 「완료 N개」(본체와 같은 접힌 칸)
+const subNodes = (x) => {
+  const n = (v) => (Number.isInteger(v) && v > 0 ? Math.min(v, 999) : 0);
+  const run = n(x?.running), done = n(x?.done);
+  return [...(run ? [{ kind: 'sub', label: t('{n} running', { n: run }), status: 'working', children: [] }] : []), ...(done ? [{ kind: 'sub', more: true, label: t('{n} done', { n: done }), status: 'ended', children: [] }] : [])];
+};
+
+let orgGapY = ORG.GAP_Y;
 function orgLayout(node, depth = 0, x0 = 0) {
-  node.w = ORG.NODE_W;
-  node.h = node.kind === 'session' ? ORG.SES_H : ORG.NODE_H;
-  node.y = depth * (ORG.NODE_H + ORG.GAP_Y);
+  node.w = node.kind === 'sub' ? ORG.SUB_W : ORG.NODE_W;
+  node.h = node.kind === 'sub' ? ORG.SUB_H : node.kind === 'session' ? ORG.SES_H : ORG.NODE_H;
+  node.y = depth * (ORG.NODE_H + orgGapY);
+  // 서브에이전트는 세션 아래에 세로로 쌓는다(본체와 같은 자리)
+  if (node.children.length && node.children.every((c) => c.kind === 'sub')) {
+    node.x = x0;
+    node.children.forEach((c, i) => { c.w = ORG.SUB_W; c.h = ORG.SUB_H; c.x = x0 + (ORG.NODE_W - ORG.SUB_W) / 2 + 10; c.y = node.y + node.h + 18 + i * (ORG.SUB_H + 8); c.stacked = true; });
+    return x0 + ORG.NODE_W + ORG.GAP_X;
+  }
   if (!node.children.length) { node.x = x0; return x0 + node.w + ORG.GAP_X; }
   let x = x0;
   for (const c of node.children) x = orgLayout(c, depth + 1, x);
@@ -55,16 +70,17 @@ const orgRows = ({ h, sub, load }) => { const y = sub ? h / 2 - (load ? 17 : 4) 
 
 // 나무 → SVG 글(선 + 노드). sel = 오른쪽에 연 세션의 id. 글은 모두 esc — 이름 · 폴더는 공유한 사람의 글이라.
 // 도구 표식 색은 class(.km.claude · .km.codex) 로 — CSP 가 style 속성을 막아서(본체는 style="--k:…")
-function orgSvg(tree, sel) {
+function orgSvg(tree, sel, links = []) {
   let edges = '', nodes = '';
   const walk = (n, depth = 0) => {
     for (const c of n.children) {
       const lv = `lv${Math.min(4, depth + 1)}`, hot = c.status === 'working' ? 'working' : '';
+      if (c.stacked) { edges += `<path class="edge stack ${lv} ${hot}" d="M${n.x + 10},${n.y + n.h} V${c.y + c.h / 2} H${c.x}"/>`; walk(c, depth + 1); continue; }
       const x1 = n.x + n.w / 2, y1 = n.y + n.h, x2 = c.x + c.w / 2, y2 = c.y, my = (y1 + y2) / 2;
       edges += `<path class="edge ${lv} ${hot}" d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/><circle class="dot ${hot}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
       walk(c, depth + 1);
     }
-    const cls = ['node', n.proj ? 'proj' : '', n.kind !== 'session' ? 'group' : '', okStatus(n.status), n.id && n.id === sel ? 'sel' : ''].join(' ');
+    const cls = ['node', n.proj ? 'proj' : '', n.kind === 'sub' ? 'sub' : n.kind !== 'session' ? 'group' : '', n.more ? 'more' : '', n.kind === 'sub' ? (n.more ? 'ended' : 'working') : okStatus(n.status), n.id && n.id === sel ? 'sel' : ''].join(' ');
     const max = Math.floor((n.w - 14 - (okTool(n.tool) ? 32 : 0)) / 7.4), subMax = Math.floor((n.w - 12) / 6.4), r = orgRows(n);
     const mark = okTool(n.tool) ? `<g class="km ${okTool(n.tool)}"><circle cx="14" cy="14" r="7"/><text x="14" y="17.5" text-anchor="middle">${TOOL_MARK[n.tool]}</text></g>` : '';
     nodes += `<g class="${cls}"${n.id ? ` data-sid="${esc(n.id)}" role="button" tabindex="0"` : ''} transform="translate(${n.x},${n.y})"><rect width="${n.w}" height="${n.h}" rx="10"/>${mark}`
@@ -74,22 +90,43 @@ function orgSvg(tree, sel) {
       + '</g>';
   };
   walk(tree);
-  return edges + nodes;
+  return edges + nodes + orgLinks(tree, links);
+}
+// 세션 사이 메시지: 보낸 세션 위에서 받은 세션 위로 휘는 화살표 + 「→ N」(본체 drawLinks 와 같은 모양 — 글 · 시각 없이 개수만, 늘 실선)
+function orgLinks(tree, links) {
+  const pos = new Map();
+  (function each(n) { if (n.kind === 'session') pos.set(n.id, n); n.children.forEach(each); })(tree);
+  const has = new Set(links.map((l) => `${l.from}>${l.to}`));
+  let out = '';
+  for (const l of links) {
+    const a = pos.get(l.from), b = pos.get(l.to), n = Number.isInteger(l.n) ? Math.max(1, Math.min(99, l.n)) : 0;
+    if (!a || !b || !n) continue;
+    const both = has.has(`${l.to}>${l.from}`), ltr = a.x < b.x, off = both ? 12 : 0;
+    const x1 = a.x + a.w / 2 + (ltr ? off : -off), x2 = b.x + b.w / 2 + (ltr ? -off : off), y1 = a.y, y2 = b.y;
+    const h = 30 + Math.min(18, Math.abs(x2 - x1) * 0.05) + (both && ltr ? 26 : 0);
+    const d = `M${x1},${y1} C${x1},${y1 - h} ${x2},${y2 - h} ${x2},${y2 - 3}`;
+    out += `<path class="link" d="${d}" stroke-width="${Math.min(2.8, 1.1 + Math.log2(n) * 0.4).toFixed(2)}" marker-end="url(#sh-arrow)"/>`
+      + `<g class="link-label" transform="translate(${(x1 + x2) / 2},${y1 - h * 0.75})"><rect x="-20" y="-9" width="40" height="18" rx="9"/><text text-anchor="middle" y="3.5">${ltr ? '→' : '←'} ${n}</text></g>`;
+  }
+  return out;
 }
 
 // 그리기 + 처음 · 모양이 바뀔 때만 화면에 맞춤(본체처럼 1배 아래로는 줄이지 않음 — 넓으면 끌어서 본다)
-function drawOrg(sessions, sel) {
+function drawOrg(sessions, sel, links = []) {
   const tree = orgTree(sessions);
   $('sh-org-empty').hidden = tree.children.length > 0;
+  orgGapY = links.length ? 104 : ORG.GAP_Y; // 본체처럼 화살표 자리
   orgLayout(tree);
   const b = orgBounds(tree), sig = `${b.x2 | 0}x${b.y2 | 0}`;
   if (sig !== orgView.sig) { orgView.sig = sig; orgView.init = false; }
-  $('sh-vp').innerHTML = tree.children.length ? orgSvg(tree, sel) : '';
+  $('sh-vp').innerHTML = tree.children.length ? orgSvg(tree, sel, links) : '';
   orgNodes = [];
   (function each(n) { if (n.kind === 'session') orgNodes.push({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }); n.children.forEach(each); })(tree);
   const box = $('sh-graph').getBoundingClientRect?.() ?? { width: 0, height: 0 };
   if (!orgView.init && box.width) {
-    const k = Math.max(0.7, Math.min(1.2, (box.width - 48) / (b.x2 - b.x1), (box.height - 120) / (b.y2 - b.y1)));
+    // 본체 autoFit 과 같은 식(1배 아래로는 줄이지 않음 — 글자 · 노드 크기가 4545 와 같은 느낌이어야 커서 자리가 맞아 보인다)
+    const fitW = (box.width - 48) / (b.x2 - b.x1), fitH = (box.height - 16) / (b.y2 - b.y1);
+    const k = Math.max(1, Math.min(1.2, fitW, Math.max(fitH, Math.min(fitW, 0.7))));
     orgView.k = k;
     orgView.x = Math.max(24 - b.x1 * k, (box.width - (b.x2 - b.x1) * k) / 2 - b.x1 * k);
     orgView.y = 72 - b.y1 * k;
@@ -121,5 +158,5 @@ function orgZoom(f, mx, my) {
   const mid = () => { const r = svg.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
   $('sh-zoom-in').addEventListener('click', () => orgZoom(1.2, ...mid()));
   $('sh-zoom-out').addEventListener('click', () => orgZoom(1 / 1.2, ...mid()));
-  $('sh-zoom-fit').addEventListener('click', () => { orgView.init = false; orgView.sig = ''; if (dashSnap) drawOrg(dashSnap.sessions, focus); });
+  $('sh-zoom-fit').addEventListener('click', () => { orgView.init = false; orgView.sig = ''; if (dashSnap) drawOrg(dashSnap.sessions, focus, dashSnap.links ?? []); });
 })();

@@ -41,17 +41,13 @@ function renderDash() {
   note(!any ? t('No running sessions') : isWide() ? t('Select a session in the chart to read its conversation') : '');
   drawWide();
 }
-// 넓은 화면: 조직도 칸을 켜고(body.dash-wide — 좁은 목록은 CSS 가 숨김) 위 띠에 사용 한도 · 잠긴 세션
+// 넓은 화면: 4545 와 같은 3단(머리줄 · 왼쪽 목록 · 가운데 조직도 · 오른쪽 대화 칸 — 좁은 목록은 CSS 가 숨김). 머리줄 · 목록 · 칩 · 한도 띠는 wide.js
 function drawWide() {
   const wide = isWide();
   document.body.classList.toggle('dash-wide', wide);
   $('sh-org').hidden = !wide;
-  if (!wide) return;
-  $('sh-org-usage').textContent = dashUsage(dashSnap.usage);
-  const locked = lockedHtml(dashSnap.locked);
-  $('sh-org-locked').innerHTML = locked.html;
-  $('sh-org-locked').hidden = !locked.n;
-  drawOrg(dashSnap.sessions, focus);
+  renderWide();
+  if (wide) drawOrg(dashSnap.sessions, focus, dashSnap.links ?? []);
 }
 wideMq.addEventListener('change', () => { if (!dashSnap) return; orgView.init = false; if (!focus && snap?.kind === 'dash') renderDash(); else drawWide(); });
 
@@ -74,10 +70,13 @@ function openSession(id) {
   since = '';
   $('sh-dash').hidden = true;
   document.scrollingElement.dataset.seen = '';
-  if (isWide()) drawOrg(dashSnap.sessions, focus);
+  if (isWide()) { drawOrg(dashSnap.sessions, focus, dashSnap.links ?? []); renderWide(); }
   later(0);
 }
 $('sh-dash').addEventListener('click', (e) => { const b = e.target.closest('[data-sid]'); if (b) openSession(b.dataset.sid); });
 $('sh-graph').addEventListener('click', (e) => { const b = e.target.closest('[data-sid]'); if (b) openSession(b.dataset.sid); });
 $('sh-graph').addEventListener('keydown', (e) => { const b = e.target.closest?.('[data-sid]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(b.dataset.sid); } });
-$('sh-back').addEventListener('click', () => { focus = null; since = ''; later(0); });
+const closeSession = () => { focus = null; since = ''; if (isWide()) renderWide(); later(0); };
+$('sh-back').addEventListener('click', closeSession);
+$('sh-close').addEventListener('click', closeSession);
+$('sh-side').addEventListener('click', (e) => { const b = e.target.closest('[data-sid]'); if (b) openSession(b.dataset.sid); });

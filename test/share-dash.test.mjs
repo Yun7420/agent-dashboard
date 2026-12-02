@@ -27,7 +27,7 @@ const idOf = (k) => `id-${k.split(':')[1]}`.padEnd(16, '0');
 test('목록 판: 필드는 정해진 것만 · 진짜 key · cwd · 미리보기 없음 · 끝난 세션 빠짐 · 가림 적용 · 잠긴 세션은 상태별 개수만 · 순서 · 폴더는 마지막 이름', () => {
   const dropped = [];
   const snap = buildDashSnapshot({ sessions: SESS, usage: { fiveHour: { percent: 32.4, resetsAt: 1 }, sevenDay: null, enabled: true }, idOf, dropId: (k) => dropped.push(k), isLocked: (s) => locked.has(s.key), names: [] });
-  assert.deepEqual(Object.keys(snap).sort(), ['kind', 'locked', 'sessions', 'usage']);
+  assert.deepEqual(Object.keys(snap).sort(), ['kind', 'links', 'locked', 'sessions', 'sys', 'usage']);
   assert.deepEqual(snap.usage, { fiveHour: { percent: 32, resetsAt: 1 }, sevenDay: null });
   assert.deepEqual(snap.sessions.map((s) => s.id), ['claude:c', 'claude:a', 'claude:e', 'codex:f', 'claude:g'].map(idOf)); // 승인 필요 → 대기(최근순)
   assert.deepEqual(snap.locked, { working: 1 }); // 잠긴 세션은 줄이 아니라 개수만
@@ -151,4 +151,28 @@ test('세션 공유 시작: 열쇠 꼴 검사가 찾기보다 먼저 · 대시�
   t.release();
   assert.equal((await p).status, 200);
   await api.stop();
+});
+
+test('3단 배치 데이터: 화살표는 양쪽 다 판에 있는 세션만(잠김 · 끝남 · 목록 밖이면 통째로 뺌) · 개수만(99 까지) · 서브에이전트는 개수만 · 머리 칩은 숫자 + 압력 한 단어', () => {
+  const sessions = [
+    { key: 'claude:a', title: 'A', status: 'idle', tool: 'claude', project: 'p', subagents: [{ type: 'Explore', description: '비밀 설명', done: false }, { type: 'Plan', description: 'x', done: true }, { done: true }] },
+    { key: 'claude:b', title: 'B', status: 'working', tool: 'claude', project: 'p', subagents: [] },
+    { key: 'claude:c', title: 'Locked', status: 'idle', tool: 'claude', project: 'q', subagents: [{ type: 'Secret', done: false }] },
+    { key: 'claude:d', title: 'Done', status: 'ended', tool: 'claude', project: 'p' },
+  ];
+  const links = [
+    { from: 'claude:a', to: 'claude:b', count: 150, lastAt: '2026-12-02T01:00:00Z', lastText: '비밀 메시지' },
+    { from: 'claude:b', to: 'claude:a', count: 3, lastAt: 't', lastText: 'y' },
+    { from: 'claude:a', to: 'claude:c', count: 5, lastText: '잠긴 쪽' }, { from: 'claude:c', to: 'claude:b', count: 2 },
+    { from: 'claude:a', to: 'claude:d', count: 1 }, { from: 'claude:a', to: 'claude:zz', count: 1 }, { from: 'claude:a', to: 'claude:a', count: 1 },
+  ];
+  const snap = buildDashSnapshot({ sessions, usage: null, links, sys: { cpu: 18.4, cores: 10, memUsed: 12e9, memTotal: 17179869184, pressure: 'warn' }, idOf, isLocked: (s) => s.key === 'claude:c' });
+  assert.deepEqual(snap.links, [{ from: idOf('claude:a'), to: idOf('claude:b'), n: 99 }, { from: idOf('claude:b'), to: idOf('claude:a'), n: 3 }]);
+  const a = snap.sessions.find((s) => s.title === 'A'), b = snap.sessions.find((s) => s.title === 'B');
+  assert.deepEqual(a.subs, { running: 1, done: 2 });
+  assert.equal(b.subs, undefined); // 0 이면 필드 없음
+  assert.deepEqual(snap.sys, { cpu: 18, mem: { used: 12e9, total: 17179869184 }, pressure: 'warn' });
+  assert.equal(buildDashSnapshot({ sessions: [], idOf, sys: { cpu: null, memUsed: null, memTotal: null, pressure: 'normal' } }).sys.pressure, null);
+  const json = JSON.stringify(snap);
+  for (const leak of ['비밀', 'Explore', 'Plan', 'Secret', '2026-12-02T01:00:00Z', 'lastText', 'claude:', 'cores', 'Locked']) assert.ok(!json.includes(leak), leak);
 });
