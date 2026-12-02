@@ -10,6 +10,7 @@ body { display: block; height: auto; min-height: 100vh; overflow: auto; max-widt
 .sh-status[data-s="waiting"] { color: var(--waiting-text); }
 .sh-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); padding-left: 15px; font-size: 12px; color: var(--dim); }
 .sh-ro { color: var(--accent-text); font-weight: 600; }
+.sh-meta[hidden] { display: none; }
 .sh-meta span + span::before { content: '·'; margin-right: var(--sp-2); color: var(--faint); }
 
 #sh-main { padding: var(--sp-3) 0 var(--sp-5); }

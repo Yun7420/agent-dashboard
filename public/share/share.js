@@ -61,7 +61,7 @@ function end() {
   snap = null;
   $('sh-turns').innerHTML = '';
   $('sh-cmds').innerHTML = '';
-  $('sh-exp').textContent = '';
+  document.querySelector('.sh-meta').hidden = true;
   $('sh-dot').className = 'dot-s ended';
   $('sh-status').textContent = '';
   $('sh-title').textContent = t('This share has ended');
