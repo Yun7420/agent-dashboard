@@ -64,7 +64,6 @@ function renderShareDlg() {
     if (other) $('#shd-busy').textContent = t('Another session is being shared ({title}). Starting this one stops that share.', { title: share.title });
     $('#shd-start').textContent = other ? t('Stop it and share') : t('Start sharing');
     syncShareMode();
-    $('#shd-ended').hidden = share?.ended?.why !== 'pin-lockout';
   }
   if (live) {
     $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
@@ -73,6 +72,7 @@ function renderShareDlg() {
     renderShareReady();
     $('#shd-pin-box').hidden = share.mode !== 'pin';
     $('#shd-pin').textContent = share.pin ?? '';
+    $('#shd-frozen').hidden = !share.frozen; // 전체로 많이 틀려 새 입장을 얼림 — 「새 PIN 발급」 또는 「공유 끄기」는 주인이
     const how = share.mode === 'invite' ? t('Email invite · {list}', { list: share.emails.join(', ') }) : t('Link + PIN');
     $('#shd-stat').textContent = `${shareLeftText()} · ${t('{n} viewers', { n: share.viewers })} · ${how}`;
     // 보는 사람 목록(공유 창에만): PIN 입장 닉네임은 「직접 입력」, 이메일 초대는 Cloudflare 가 인증한 이메일에 ✓ — 글자로만 넣는다(textContent)
@@ -132,6 +132,10 @@ async function copyShare(text, ok) {
 }
 $('#shd-copy').addEventListener('click', () => copyShare(share?.link ?? '', t('Link copied')));
 $('#shd-copy-pin').addEventListener('click', () => copyShare(share?.pin ?? '', t('PIN copied')));
+$('#shd-new-pin').addEventListener('click', async () => {
+  try { share = { ...JSON.parse(await api('/api/share/new-pin', {})), cloudflared: share?.cloudflared, fetchedAt: Date.now() }; toast(t('New PIN issued — send it to viewers again')); } catch (err) { toast(shareErr(err).error); }
+  renderShareDlg();
+});
 // 팀원에게 보낼 메시지: 링크 · 만료 · 안내만 — PIN 은 넣지 않는다(링크와 다른 곳으로 따로 전하게)
 function shareMessage(s) {
   const time = new Date(s.expiresAt - s.now + s.fetchedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });

@@ -25,13 +25,13 @@ test('상수 자체: 토큰은 32바이트(43글자)로 만들고 서버는 43�
 
 test('README 한 · 영 「안전한가요?」 의 숫자가 상수와 같다', () => {
   const ko = read('README.md'), en = read('README.en.md');
-  for (const want of [`${N.chars}글자 난수`, `한 곳에서 ${N.fails}번 틀리면 ${N.lockMin}분 잠기고`, `전체로 ${N.total}번 틀리면 공유가 저절로 꺼져요`, `최대 ${N.hours}시간`]) assert.ok(ko.includes(want), want);
-  for (const want of [`${N.chars} characters`, `${N.fails} wrong tries from one place lock it for ${N.lockMin} minutes`, `${N.total} wrong tries in total turn the share off`, `At most ${N.hours} hours`]) assert.ok(en.includes(want), want);
+  for (const want of [`${N.chars}글자 난수`, `한 곳에서 ${N.fails}번 틀리면 ${N.lockMin}분 잠기고`, `전체로 ${N.total}번이면 새 입장을 막고 알려요`, `최대 ${N.hours}시간`]) assert.ok(ko.includes(want), want);
+  for (const want of [`${N.chars} characters`, `${N.fails} wrong tries from one place lock it for ${N.lockMin} minutes`, `${N.total} wrong tries in total block new entries and alert you`, `At most ${N.hours} hours`]) assert.ok(en.includes(want), want);
 });
 
 test('공유 창 「어떻게 보호되나요?」(영어 원문 · 한국어 사전)의 숫자가 상수와 같다', () => {
   const html = read('public/index.html');
   for (const want of [`${N.chars} characters`, `${N.fails} wrong tries from one place lock it for ${N.lockMin} minutes, and ${N.total} wrong tries`, `At most ${N.hours} hours`]) assert.ok(html.includes(want), want);
   const ko = loadFront([]).run('JSON.stringify(Object.values(KO_PAGE))');
-  for (const want of [`${N.chars}글자 난수`, `한 곳에서 ${N.fails}번 틀리면 ${N.lockMin}분 잠기고, 전체로 ${N.total}번 틀리면`, `최대 ${N.hours}시간`]) assert.ok(ko.includes(want), want);
+  for (const want of [`${N.chars}글자 난수`, `한 곳에서 ${N.fails}번 틀리면 ${N.lockMin}분 잠기고, 전체로 ${N.total}번이면 새 입장을 막고`, `최대 ${N.hours}시간`]) assert.ok(ko.includes(want), want);
 });

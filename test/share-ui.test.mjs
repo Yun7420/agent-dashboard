@@ -88,9 +88,14 @@ test('링크 + PIN 켜진 뒤: PIN 크게 · 닉네임 목록(직접 입력 · �
   for (const part of ['https://x.trycloudflare.com/s/abc/', '만료:', 'PIN 은 따로 전해 드릴게요', '처음 30초쯤은 안 열릴 수 있어요', '아이디 · 비밀번호를 묻는 화면이 나오면 입력하지 말고 링크를 다시 여세요']) assert.ok(msg.includes(part), part);
 });
 
-test('PIN 을 여러 번 틀려 꺼진 뒤: 고르기 창에 그 까닭을 알린다', () => {
-  set({ on: false, cloudflared: CF, ended: { why: 'pin-lockout', at: 1 } });
-  assert.equal(els['#shd-ended'].hidden, false);
-  set({ on: false, cloudflared: CF });
-  assert.equal(els['#shd-ended'].hidden, true);
+test('새 입장이 막히면(frozen): 켜진 창에 알림 + 「새 PIN 발급」 단추 — 링크 + PIN 일 때만', () => {
+  const base = { ...LIVE, mode: 'pin', emails: [], pin: '042917', viewerList: [] };
+  set({ ...base, frozen: true });
+  assert.equal(els['#shd-frozen'].hidden, false);
+  set({ ...base, frozen: false });
+  assert.equal(els['#shd-frozen'].hidden, true);
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const box = html.slice(html.indexOf('id="shd-pin-box"'), html.indexOf('id="shd-copy-msg"'));
+  assert.match(box, /id="shd-new-pin"/); // PIN 칸 안(이메일 초대면 함께 숨음)
+  assert.match(fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8'), /api\('\/api\/share\/new-pin'/);
 });

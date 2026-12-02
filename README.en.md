@@ -311,7 +311,7 @@ A session already running in a terminal has no official way to receive input fro
   - The "share server" isn't a server living somewhere. It's a small program that runs on your Mac only while you share, and it disappears when you stop. Cloudflare only relays; the entry check (PIN) is done by this program
   - Five gates:
     1. The link is random and new every time — 43 characters, so it can't be guessed (every wrong link gets the same "not found")
-    2. 6-digit PIN — 5 wrong tries from one place lock it for 10 minutes, and 30 wrong tries in total turn the share off
+    2. 6-digit PIN — 5 wrong tries from one place lock it for 10 minutes, and 30 wrong tries in total block new entries and alert you (people already in keep watching; you choose "Issue new PIN" or "Stop sharing")
     3. Viewers can only read — no input, commands, files or other sessions, and secret-looking text is masked automatically
     4. The share program has no way to read files or run commands at all (enforced by tests)
     5. At most 4 hours, and stopping removes the tunnel right away

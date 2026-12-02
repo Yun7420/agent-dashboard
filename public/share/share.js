@@ -90,6 +90,8 @@ async function submitEnter(e) {
       stopped = false;
       return poll();
     }
+    if (j.frozen) return msg(t('New entries are blocked — ask the person who shared this for a new PIN'));
+    if (j.busy) return msg(t('Busy — please try again in a moment'));
     if (j.locked) return msg(t('Too many tries — try again in {m} min', { m: Math.ceil(j.locked / 60) }));
     if (j.wrong) return msg(t('Wrong PIN — {n} tries left', { n: j.left }));
     msg(j.name === false ? t('Nickname: up to 20 letters, numbers and spaces') : t('Could not enter — please try again'));

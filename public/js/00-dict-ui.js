@@ -91,6 +91,7 @@ const KO_UI = {
   "Email invite · {list}": "이메일 초대 · {list}",
   "Link + PIN": "링크 + PIN",
   "PIN copied": "PIN 을 복사했어요",
+  "New PIN issued — send it to viewers again": "새 PIN 을 발급했어요 — 보는 사람에게 다시 전해 주세요",
   "Message copied — send the PIN separately": "메시지를 복사했어요 — PIN 은 따로 보내 주세요",
   "Viewers: {list}": "보는 사람: {list}",
   "Anonymous {n}": "익명 {n}",

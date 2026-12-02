@@ -34,6 +34,8 @@ const SHARE_KO = {
   'Nickname: up to 20 letters, numbers and spaces': '닉네임은 글자 · 숫자 · 공백으로 20자까지예요',
   'Please enter the 6-digit PIN': '6자리 숫자 PIN 을 넣어 주세요',
   'Could not enter — please try again': '들어가지 못했어요 — 다시 해 주세요',
+  'New entries are blocked — ask the person who shared this for a new PIN': '새 입장이 막혀 있어요 — 공유한 사람에게 새 PIN 을 받아 주세요',
+  'Busy — please try again in a moment': '요청이 많아요 — 잠시 뒤 다시 해 주세요',
   'Copy code': '코드 복사',
   'Copied': '복사했어요',
 };

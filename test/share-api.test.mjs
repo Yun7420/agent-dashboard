@@ -287,20 +287,31 @@ test('게시 잠금 · PIN: 「public」 은 서버가 400(public-locked) · PIN
   await api.stop();
 });
 
-test('PIN 을 전체로 많이 틀리면: 공유가 꺼지고 상태에 까닭(ended pin-lockout) · 로그 「PIN 을 여러 번 틀림」 · 새로 켜면 지워진다', async () => {
+test('PIN 을 전체로 많이 틀리면: 공유는 켜진 채 새 입장만 막힘(frozen) · 로그 「새 입장을 막았어요」 · 들어온 사람은 계속 · 새 PIN 발급으로 다시 열림', async () => {
   const { api, tunnels, logs } = setup();
   const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 60 });
+  const origin = { origin: `https://${new URL(r.body.link).host}`, 'content-type': 'application/json' };
+  const ok = await viaLocal(tunnels[0], r.body.link, 'enter', { method: 'POST', body: JSON.stringify({ pin: r.body.pin }), headers: { ...origin, 'cf-connecting-ip': '10.9.9.9' } });
+  const inside = ok.headers['set-cookie'][0].split(';')[0];
   const wrong = r.body.pin === '000000' ? '111111' : '000000';
-  for (let i = 0; i < 30; i++) await viaLocal(tunnels[0], r.body.link, 'enter', { method: 'POST', body: JSON.stringify({ pin: wrong }), headers: { origin: `https://${new URL(r.body.link).host}`, 'content-type': 'application/json', 'cf-connecting-ip': `10.0.${i}.1` } });
-  await new Promise((res) => setTimeout(res, 20));
+  for (let i = 0; i < 30; i++) await viaLocal(tunnels[0], r.body.link, 'enter', { method: 'POST', body: JSON.stringify({ pin: wrong }), headers: { ...origin, 'cf-connecting-ip': `10.0.${i}.1` } });
   const st = api.status();
-  assert.equal(st.on, false);
-  assert.equal(st.ended.why, 'pin-lockout');
-  assert.ok(logs.some((l) => l.includes('[공유] 껐어요 — PIN 을 여러 번 틀림')));
-  assert.equal(tunnels[0].stopped, 1);
-  await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 60 });
-  assert.equal(api.status().ended, undefined);
+  assert.equal(st.on, true);
+  assert.equal(st.frozen, true);
+  assert.equal(tunnels[0].stopped, 0);
+  assert.ok(logs.some((l) => l.includes('[공유] PIN 을 여러 번 틀려 새 입장을 막았어요')));
+  jar = inside;
+  assert.equal((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).status, 200);
+  const np = await call(api, 'POST', '/api/share/new-pin');
+  assert.equal(np.status, 200);
+  assert.equal(np.body.frozen, false);
+  assert.match(np.body.pin, /^\d{6}$/);
+  assert.ok(logs.some((l) => l.includes('[공유] 새 PIN 을 발급했어요')) && !logs.join('\n').includes(np.body.pin));
+  assert.equal((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).status, 200); // 들어온 사람은 그대로
+  jar = '';
+  assert.equal((await enterPin(tunnels[0], r.body.link, np.body.pin)).status, 200);
   await api.stop();
+  assert.equal((await call(api, 'POST', '/api/share/new-pin')).status, 409); // 링크 + PIN 공유가 없으면
 });
 
 test('보는 사람 목록: PIN 으로 들어온 닉네임이 상태의 viewerList 에(공유 창만)', async () => {
