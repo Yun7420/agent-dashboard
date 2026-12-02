@@ -144,3 +144,16 @@ test('세션마다 따로 풀기(데모 서버): 둘을 잠그고 하나만 풀�
   assert.equal((await get(A, `/api/history?key=${P2[1]}`)).status, 423);
   for (const t of ['Project2 Builder', 'Project2 Planner']) await post(A, '/api/lock/remove', { title: t, password: PW });
 });
+
+test('폴더 열기(보안 검토 L4): 잠긴 세션 폴더의 상위 폴더도 423 · 옆 폴더는 그대로 · 풀면 열림', async () => {
+  assert.equal((await post(A, '/api/lock/add', { key: 'claude:demo-api', password: PW })).status, 200); // project3
+  const ev = await firstEvent(PORT, A);
+  const cwd = ev.sessions.find((x) => x.key === 'claude:demo-api').cwd; // /Users/me/work/project3
+  const parent = cwd.split('/').slice(0, -1).join('/');
+  assert.equal((await post(A, '/api/cmd/open-dir', { dir: parent, app: 'finder' })).status, 423);
+  assert.equal((await post(A, '/api/cmd/open-dir', { dir: `${parent}/`, app: 'finder' })).status, 423);
+  assert.notEqual((await post(A, '/api/cmd/open-dir', { dir: `${cwd}-other`, app: 'finder' })).status, 423); // 이름만 비슷한 옆 폴더
+  assert.equal((await post(A, '/api/lock/unlock', { key: 'claude:demo-api', password: PW })).status, 200);
+  assert.notEqual((await post(A, '/api/cmd/open-dir', { dir: parent, app: 'finder' })).status, 423);
+  await post(A, '/api/lock/remove', { title: 'API Reviewer', password: PW });
+});

@@ -5,7 +5,10 @@
 let tgOn = false, tgCs = 0, tgSentS, tgSentAt = 0, tgViews = [], tgOpen = false, tgPin = true;
 const tgMsgs = [];
 window.togetherQ = () => (tgOn ? `&cs=${tgCs}` : ''); // share.js 의 첫 폴링은 이 파일보다 먼저 돌아서 window 에(없으면 빈 글)
-const tgName = (w) => (w === 'owner' ? t('Sharer') : w?.name ?? t('Anonymous {n}', { n: w?.anon ?? '?' }));
+const tgName = (w) => (w === 'owner' ? `${t('Sharer')} ✓` : w?.name ?? t('Anonymous {n}', { n: w?.anon ?? '?' }));
+// 주인 표시(✓ · 강조색)는 서버가 who === 'owner' 로 준 것만 — 보는 사람 닉네임은 같은 글자여도 이 모양이 되지 않는다(예약 이름도 거절 — 보안 검토 M2)
+const tgOwn = (w) => (w === 'owner' ? ' own' : '');
+const tgInitial = (w) => (w === 'owner' ? '✓' : [...tgName(w)][0] ?? '?');
 const tgTone = (s) => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7) % 6; // 이름마다 같은 색(6가지)
 
 // share.js 의 폴링이 피드를 받을 때마다
@@ -46,8 +49,8 @@ function paintViews() {
     box.className = 'tg-vws';
     for (const v of vs.slice(0, 3)) {
       const d = document.createElement('span');
-      d.className = `tg-vw c${tgTone(tgName(v.who))}${v.me ? ' me' : ''}`;
-      d.textContent = [...tgName(v.who)][0] ?? '?';
+      d.className = `tg-vw c${tgTone(tgName(v.who))}${v.me ? ' me' : ''}${tgOwn(v.who)}`;
+      d.textContent = tgInitial(v.who);
       d.title = tgLabel(v);
       box.append(d);
     }
@@ -59,7 +62,7 @@ function paintViews() {
   if (isWide()) for (const n of orgNodes) {
     const vs = groups.get(n.id);
     if (!vs?.length) continue;
-    vs.slice(0, 3).forEach((v, i) => { svg += `<g class="tg-vw c${tgTone(tgName(v.who))}${v.me ? ' me' : ''}" transform="translate(${n.x + n.w - 10 - i * 16},${n.y})"><title>${esc(tgLabel(v))}</title><circle r="8"/><text y="3.5" text-anchor="middle">${esc([...tgName(v.who)][0] ?? '?')}</text></g>`; });
+    vs.slice(0, 3).forEach((v, i) => { svg += `<g class="tg-vw c${tgTone(tgName(v.who))}${v.me ? ' me' : ''}${tgOwn(v.who)}" transform="translate(${n.x + n.w - 10 - i * 16},${n.y})"><title>${esc(tgLabel(v))}</title><circle r="8"/><text y="3.5" text-anchor="middle">${esc(tgInitial(v.who))}</text></g>`; });
     if (vs.length > 3) svg += `<g class="tg-vw more" transform="translate(${n.x + n.w - 10 - 3 * 16},${n.y})"><title>${esc(vs.slice(3).map(tgLabel).join(', '))}</title><circle r="8"/><text y="3.5" text-anchor="middle">+${vs.length - 3}</text></g>`;
   }
   $('sh-views').innerHTML = svg;
@@ -72,6 +75,7 @@ function renderChat(tg) {
   for (const m of tgMsgs) {
     const li = document.createElement('li');
     const who = document.createElement('b');
+    who.className = tgOwn(m.who).trim(); // 주인 글만 다른 모양
     who.textContent = tgName(m.who);
     const txt = document.createElement('span');
     txt.textContent = m.text;

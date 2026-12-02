@@ -296,7 +296,7 @@ test('4545 같은 3단(넓은 화면): 머리 CPU 칩(숫자 · 압력 색) · �
 test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에 이름 동그라미(이스케이프 · 나 표시 · +N) · 채팅 글은 글자로만 · 닉네임 없으면 입력 칸 대신 안내 · 다음 피드에 &cs= · 위치를 바뀔 때 + 10초마다 보냄 · 꺼지면 거둠', async () => {
   const A = 'AAAAAAAAAAAAAAAA';
   const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: A, status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
-  const tg = { views: [{ who: 'owner', s: A }, { who: { name: '<b>지</b>' }, s: A }, { who: { anon: 2 }, s: A, me: true }, { who: { anon: 3 }, s: A }], chat: [{ n: 1, who: { name: '<img src=x>' }, text: '<script>x</script>', at: 1 }], chatOn: true, canChat: false };
+  const tg = { views: [{ who: 'owner', s: A }, { who: { name: '<b>지</b>' }, s: A }, { who: { anon: 2 }, s: A, me: true }, { who: { anon: 3 }, s: A }], chat: [{ n: 1, who: { name: '<img src=x>' }, text: '<script>x</script>', at: 1 }, { n: 2, who: 'owner', text: '주인', at: 2 }, { n: 3, who: { name: '공유한 사람 팬' }, text: '흉내', at: 3 }], chatOn: true, canChat: false };
   const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 2, list: [] }, together: tg, snap: dash })], {}, { wide: true });
   await tick();
   const svg = p.els['sh-views'].innerHTML;
@@ -307,6 +307,12 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   assert.match(svg, />\+1</);
   const li = p.els['sh-chat-list'].children[0];
   assert.equal(li.children[0].textContent, '<img src=x>'); // 글자로만
+  assert.equal(li.children[0].className, ''); // 보는 사람 글 — 주인 모양 아님
+  const kids = p.els['sh-chat-list'].children;
+  assert.deepEqual([kids[1].children[0].className, kids[1].children[0].textContent], ['own', '공유한 사람 ✓']); // 주인 글만 배지 · ✓
+  assert.deepEqual([kids[2].children[0].className, kids[2].children[0].textContent], ['', '공유한 사람 팬']); // 비슷한 닉네임은 보통 모양
+  assert.match(svg, /class="tg-vw c\d own"/); // 주인 동그라미만 own(✓)
+  assert.equal((svg.match(/ own"/g) ?? []).length, 1);
   assert.equal(li.children[1].textContent, '<script>x</script>');
   assert.equal(p.els['sh-chat-form'].hidden, true); // 닉네임 없음
   assert.match(p.els['sh-chat-note'].textContent, /닉네임을 정하면/);
@@ -317,7 +323,7 @@ test('함께 보기 · 보기 페이지: 피드 together → 조직도 노드에
   // 다음 피드는 &cs=1 · 같은 위치면 10초 안에는 다시 안 보냄
   p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), crowd: { count: 2, list: [] }, together: { ...tg, chat: [] } }); };
   await p.poll();
-  assert.match(p.calls.filter((c) => /feed/.test(c.url)).at(-1).url, /&cs=1$/);
+  assert.match(p.calls.filter((c) => /feed/.test(c.url)).at(-1).url, /&cs=3$/);
   assert.equal(p.calls.filter((c) => /presence/.test(c.url)).length, 1);
   // 꺼짐: together 없음 → 동그라미 · 창 거둠
   p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now() }); };

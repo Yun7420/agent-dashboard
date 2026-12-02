@@ -33,7 +33,7 @@ test('꺼져 있거나 세션 공유면 안 물음 · 켜지면 고른 세션 ke
   await run('tgTick()');
   assert.equal(run('globalThis.__posts.length'), 0);
   live();
-  run(`globalThis.__reply = { views: [{ who: 'owner', s: 'claude:a', me: true }, { who: { name: '<b>민지</b>' }, s: 'claude:a' }, { who: { anon: 1 }, s: 'claude:a' }, { who: { anon: 2 }, s: 'claude:a' }], chat: [{ n: 4, who: { name: '<img>' }, text: '<script>', at: 1 }], chatOn: true };`);
+  run(`globalThis.__reply = { views: [{ who: 'owner', s: 'claude:a', me: true }, { who: { name: '<b>민지</b>' }, s: 'claude:a' }, { who: { anon: 1 }, s: 'claude:a' }, { who: { anon: 2 }, s: 'claude:a' }], chat: [{ n: 4, who: { name: '<img>' }, text: '<script>', at: 1 }, { n: 5, who: 'owner', text: '주인', at: 2 }], chatOn: true };`);
   await run('tgTick()');
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1))')), { path: '/api/share/presence', body: { s: 'claude:a', cs: 0 } });
   const box = card.children.find((c) => c.className === 'tg-vws');
@@ -44,9 +44,14 @@ test('꺼져 있거나 세션 공유면 안 물음 · 켜지면 고른 세션 ke
   assert.doesNotMatch(el('#views-g').innerHTML, /<b>/);
   const li = el('#tg-chat-list').children[0];
   assert.deepEqual([li.children[0].textContent, li.children[1].textContent], ['<img>', '<script>']);
+  assert.equal(li.children[0].className, ''); // 보는 사람 글은 주인 모양 아님
+  assert.deepEqual([el('#tg-chat-list').children[1].children[0].className, el('#tg-chat-list').children[1].children[0].textContent], ['own', '공유한 사람 ✓']); // 주인 글만
+  assert.equal(box.children[0].className.includes('own'), true); // 주인 동그라미(owner)만 own · ✓
+  assert.equal(box.children[0].textContent, '✓');
+  assert.equal(box.children[1].className.includes('own'), false);
   assert.equal(el('#tg-chat').hidden, false);
   await run('tgTick()');
-  assert.equal(JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1).body)')).cs, 4); // 이어 받기
+  assert.equal(JSON.parse(run('JSON.stringify(globalThis.__posts.at(-1).body)')).cs, 5); // 이어 받기
 });
 
 test('채팅 끄면 입력 칸 대신 안내 · 보내기는 /api/share/chat · 실패(409)면 멈추고 거둠 · 공유 창 켜기 · 채팅 끄기 · 내보내기', async () => {

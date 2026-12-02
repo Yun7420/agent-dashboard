@@ -49,6 +49,18 @@ test('경계: chat 은 가림(redact) 하나만, together 는 같은 폴더(pin 
   const imports = (f) => [...fs.readFileSync(new URL(`../lib/share/${f}`, import.meta.url), 'utf8').matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]).sort();
   assert.deepEqual(imports('chat.mjs'), ['./redact.mjs']);
   assert.deepEqual(imports('together.mjs'), ['./chat.mjs', './pin.mjs', './presence.mjs']);
+  assert.deepEqual(imports('pin.mjs'), ['./chat.mjs', 'node:crypto']); // 닉네임도 채팅과 같은 「보이는 글자」 정리
   const code = (f) => fs.readFileSync(new URL(`../lib/share/${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n'); // 주석은 빼고
   for (const f of ['chat.mjs', 'together.mjs', 'presence.mjs']) assert.doesNotMatch(code(f), /tmux|child_process|commands|history|require\(/);
+});
+
+test('보이지 않는 글자(보안 검토 L1): 한글 채움 · 소프트 하이픈 · 결합 그래핌 이음 · 태그 문자 · 변형 선택자 빼기 · 빼고 비면 거절 · 결합 문자는 한 글자에 2개까지 · 주인은 전체 상한에서 빠짐(L3)', () => {
+  for (const blank of ['ㅤ', 'ᅟᅠ', '­', '͏', '\u{E0041}\u{E0042}', '️', '\u{E0100}', 'ㅤ ㅤ']) assert.equal(cleanText(blank), null, JSON.stringify(blank));
+  assert.equal(cleanText('aㅤb­c'), 'a b c');
+  assert.equal(cleanText(`e${'\u0301'.repeat(30)}`), `\u00E9${'\u0301'.repeat(2)}`); // NFC 로 é 가 된 뒤 결합 문자 2개까지
+  let t = 0;
+  const c = createChat({ now: () => t, limits: { ...CHAT_LIMITS, allTenMin: 1 } });
+  assert.deepEqual(c.add('v', { name: 'A' }, '보는 사람 글'), { n: 1 });
+  assert.deepEqual(c.add('w', { name: 'B' }, '전체 상한'), { busy: true });
+  assert.deepEqual(c.add('owner', 'owner', '주인은 됨'), { n: 2 }); // 전체 상한에 안 걸림
 });

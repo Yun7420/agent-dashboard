@@ -5,7 +5,7 @@
 let tgTimer = 0, tgViewsM = [], tgCsM = 0, tgOpenM = false;
 const tgMsgsM = [];
 const tgActive = () => Boolean(share?.on && share.kind === 'dash' && share.together && shareLeftMs() > 0); // 만료가 지났으면 묻지 않음(22-share.js 의 남은 시간)
-const tgNameM = (w) => (w === 'owner' ? t('Sharer') : w?.name ?? t('Anonymous {n}', { n: w?.anon ?? '?' }));
+const tgNameM = (w) => (w === 'owner' ? `${t('Sharer')} ✓` : w?.name ?? t('Anonymous {n}', { n: w?.anon ?? '?' })); // 주인 ✓ 모양은 서버가 owner 로 준 것만(닉네임 흉내 막기)
 const tgToneM = (s) => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7) % 6;
 
 async function tgTick() {
@@ -33,11 +33,11 @@ function tgShow(r) {
 }
 // 이름 동그라미: 목록 카드(HTML)와 조직도 노드(SVG — #viewport 와 같은 변환을 따라가는 #views-g)
 function tgDot(v, svg) {
-  const name = tgNameM(v.who), cls = `tg-vw c${tgToneM(name)}`;
-  if (svg) return `<g class="${cls}"><title>${esc(name)}</title><circle r="8"/><text y="3.5" text-anchor="middle">${esc([...name][0] ?? '?')}</text></g>`;
+  const name = tgNameM(v.who), own = v.who === 'owner', cls = `tg-vw c${tgToneM(name)}${own ? ' own' : ''}`, ini = own ? '✓' : [...name][0] ?? '?';
+  if (svg) return `<g class="${cls}"><title>${esc(name)}</title><circle r="8"/><text y="3.5" text-anchor="middle">${esc(ini)}</text></g>`;
   const d = document.createElement('span');
   d.className = cls;
-  d.textContent = [...name][0] ?? '?';
+  d.textContent = ini;
   d.title = name;
   return d;
 }
@@ -79,6 +79,7 @@ function tgChatM(on) {
   for (const m of tgMsgsM) {
     const li = document.createElement('li');
     const who = document.createElement('b');
+    if (m.who === 'owner') who.className = 'own'; // 주인 글만 다른 모양
     who.textContent = tgNameM(m.who);
     const txt = document.createElement('span');
     txt.textContent = m.text;

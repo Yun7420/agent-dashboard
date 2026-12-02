@@ -211,3 +211,40 @@ test('세션마다 따로 풀기: A 를 풀어도 B 는 잠긴 채 · 같은 항
   assert.deepEqual(await L.unlock('A', PW, { key: 'claude:public', title: 'Public' }), { error: 'session' }); // 잠긴 세션이 아니면 — 비밀번호를 견주지도 않음
   assert.equal(L.status('A').left, 5);
 });
+
+test('항목 찾기(보안 검토 M1): B 를 잠깐 A 이름으로 바꿨다 되돌려도 B 를 풀면 A 는 잠긴 채 · 다른 항목에 있는 key 는 배우지 않음 · 이름이 더는 안 맞는 learned key 는 지움', async () => {
+  const { L, file } = mk();
+  const A = { key: 'claude:ka', title: 'A' }, B = { key: 'claude:kb', title: 'B' };
+  await L.add(A, PW, PW);
+  await L.add(B, PW);
+  assert.equal(L.isLocked({ key: 'claude:kb', title: 'A' }), true); // B 가 잠깐 A 이름
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(j.locked.map((e) => e.learned), [[], []]); // kb 는 B 항목 keys 에 있으니 A 에 배우지 않음
+  assert.deepEqual(await L.unlock('X', PW, B), { ok: true });
+  assert.deepEqual([L.denied('X', A), L.denied('X', B)], [true, false]); // B 만 풀림
+  // 이름으로 배운 key 가 다른 이름으로 바뀌면 지운다
+  assert.equal(L.isLocked({ key: 'claude:kx', title: 'A' }), true); // A 이름으로 새 key 배움
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).locked[0].learned, ['claude:kx']);
+  assert.equal(L.isLocked({ key: 'claude:kx', title: 'Unrelated' }), false); // 이름이 바뀜 → 지우고 잠김 아님
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).locked[0].learned, []);
+  assert.equal(L.isLocked({ key: 'claude:kx' }), false); // 이름을 모르는 옛 기록도 이제 안 잡힘
+});
+
+test('비밀번호 확인을 기다리는 사이 다시 잠그면(보안 검토 L5) 그 풀기는 적용하지 않는다 — 하나 · 전부 모두', async () => {
+  let release;
+  const gate = () => new Promise((r) => (release = r));
+  let slow = false;
+  const real = (await import('node:crypto')).default;
+  const { L } = mk({ kdf: async (pw, salt, p) => { if (slow) await gate(); return new Promise((res, rej) => real.scrypt(String(pw), salt, p.keylen, { N: p.N, r: p.r, p: p.p, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? rej(e) : res(k)))); } });
+  await L.add(S, PW, PW);
+  for (const relock of [() => L.relock('A', S), () => L.relockAll('A')]) {
+    slow = true;
+    const p = L.unlock('A', PW, S);
+    await new Promise((r) => setTimeout(r, 20));
+    relock();
+    release();
+    assert.deepEqual(await p, { ok: true }); // 비밀번호는 맞았지만
+    assert.equal(L.denied('A', S), true); // 다시 잠근 게 이김
+    slow = false;
+  }
+});

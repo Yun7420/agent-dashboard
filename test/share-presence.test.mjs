@@ -319,3 +319,22 @@ test('채팅 · 이메일 초대: 읽기만(쓰기 403 invite · canChat false) 
   assert.doesNotMatch(JSON.stringify(tg), /example\.com/);
   await api.stop();
 });
+
+test('함께 보기 POST 사전 셈(보안 검토 L2): 셈 없이 갈라지던 POST 도 IP 당 10초 상한(입장 안 한 404 POST 도 셈) — 넘으면 429 · 10초 뒤 다시', async () => {
+  const { createShareHandler } = await import('../lib/share/server.mjs');
+  const token = 'w'.repeat(43);
+  let t = 3_000_000;
+  const hd = createShareHandler({ token, expiresAt: t + 3_600_000, now: () => t, snapshot: async () => ({ kind: 'dash', sessions: [] }), assets: {}, limits: { viewers: 20, viewerIdleMs: 8000, windowMs: 10_000, requests: 300, inflight: 40, viewersPerIp: 3, requestsPerIp: 5 } });
+  hd.allowHost('h.local');
+  hd.together.set(true);
+  const srv = http.createServer((q, r) => hd.handle(q, r));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const post = () => new Promise((resolve) => { const q = http.request({ host: '127.0.0.1', port: srv.address().port, method: 'POST', path: `/s/${token}/presence?v=${'cd'.repeat(8)}`, headers: { host: 'h.local', origin: 'http://h.local', 'content-type': 'application/json' } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); }); q.end('{"s":null}'); });
+  try {
+    const codes = [];
+    for (let i = 0; i < 7; i++) codes.push(await post());
+    assert.deepEqual(codes, [404, 404, 404, 404, 404, 429, 429]); // 피드 먼저가 아니라 404 여도 센다
+    t += 11_000;
+    assert.equal(await post(), 404);
+  } finally { srv.close(); srv.closeAllConnections(); hd.close(); }
+});

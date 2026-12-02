@@ -201,7 +201,13 @@ test('닉네임 검사 · PIN 난수: 20글자 · 글자 · 숫자 · 공백 · 
   assert.deepEqual(checkName("Jane O'Neil (QA)"), { name: "Jane O'Neil (QA)" });
   assert.deepEqual(checkName(''), { name: null });
   assert.deepEqual(checkName(null), { name: null });
-  for (const bad of ['<b>x</b>', 'a"b', 'x'.repeat(21), 'a\u0000b', 'javascript:alert(1)', '😀😀', 'a/b', 'me@example.com']) assert.ok(checkName(bad).error, bad); // @ 도 거절(이메일처럼 보이지 않게)
+  for (const bad of ['<b>x</b>', 'a"b', 'x'.repeat(21), 'javascript:alert(1)', '😀😀', 'a/b', 'me@example.com']) assert.ok(checkName(bad).error, bad); // @ 도 거절(이메일처럼 보이지 않게)
+  assert.deepEqual(checkName('a\u0000b'), { name: 'a b' }); // 보이지 않는 글자는 공백으로 정리(채팅과 같은 규칙)
+  // 보이지 않는 글자만 · 한글 채움만이면 빈 이름 → 거절(익명이 아니라 거절 — 넣었는데 비어 보이는 이름을 막음)
+  for (const blank of ['\u3164', '\u115F\u3164', '\u200B\u200D', '\u00AD', '\u{E0041}\u{E0042}', 'ㅤ']) assert.ok(checkName(blank).error, JSON.stringify(blank));
+  // 예약 이름(주인 · 관리자처럼 보이는 것) — NFKC · 대소문자 · 공백 · 기호를 무시하고 견줌
+  for (const r of ['공유한 사람', '공유한사람', 'Sharer', 'SHARER', 'ｓｈａｒｅｒ', 'Owner', 'admin', '관리자', ' 주인 ', 'host', 'Agent Dashboard']) assert.ok(checkName(r).error, r);
+  assert.deepEqual(checkName('공유한 사람 팬'), { name: '공유한 사람 팬' }); // 예약 이름을 포함만 한 건 괜찮음
   const pins = new Set(Array.from({ length: 200 }, newPin));
   assert.ok([...pins].every((p) => /^\d{6}$/.test(p)));
   assert.ok(pins.size > 150);

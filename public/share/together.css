@@ -28,3 +28,7 @@
 .tg-chat-form input { flex: 1; min-width: 0; padding: var(--sp-1) var(--sp-2); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
 .tg-chat-form button { height: 30px; padding: 0 var(--sp-3); white-space: nowrap; }
 .tg-chat-note { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--border); color: var(--dim); font-size: 12px; }
+/* 주인(서버가 owner 로 준 것만): 강조색 동그라미 · ✓ · 채팅 이름 배지 */
+.tg-vw.own { background: var(--accent); color: var(--bg); }
+#sh-views .tg-vw.own circle { fill: var(--accent); stroke: var(--accent-text); }
+.tg-chat-list b.own { padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); }
