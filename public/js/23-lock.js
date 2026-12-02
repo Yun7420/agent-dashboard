@@ -109,6 +109,8 @@ function openLockDlg(s) {
   openModal($('#lock-dlg'));
 }
 $('#lock-open').addEventListener('click', () => openLockDlg(lockSel()));
+// 대시보드 보기 공유 창의 「이렇게 보여요」 줄마다 「잠그기」(22-share.js) — 같은 잠그기 창
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lock-key]'); if (b) openLockDlg(state?.sessions?.find((s) => s.key === b.dataset.lockKey)); });
 $('#lock-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const first = !lockInfo?.hasPassword;

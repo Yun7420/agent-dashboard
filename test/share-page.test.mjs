@@ -17,10 +17,10 @@ function load(responses, store = {}, { storageBlocked = false } = {}) {
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
-    setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
+    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
-  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { ctx, els, calls, timers, saved, reloads, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -162,4 +162,39 @@ test('자동 새로고침은 같은 탭에서 최대 2번(보안 검토 10) — 
     if (i >= 2) assert.equal(p.els['sh-alert'].hidden, false);
   }
   assert.equal(store['ad-share-reload-n'], '2');
+});
+
+test('대시보드 보기: 목록(프로젝트별 · 잠긴 세션은 「잠긴 세션」 점만 · 글자 이스케이프) → 누르면 ?s=id 로 그 세션 · 404 면 목록으로(공유 끝 아님) · 뒤로', async () => {
+  const dash = { kind: 'dash', usage: { fiveHour: { percent: 32, resetsAt: 1 }, sevenDay: null }, sessions: [
+    { id: 'AAAAAAAAAAAAAAAA', status: 'waiting', tool: 'claude', title: '<img src=x>', folder: 'project1', lastAt: 't', waiting: true, cpu: 3, mem: 734003200 },
+    { id: 'BBBBBBBBBBBBBBBB', status: 'working', tool: 'claude', locked: true },
+  ] };
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })]);
+  await tick();
+  const html = p.els['sh-dash'].innerHTML;
+  assert.equal(p.els['sh-dash'].hidden, false);
+  assert.match(html, /&lt;img src=x&gt;/);
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /잠긴 세션/);
+  assert.doesNotMatch(html, /data-sid="BBBB/); // 잠긴 세션은 누를 수 없다
+  assert.match(html, /5시간 68% 남음/);
+  assert.match(html, /CPU 3% · 메모리 700MB/);
+  assert.equal(p.els['sh-title'].textContent, '대시보드');
+  // 줄을 누르면 그 세션 대화
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 's1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['고른 세션 질문']) }); };
+  p.els['sh-dash'].on.click({ target: { closest: () => ({ dataset: { sid: 'AAAAAAAAAAAAAAAA' } }) } });
+  await p.poll();
+  assert.match(p.calls.at(-1).url, /&s=AAAAAAAAAAAAAAAA/);
+  assert.doesNotMatch(p.calls.at(-1).url, /since=d1/); // 목록의 since 를 섞지 않는다
+  assert.match(p.els['sh-turns'].innerHTML, /고른 세션 질문/);
+  assert.equal(p.els['sh-back'].hidden, false);
+  // 그 세션이 잠기면 404 → 공유 끝이 아니라 목록으로
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return { status: 404, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/plain' } }; };
+  await p.poll();
+  assert.equal(p.els['sh-note'].textContent, '이 세션은 볼 수 없어요(잠겼거나 끝났어요)');
+  assert.notEqual(p.els['sh-title'].textContent, '공유가 끝났어요');
+  p.ctx.fetch = async (url) => { p.calls.push({ url }); return json({ v: 'd2', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash }); };
+  await p.poll();
+  assert.doesNotMatch(p.calls.at(-1).url, /&s=/);
+  assert.equal(p.els['sh-back'].hidden, true);
 });

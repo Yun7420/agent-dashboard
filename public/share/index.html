@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 실시간 읽기 공유의 보기 페이지(lib/share/server.mjs 가 /s/<토큰>/ 로 준다). 본체 화면 js 는 싣지 않는다 —
-     색 토큰(base.css = 본체 00-base.css) · 마크다운(md.js = 본체 00-md.js)만 같이 쓰고, 나머지는 이 폴더의 셋.
+     색 토큰(base.css = 본체 00-base.css) · 마크다운(md.js = 본체 00-md.js)만 같이 쓰고, 나머지는 이 폴더의 넷(dash.js = 대시보드 보기).
      주소는 모두 같은 폴더 상대(./) — 토큰이 페이지 글자에 들어가지 않게. 인라인 스크립트 · on…= 없음(CSP) -->
 <html lang="en">
 <head>
@@ -14,6 +14,8 @@
 </head>
 <body>
 <header class="sh-head">
+  <!-- 대시보드 보기에서 세션을 열었을 때만 「← 전체 세션」(머리에 두어 긴 대화 아래에서도 보이게) -->
+  <button type="button" class="sh-back" id="sh-back" hidden data-i18n="← All sessions"></button>
   <div class="sh-row">
     <span class="dot-s" id="sh-dot"></span>
     <h1 id="sh-title"></h1>
@@ -34,6 +36,7 @@
   <button type="submit" id="sh-enter-btn" data-i18n="Enter"></button>
 </form>
 <main id="sh-main">
+  <div id="sh-dash" hidden></div>
   <p class="sh-note" id="sh-note" role="status" data-i18n="Loading…"></p>
   <div id="sh-turns"></div>
   <div id="sh-cmds"></div>
@@ -42,5 +45,6 @@
 <script src="./dict.js"></script>
 <script src="./md.js"></script>
 <script src="./share.js"></script>
+<script src="./dash.js"></script>
 </body>
 </html>

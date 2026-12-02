@@ -11,8 +11,8 @@ import { createShareApi } from '../lib/share-api.mjs';
 
 const SK = `${'sk-'}ant-api03-A1b2C3d4E5f6G7h8I9j0K1l2`;
 const SESS = [
-  { key: 'claude:a', title: `Front ${SK}`, status: 'idle', tool: 'claude', project: 'project1', cwd: '/Users/me/work/project1', lastAt: '2026-12-02T01:00:00Z', load: { cpu: 'CPU 3%', mem: '메모리 100MB' }, lastPrompt: '비밀 질문', waitingFor: 'Bash' },
-  { key: 'claude:b', title: 'Secret Corp Task', status: 'working', tool: 'claude', project: 'corp-project', cwd: '/Users/me/corp', lastAt: '2026-12-02T02:00:00Z', load: { cpu: 'CPU 90%', mem: '메모리 2GB' } },
+  { key: 'claude:a', title: `Front ${SK}`, status: 'idle', tool: 'claude', project: 'project1', cwd: '/Users/me/work/project1', lastAt: '2026-12-02T01:00:00Z', load: { cpu: 3.4, mem: 104857600 }, lastPrompt: '비밀 질문', waitingFor: 'Bash' },
+  { key: 'claude:b', title: 'Secret Corp Task', status: 'working', tool: 'claude', project: 'corp-project', cwd: '/Users/me/corp', lastAt: '2026-12-02T02:00:00Z', load: { cpu: 90, mem: 2147483648 } },
   { key: 'claude:c', title: 'Approver', status: 'waiting', tool: 'codex', project: '~ (홈)', cwd: '/Users/me', lastAt: '2026-12-02T00:30:00Z', waitingFor: 'rm -rf x' },
   { key: 'claude:d', title: 'Done', status: 'ended', tool: 'claude', project: 'p', cwd: '/x' },
 ];
@@ -28,9 +28,10 @@ test('목록 판: 필드는 정해진 것만 · 진짜 key · cwd · 미리보�
   assert.deepEqual(Object.keys(a).sort(), ['cpu', 'folder', 'id', 'lastAt', 'mem', 'status', 'title', 'tool', 'waiting']);
   assert.ok(!a.title.includes('A1b2C3'), a.title); // 이름 속 키도 가림
   assert.equal(c.waiting, true);
+  assert.deepEqual([a.cpu, a.mem], [3, 104857600]); // 숫자만(글자는 보기 페이지)
   assert.deepEqual(b, { id: idOf('claude:b'), status: 'working', tool: 'claude', locked: true }); // 이름 · 폴더 · CPU 없음
   const json = JSON.stringify(snap);
-  for (const leak of ['claude:a', '/Users/me', 'Secret Corp', 'corp-project', '비밀 질문', 'rm -rf', 'Bash', 'CPU 90%', 'Done']) assert.ok(!json.includes(leak), leak);
+  for (const leak of ['claude:a', '/Users/me', 'Secret Corp', 'corp-project', '비밀 질문', 'rm -rf', 'Bash', '2147483648', 'Done']) assert.ok(!json.includes(leak), leak);
 });
 
 // ---------- share-api 로 끝까지(가짜 터널 · 진짜 http 공유 서버) ----------

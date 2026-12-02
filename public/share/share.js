@@ -28,13 +28,15 @@ const VID = (() => {
   try { const v = sessionStorage.getItem('ad-share-v'); if (/^[a-f0-9]{16}$/.test(v ?? '')) return v; const n = make(); sessionStorage.setItem('ad-share-v', n); return n; } catch { return make(); }
 })();
 const BUSY = { viewers: 'Too many viewers right now — retrying…', 'viewers-ip': 'Too many windows opened from the same place — retrying shortly…', requests: 'Busy — retrying…' };
-const STATUS = { working: 'Working', waiting: 'Needs approval', idle: 'Idle', ended: 'Ended' };
+const STATUS = { working: 'Working', waiting: 'Needs approval', idle: 'Idle', background: 'Background', ended: 'Ended' };
 let since = '', expiresAt = 0, skew = 0, snap = null, stopped = false, cmdsOpen = false;
+let focus = null; // 대시보드 보기 공유에서 고른 세션의 불투명 id(없으면 목록)
+let timer = null;
 
 const note = (text) => { $('sh-note').textContent = text; $('sh-note').hidden = !text; };
 // 연결 · 인증 문제는 머리(늘 보이는 자리)에 — 목록 맨 위 안내는 아래를 보고 있으면 안 보여서, 새 내용이 안 오는 줄 모르고 지나갔다(2026-12-02 실사용)
 const alertBar = (text, reopen = false, code = '') => { $('sh-alert').hidden = !text; $('sh-alert-text').textContent = text; $('sh-reopen').hidden = !reopen; $('sh-alert-code').textContent = code; };
-const later = (ms) => { if (!stopped) setTimeout(poll, ms); };
+const later = (ms) => { clearTimeout(timer); if (!stopped) timer = setTimeout(poll, ms); };
 
 // 초대 모드의 Cloudflare Access 인증이 끝나면 피드 요청이 로그인으로 넘어가거나(302) 로그인 HTML 이 온다 —
 // 그 길을 따라가지 않고(redirect: manual — 뒤에서 인증 흐름을 건드리지 않게) 알아채서, 묻기를 멈추고 링크를 다시 열라고 안내한다
@@ -60,7 +62,10 @@ function authLost(r) {
 
 async function poll() {
   try {
-    const r = await fetch(`./feed?v=${VID}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
+    const asked = focus;
+    const r = await fetch(`./feed?v=${VID}${focus ? `&s=${focus}` : ''}${since ? `&since=${since}` : ''}`, { cache: 'no-store', redirect: 'manual' });
+    if (asked !== focus) return later(0); // 그사이 목록 ↔ 세션을 바꿨으면 이 응답은 버림
+    if (r.status === 404 && focus) { focus = null; since = ''; note(t('This session can\'t be viewed (locked or ended)')); return later(0); } // 세션이 잠김 · 끝남 — 목록으로
     if (r.status === 404) return end();
     if (r.status === 401 && isJson(r)) return showEnter(); // 「링크 + PIN」 입장 전(우리 서버의 JSON 401 — Access 의 HTML 401 과 다름)
     if (authEnded(r)) return authLost(r);
@@ -74,8 +79,9 @@ async function poll() {
     alertBar('');
     expiresAt = j.expiresAt;
     skew = j.now - Date.now(); // 이 기기 시계가 달라도 남은 시간은 공유한 Mac 기준으로
-    if (!j.same) { since = j.v; snap = j.snap; render(); }
-    note(snap.turns.length ? '' : t('No prompts yet'));
+    if (!j.same) { since = j.v; snap = j.snap; if (snap.kind === 'dash') renderDash(); else render(); }
+    if (snap.kind !== 'dash') note(snap.turns.length ? '' : t('No prompts yet'));
+    $('sh-back').hidden = !focus;
     meta();
     renderCrowd(j.crowd);
   } catch {
@@ -157,6 +163,7 @@ function end() {
 const when = (at) => new Date(at).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function render() {
+  $('sh-dash').hidden = true;
   const main = document.scrollingElement;
   const atBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120; // 아래를 보고 있었을 때만 새 내용으로 따라 내려간다
   const who = snap.tool === 'codex' ? 'CODEX' : 'CLAUDE';

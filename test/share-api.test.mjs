@@ -205,8 +205,8 @@ test('본체 종료: 공유 중 exit · SIGTERM · SIGINT 를 받으면 자식 �
 
 test('보기 페이지 파일: public/share 셋 + 색 토큰 · 마크다운만 — 본체 화면 js(채팅 · 승인 · apiFetch)는 싣지 않는다', () => {
   const a = readAssets(PUBLIC);
-  assert.deepEqual(Object.keys(a).sort(), ['base.css', 'dict.js', 'index.html', 'md.js', 'share.css', 'share.js']);
-  const js = String(a['share.js'].body) + String(a['md.js'].body) + String(a['dict.js'].body);
+  assert.deepEqual(Object.keys(a).sort(), ['base.css', 'dash.js', 'dict.js', 'index.html', 'md.js', 'share.css', 'share.js']);
+  const js = String(a['share.js'].body) + String(a['dash.js'].body) + String(a['md.js'].body) + String(a['dict.js'].body);
   for (const word of ['apiFetch', '/api/', 'EventSource', 'X-Dashboard-Request', 'approve', 'sendChat']) assert.ok(!js.includes(word), word);
   const html = String(a['index.html'].body);
   assert.doesNotMatch(html, /<script>|<script [^>]*>[^<]|\son\w+=|javascript:/i); // 인라인 스크립트 · 이벤트 속성 없음(CSP)
@@ -261,7 +261,7 @@ test('미리보기 봇: 보기 페이지 HTML 에는 대화 · 세션 이름이 
   const { api, tunnels } = setup();
   const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 60 });
   assert.equal(r.body.startedAt, r.body.now);
-  for (const p of ['', 'share.js', 'share.css', 'base.css', 'md.js', 'dict.js']) {
+  for (const p of ['', 'share.js', 'dash.js', 'share.css', 'base.css', 'md.js', 'dict.js']) {
     const x = await viaLocal(tunnels[0], r.body.link, p);
     assert.equal(x.status, 200, p);
     for (const leak of ['Frontend', 'claude:a', 'hunter2xx', 'Hans-MBP']) assert.ok(!x.body.includes(leak), `${p || 'index.html'} 에 ${leak}`);
@@ -283,7 +283,7 @@ test('게시 잠금 · PIN: 「public」 은 서버가 400(public-locked) · PIN
   const { pin, link } = r.body;
   assert.ok(!logs.join('\n').includes(pin), logs.join('\n'));
   assert.ok(!link.includes(pin));
-  for (const p of ['', 'share.js', 'dict.js', 'md.js']) assert.ok(!(await viaLocal(tunnels[0], link, p)).body.includes(pin), p);
+  for (const p of ['', 'share.js', 'dash.js', 'dict.js', 'md.js']) assert.ok(!(await viaLocal(tunnels[0], link, p)).body.includes(pin), p);
   await api.stop();
 });
 

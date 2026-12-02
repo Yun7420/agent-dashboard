@@ -117,6 +117,8 @@ const KO_UI = {
   "Ready to open": "이제 열 수 있어요",
   // 세션 잠금(23-lock.js · 02-lock.js)
   "Locked session": "잠긴 세션",
+  "Dashboard (view only)": "대시보드(보기 전용)",
+  "{n} locked sessions are hidden (status dot only)": "잠긴 세션 {n}개는 가려져요(상태 점만)",
   "Unlocked · {m} min left": "풀림 · {m}분 남음",
   "Too many wrong tries — try again in {m} min": "여러 번 틀렸어요 — {m}분 뒤 다시 해 주세요",
   "Wrong password — {n} tries left": "비밀번호가 맞지 않아요 — {n}번 남았어요",

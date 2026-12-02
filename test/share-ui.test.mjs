@@ -99,3 +99,17 @@ test('새 입장이 막히면(frozen): 켜진 창에 알림 + 「새 PIN 발급�
   assert.match(box, /id="shd-new-pin"/); // PIN 칸 안(이메일 초대면 함께 숨음)
   assert.match(fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8'), /api\('\/api\/share\/new-pin'/);
 });
+
+test('대시보드 보기 공유 창: 「이렇게 보여요」 — 잠기지 않은 세션 이름 · 폴더 + 줄마다 「잠그기」 · 잠겨서 가려질 수 · 시작은 kind dash(세션 열쇠 없이)', () => {
+  run(`state = { sessions: [{ key: 'claude:a', title: '<b>A</b>', project: 'p1', status: 'idle' }, { key: 'claude:b', title: 'B', project: 'p2', status: 'working', locked: true }, { key: 'claude:c', title: 'C', status: 'ended' }] }; shareFor = DASH; share = { on: false, cloudflared: ${JSON.stringify(CF)} }; renderShareDlg();`);
+  assert.equal(els['#shd-preview'].hidden, false);
+  assert.match(els['#shd-preview-list'].innerHTML, /&lt;b&gt;A&lt;\/b&gt;/);
+  assert.match(els['#shd-preview-list'].innerHTML, /data-lock-key="claude:a"/);
+  assert.doesNotMatch(els['#shd-preview-list'].innerHTML, /claude:b|claude:c/); // 잠긴 · 끝난 세션은 목록에 없음
+  assert.equal(els['#shd-preview-locked'].textContent, '잠긴 세션 1개는 가려져요(상태 점만)');
+  assert.equal(els['#shd-sess'].textContent, '대시보드(보기 전용)');
+  run(`shareFor = 'claude:a'; renderShareDlg();`);
+  assert.equal(els['#shd-preview'].hidden, true);
+  const src = fs.readFileSync(new URL('../public/js/22-share.js', import.meta.url), 'utf8');
+  assert.match(src, /const what = shareFor === DASH \? \{ kind: 'dash' \} : \{ key: shareFor \};/);
+});

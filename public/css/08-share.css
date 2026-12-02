@@ -38,3 +38,12 @@
 .shd-safety summary { cursor: pointer; color: var(--text); font-weight: 600; }
 .shd-safety ul { margin: var(--sp-2) 0; padding-left: 1.3em; }
 .shd-safety p { margin: var(--sp-2) 0 0; }
+.shd-preview { margin: 0 0 var(--sp-3); font-size: 13px; }
+.shd-preview[hidden] { display: none; }
+.shd-preview .shd-warn { margin: 0 0 var(--sp-2); }
+.shd-preview ul { list-style: none; margin: var(--sp-1) 0; padding: 0; max-height: 180px; overflow-y: auto; }
+.shd-preview li { display: flex; align-items: center; gap: var(--sp-2); padding: 2px 0; }
+.shd-preview .pv-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.shd-preview .pv-f { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 12px; }
+.shd-preview li button { height: 26px; padding: 0 var(--sp-2); font-size: 12px; white-space: nowrap; }
+.shd-preview li.empty { color: var(--faint); }

@@ -40,15 +40,28 @@ function renderSharePill() {
   pill.hidden = !share?.on;
   if (!share?.on) return;
   $('#share-left').textContent = shareLeftText();
-  pill.title = t('Sharing {title} — click to manage', { title: share.title });
+  pill.title = t('Sharing {title} — click to manage', { title: shareName(share) });
   pill.setAttribute('aria-label', pill.title);
 }
 
 const sessionTitle = (key) => state?.sessions?.find((s) => s.key === key)?.title ?? key ?? '';
 
+// 대시보드 보기 공유는 shareFor = DASH(세션 열쇠 대신). 이름은 「대시보드(보기 전용)」
+const DASH = '__dash';
+const shareName = (sh) => (sh?.kind === 'dash' ? t('Dashboard (view only)') : sh?.title ?? '');
+// 「이렇게 보여요」: 대시보드 공유를 켜기 전에 보일 세션(이름 · 폴더)과 잠겨서 가려질 수 — 줄마다 「잠그기」(23-lock.js 가 [data-lock-key] 를 받음)
+function renderDashPreview() {
+  const live = (state?.sessions ?? []).filter((x) => x.status !== 'ended');
+  const shown = live.filter((x) => !x.locked), hiddenN = live.length - shown.length;
+  $('#shd-preview').hidden = shareFor !== DASH;
+  if (shareFor !== DASH) return;
+  $('#shd-preview-list').innerHTML = shown.map((x) => `<li><span class="pv-t">${esc(x.title)}</span><span class="pv-f">${esc(x.project)}</span><button type="button" class="ghost" data-lock-key="${esc(x.key)}">${t('Lock')}</button></li>`).join('') || `<li class="empty">${t('None')}</li>`;
+  $('#shd-preview-locked').textContent = t('{n} locked sessions are hidden (status dot only)', { n: hiddenN });
+}
+
 function renderShareDlg() {
   const cf = share?.cloudflared;
-  const live = Boolean(share?.on && share.key === shareFor);
+  const live = Boolean(share?.on && (share.kind === 'dash' ? shareFor === DASH : share.key === shareFor));
   $('#shd-install').hidden = !cf || cf.installed;
   $('#shd-form').hidden = !cf?.installed || live;
   $('#shd-live').hidden = !live;
@@ -58,15 +71,16 @@ function renderShareDlg() {
     $('#shd-url').href = cf.installUrl;
   }
   if (!$('#shd-form').hidden) {
-    $('#shd-sess').textContent = t('Session: {title}', { title: sessionTitle(shareFor) });
+    $('#shd-sess').textContent = shareFor === DASH ? t('Dashboard (view only)') : t('Session: {title}', { title: sessionTitle(shareFor) });
+    renderDashPreview();
     const other = Boolean(share?.on);
     $('#shd-busy').hidden = !other;
-    if (other) $('#shd-busy').textContent = t('Another session is being shared ({title}). Starting this one stops that share.', { title: share.title });
+    if (other) $('#shd-busy').textContent = t('Another session is being shared ({title}). Starting this one stops that share.', { title: shareName(share) });
     $('#shd-start').textContent = other ? t('Stop it and share') : t('Start sharing');
     syncShareMode();
   }
   if (live) {
-    $('#shd-live-sess').textContent = t('Session: {title}', { title: share.title });
+    $('#shd-live-sess').textContent = share.kind === 'dash' ? t('Dashboard (view only)') : t('Session: {title}', { title: share.title });
     $('#shd-link').value = share.link;
     $('#shd-invite-note').hidden = share.mode !== 'invite'; // Cloudflare 이메일 인증은 초대 모드에만
     renderShareReady();
@@ -96,7 +110,8 @@ function openShareDlg(key) {
   loadShare(); // 지금 상태 · cloudflared 를 다시 묻는다(창이 열려 있는 동안 5초마다)
 }
 $('#share-open').addEventListener('click', () => { if (selected) openShareDlg(selected); });
-$('#share-pill').addEventListener('click', () => { if (share?.on) openShareDlg(share.key); });
+$('#share-pill').addEventListener('click', () => { if (share?.on) openShareDlg(share.kind === 'dash' ? DASH : share.key); });
+$('#share-dash-open').addEventListener('click', () => openShareDlg(DASH));
 
 $('#shd-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -111,7 +126,8 @@ $('#shd-form').addEventListener('submit', async (e) => {
     try { const st = JSON.parse(await api('/api/share')); if (st.retry && shareStarting) $('#shd-msg').textContent = t('Cloudflare is briefly busy — retrying ({n}/{of})', st.retry); } catch { /* 다음에 */ }
   }, 1000);
   try {
-    const r = JSON.parse(await api('/api/share/start', { key: shareFor, mode, emails, minutes: Number($('#shd-min').value), replace: Boolean(share?.on) }));
+    const what = shareFor === DASH ? { kind: 'dash' } : { key: shareFor };
+    const r = JSON.parse(await api('/api/share/start', { ...what, mode, emails, minutes: Number($('#shd-min').value), replace: Boolean(share?.on) }));
     share = { ...r, cloudflared: share?.cloudflared, fetchedAt: Date.now() };
     $('#shd-msg').textContent = '';
   } catch (err) {

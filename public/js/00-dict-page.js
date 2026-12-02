@@ -176,4 +176,8 @@ const KO_PAGE = {
   "Lock password again": "잠금 비밀번호 다시",
   "The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.": "풀기 전까지 대시보드는 이 세션을 보여 주거나 건드리지 않아요(브라우저마다 10분 풀림). Mac 앞에 있는 사람은 터미널 · 파일로 볼 수 있으니 Mac 도 잠가 주세요.",
   "Lock": "잠그기",
+  "Share dashboard (view only)…": "대시보드 보기 공유…",
+  "Sessions that aren't locked show their name and conversation — lock any that must not be seen first. New sessions started while sharing are shown too.": "잠기지 않은 세션은 이름 · 대화까지 보여요 — 보이면 안 되는 세션은 먼저 잠그세요. 공유 중에 새로 생긴 세션도 보여요.",
+  "This is what viewers will see": "이렇게 보여요",
+  "View only: viewers can't chat, approve, start sessions, open terminals or folders, or change anything.": "보기 전용: 보는 사람은 채팅 · 승인 · 새 세션 · 터미널 · 폴더 열기 등 아무것도 조작할 수 없어요.",
 };
