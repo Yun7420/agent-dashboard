@@ -52,13 +52,9 @@ $('#np-test').addEventListener('click', async () => {
   } catch (err) { toast(err.message); }
 });
 if (!loginShown) loadNotifyCfg(); // 로그인 전이면 부르지 않는다(403 이 콘솔에 남지 않게)
-// 탭 제목: 승인 필요 수 · 읽지 않은 함께 보기 채팅 수(25-chat.js) — 「(2) 승인 필요 · 💬 3 · Agent Dashboard」, 둘이 섞이지 않게 따로
-let titleWaiting = 0, titleChat = 0;
-const paintTitle = () => { document.title = [titleWaiting ? `(${titleWaiting}) ${t('Needs approval')}` : '', titleChat ? `💬 ${titleChat}` : '', 'Agent Dashboard'].filter(Boolean).join(' · '); };
 function notifyChanges(prevSessions, next) {
   const waiting = next.filter((s) => s.status === 'waiting').length;
-  titleWaiting = waiting;
-  paintTitle();
+  document.title = waiting ? `(${waiting}) ${t('Needs approval')} · Agent Dashboard` : 'Agent Dashboard';
   const before = new Map((prevSessions || []).map((s) => [s.key, s]));
   for (const s of next) {
     const p = before.get(s.key);

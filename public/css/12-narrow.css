@@ -3,7 +3,6 @@
 /* 1100 → 1320: 머리에 단추가 늘면서(알림 · 복구) 1100~1320 에서 글자가 두 줄로 밀렸다 */
 @media (max-width: 1320px) {
   header label.switch { display: none; }
-  .tg-pill-t { display: none; } /* 머리줄 새 글 알약은 💬 + 숫자만 — 1280 영어에서 검색 칸이 40px 로 눌렸다 */
 }
 /* 1024 근처: 로고 옆 「Dashboard」 · 연결 글자를 빼야 머리가 한 줄에 들어간다(연결은 점만, 글자는 title) */
 @media (max-width: 1180px) {
@@ -33,15 +32,6 @@
   .gs.open #gs-btn { display: none; }
   .gs.open .gs-field { display: flex; flex: 1; }
   .gs-drop { left: 12px; right: 12px; width: auto; translate: none; top: calc(100% - 4px); }
-  /* 함께 보기: 목록이 띠라 섹션 대신 아래 시트(08-share.css 의 접힌 목록과 같은 모양) · 머리줄 알약은 💬 + 숫자만 */
-  .tg-sec { left: var(--aw); width: min(360px, calc(100vw - var(--aw))); height: 45vh; border: 1px solid var(--border-strong); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; box-shadow: var(--shadow); overflow: hidden; }
-  .tg-sec.folded { height: var(--bar-h); }
-  .tg-grip { display: none; }
-  body.tg-on aside, body.tg-on.tg-folded aside { margin-bottom: 0; }
-  body.tg-on .kinds { bottom: calc(45vh + var(--sp-4)); }
-  body.tg-on.tg-folded .kinds { bottom: calc(var(--bar-h) + var(--sp-4)); }
-  body:has(#drawer.open) .tg-sec { display: none; }
-  .tg-pill-t { display: none; }
 }
 /* 휴대폰 크기 */
 @media (max-width: 600px) {
@@ -61,9 +51,6 @@
   #d-model { display: none; }
   #drawer .head-top h2 { max-width: none; flex: 1 1 auto; }
   #drawer .head-top .grow { display: none; }
-  .tg-sec { left: 0; width: 100%; border-left: 0; border-right: 0; } /* 휴대폰: 화면 폭 시트 — 접으면 바닥 띠 */
-  body.tg-on .zoom-btns { bottom: calc(45vh + var(--sp-4)); } body.tg-on.tg-folded .zoom-btns { bottom: calc(var(--bar-h) + var(--sp-4)); } /* 화면 폭 시트 위로 */
-  .tg-pill { height: 40px; padding: 0 var(--sp-2); }
 }
 
 @media (max-width: 600px) { #app-menu { position: fixed; top: 56px; left: 16px; right: 16px; width: auto; } } /* 좁은 화면에선 ⋯ 단추 기준으로 두면 왼쪽이 화면 밖으로 나간다 */
@@ -88,4 +75,3 @@
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
 /* 「공유 중」 칩: 휴대폰에선 남은 시간을 빼고 점 + 「공유 중」만(남은 시간은 누르면 창에). 공유하는 동안은 CPU 칩을 감춘다 —
    머리줄이 좁아 둘 다 두면 검색 단추가 CPU 칩 위에 겹쳤고, 늘 보여야 하는 쪽은 공유 표시라서. 공유 창의 두 방식은 위아래로 */
-@media (max-width: 600px) { .share-pill b { display: none; } .share-pill { padding: 0 var(--sp-2); height: 40px; } body:has(#share-pill:not([hidden])) .sysload { display: none; } .shd-modes { grid-template-columns: 1fr; } }

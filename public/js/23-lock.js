@@ -75,9 +75,9 @@ function renderLock() {
   const open = Boolean(s?.locked && !shut && lockLive(s.key)); // 이 세션의 풀림만(다른 잠긴 세션과 따로)
   $('#lock-bar').hidden = !open;
   if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until.get(s.key) - Date.now()) / 60_000) });
-  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 터미널 · 공유 · 종료도 숨김(서버도 거절)
+  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 터미널 · 종료도 숨김(서버도 거절)
   $('#lock-open').hidden = !s || Boolean(s.locked);
-  $('#share-open').hidden = $('#end-session').hidden = shut;
+  $('#end-session').hidden = shut;
   if (shut) $('#open-term').hidden = true;
 }
 
@@ -134,8 +134,6 @@ function openLockDlg(s) {
   openModal($('#lock-dlg'));
 }
 $('#lock-open').addEventListener('click', () => openLockDlg(lockSel()));
-// 대시보드 보기 공유 창의 「이렇게 보여요」 줄마다 「잠그기」(22-share.js) — 같은 잠그기 창
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-lock-key]'); if (b) openLockDlg(state?.sessions?.find((s) => s.key === b.dataset.lockKey)); });
 $('#lock-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const first = !lockInfo?.hasPassword;
