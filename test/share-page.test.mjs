@@ -10,12 +10,12 @@ const read = (p) => fs.readFileSync(new URL(`../public/${p}`, import.meta.url), 
 const json = (body) => ({ status: 200, ok: true, type: 'basic', redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, json: async () => body });
 const snap = (prompts) => ({ title: 'T', status: 'working', tool: 'claude', turns: prompts.map((p) => ({ at: '2026-12-02T00:00:00Z', prompt: p, reply: '답', tools: 0, from: null })), commands: [] });
 
-function load(responses) {
+function load(responses, store = {}) {
   const els = {};
   const el = (id) => (els[id] ??= { id, hidden: ['sh-alert', 'sh-reopen', 'sh-enter'].includes(id), textContent: '', innerHTML: '', className: '', value: '', disabled: false, dataset: {}, on: {}, addEventListener(k, fn) { this.on[k] = fn; }, focus() {} });
   const calls = [], timers = [], saved = {};
   const ctx = vm.createContext({
-    navigator: { languages: ['ko-KR'] }, crypto: { getRandomValues: (a) => a.fill(7) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
     setTimeout: (fn, ms) => timers.push(ms), setInterval() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
@@ -109,4 +109,29 @@ test('PIN 입장: 피드가 JSON 401 {enter:true} 이면 묻기를 멈추고 입
   assert.match(p.els['sh-turns'].innerHTML, /들어온 뒤 질문/);
   assert.equal(p.saved['ad-share-name'], '민지');
   assert.equal(p.els['sh-pin'].value, ''); // PIN 은 남기지 않는다
+});
+
+test('보는 사람 난수 v: sessionStorage 에 두어 새로고침해도 같음(이메일 초대의 셈) · 저장이 막히면 그때만 새 난수', async () => {
+  const store = {};
+  const p1 = load([new TypeError('x')], store);
+  await tick();
+  const p2 = load([new TypeError('x')], store);
+  await tick();
+  const v1 = p1.calls[0].url.match(/v=([a-f0-9]+)/)[1], v2 = p2.calls[0].url.match(/v=([a-f0-9]+)/)[1];
+  assert.equal(v1, v2);
+  assert.equal(store['ad-share-v'], v1);
+});
+
+test('429 이유별 문구 · 명단: 전체 · 같은 곳 · 요청 수 / 「보는 사람 N명 · 이름 (직접 입력), 익명 1 (나)」 · 이메일 초대는 「인증된 사람 N명」 · 글자로만', async () => {
+  for (const [busy, text] of [['viewers', '지금 보는 사람이 너무 많아요 — 다시 시도하는 중…'], ['viewers-ip', '같은 곳에서 연 창이 너무 많아요 — 잠시 뒤 다시 시도해요…'], ['requests', '요청이 많아요 — 다시 시도하는 중…']]) {
+    const p = load([res(429, { busy })]);
+    await tick();
+    assert.equal(p.els['sh-alert-text'].textContent, text, busy);
+  }
+  const p = load([json({ v: 'v1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['a']), crowd: { count: 2, list: [{ name: '<b>x</b>' }, { anon: 1, me: true }] } })]);
+  await tick();
+  assert.equal(p.els['sh-crowd'].textContent, '보는 사람 2명 · <b>x</b> (직접 입력), 익명 1 (나)'); // textContent 라 태그가 아니다
+  const q = load([json({ v: 'v1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: snap(['a']), crowd: { count: 3 } })]);
+  await tick();
+  assert.equal(q.els['sh-crowd'].textContent, '인증된 사람 3명');
 });

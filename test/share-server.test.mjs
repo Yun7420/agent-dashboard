@@ -65,7 +65,7 @@ test('경로 셋: 페이지(/s/<토큰>/) · 파일 · 피드, /s/<토큰> 은 /
   assert.equal(j.snap.title, 'A');
   assert.equal(j.expiresAt, clock + 60_000);
   const again = JSON.parse((await req(`/s/${token}/feed?v=${vid()}&since=${j.v}`)).body);
-  assert.deepEqual(again, { v: j.v, expiresAt: j.expiresAt, now: clock, same: true }); // 바뀐 게 없으면 짧게
+  assert.deepEqual(again, { v: j.v, expiresAt: j.expiresAt, now: clock, crowd: { count: 2 }, same: true }); // 바뀐 게 없으면 짧게(명단은 이메일 초대라 숫자만)
 });
 
 test('404 하나로: 틀린 토큰 · 짧은 토큰 · 모르는 경로 · /api · __proto__ · 보는 사람 난수 없음 — 본문도 같다', async () => {
@@ -142,7 +142,7 @@ test('IP 별 상한: 터널 호스트로 온 요청은 CF-Connecting-IP 마다 �
   for (let i = 0; i < SHARE_LIMITS.viewersPerIp; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: '203.0.113.7' })).status, 200);
   const hog = await req(`/s/${token}/feed?v=${vid()}`, { ip: '203.0.113.7' });
   assert.equal(hog.status, 429);
-  assert.deepEqual(JSON.parse(hog.body), { busy: 'viewers' });
+  assert.deepEqual(JSON.parse(hog.body), { busy: 'viewers-ip' }); // 이유: 같은 곳에서 연 창이 너무 많음
   assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { ip: '198.51.100.2' })).status, 200); // 다른 사람은 들어온다
   let last;
   for (let i = 0; i <= SHARE_LIMITS.requestsPerIp; i++) last = await req(`/s/${token}/`, { ip: '192.0.2.9' });

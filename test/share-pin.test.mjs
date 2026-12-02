@@ -230,3 +230,34 @@ test('기다리는 사이 얼면: 본문을 기다리던 맞는 PIN 도 423(다�
   waiting.emit('end');
   assert.equal((await p).code, 423);
 });
+
+test('보는 사람 세기: 같은 입장 쿠키로 v 를 바꿔 5번(새로고침 · 탭) → 1명 · 429 없음 / 다른 쿠키 4개(같은 IP) → 4번째는 viewers-ip', async () => {
+  h = mk();
+  const c = cookieOf(await enter({ pin: PIN, name: '상윤' }, '198.51.100.70'));
+  for (let i = 0; i < 5; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: c, 'cf-connecting-ip': '198.51.100.70' } })).status, 200, `${i}`);
+  assert.equal(h.viewers(), 1);
+  assert.deepEqual(h.viewerList(), [{ name: '상윤', kind: 'typed' }]);
+  const others = [];
+  for (let i = 0; i < 4; i++) { others.push(cookieOf(await enter({ pin: PIN }, '198.51.100.80'))); }
+  const codes = [];
+  for (const o of others) { const r = await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: o, 'cf-connecting-ip': '198.51.100.80' } }); codes.push(r.status === 429 ? JSON.parse(r.body).busy : r.status); }
+  assert.deepEqual(codes, [200, 200, 200, 'viewers-ip']);
+});
+
+test('피드의 명단(crowd): 링크 + PIN 은 닉네임 · 익명 번호 · 내 표시만 — 이메일 · IP · 세션 id 없음 · 이메일 초대는 숫자만', async () => {
+  h = mk();
+  const a = cookieOf(await enter({ pin: PIN, name: '<b>민지</b>'.replace(/[<>/]/g, '') }, '198.51.100.90'));
+  const b = cookieOf(await enter({ pin: PIN }, '198.51.100.91'));
+  await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: a, 'cf-connecting-ip': '198.51.100.90' } });
+  const r = await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: b, 'cf-connecting-ip': '198.51.100.91' } });
+  const crowd = JSON.parse(r.body).crowd;
+  assert.deepEqual(crowd, { count: 2, list: [{ name: 'b민지b' }, { anon: 1, me: true }] });
+  for (const leak of ['198.51', 'ad_share', a.split('=')[1], 'email']) assert.ok(!JSON.stringify(crowd).includes(leak), leak);
+  const e = createShareHandler({ token, expiresAt: clock + 60_000, now: () => clock, assets: {}, snapshot: async () => ({ turns: [] }) });
+  e.allowHost(HOST, { tunnel: true });
+  const prev = h; h = e;
+  try {
+    const x = JSON.parse((await req(`/s/${token}/feed?v=${vid()}`, { headers: { 'cf-access-authenticated-user-email': 'me@example.com', 'cf-connecting-ip': '198.51.100.92' } })).body);
+    assert.deepEqual(x.crowd, { count: 1 }); // 이메일은 보내지 않는다
+  } finally { h = prev; }
+});

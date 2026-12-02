@@ -36,6 +36,12 @@ const SHARE_KO = {
   'Could not enter — please try again': '들어가지 못했어요 — 다시 해 주세요',
   'New entries are blocked — ask the person who shared this for a new PIN': '새 입장이 막혀 있어요 — 공유한 사람에게 새 PIN 을 받아 주세요',
   'Busy — please try again in a moment': '요청이 많아요 — 잠시 뒤 다시 해 주세요',
+  'Too many windows opened from the same place — retrying shortly…': '같은 곳에서 연 창이 너무 많아요 — 잠시 뒤 다시 시도해요…',
+  '(typed)': '(직접 입력)',
+  'Anonymous {n}': '익명 {n}',
+  '(me)': '(나)',
+  '{n} watching': '보는 사람 {n}명',
+  '{n} signed in': '인증된 사람 {n}명',
   'Copy code': '코드 복사',
   'Copied': '복사했어요',
 };

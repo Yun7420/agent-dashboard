@@ -22,7 +22,12 @@ document.title = `${t('Shared session')} — Agent Dashboard`;
 $('sh-title').textContent = t('Shared session'); // 첫 피드(또는 PIN 입장) 전에도 빈 제목이 아니게
 
 // 보는 사람 수를 세는 난수(이 탭 하나 — 사람 · 기기를 알아내지 않는다)
-const VID = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+// 이메일 초대는 우리 쿠키가 없어 이 난수로 센다 — 탭의 sessionStorage 에 두어 새로고침해도 같은 사람(링크 + PIN 은 서버가 입장 세션으로 센다)
+const VID = (() => {
+  const make = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try { const v = sessionStorage.getItem('ad-share-v'); if (/^[a-f0-9]{16}$/.test(v ?? '')) return v; const n = make(); sessionStorage.setItem('ad-share-v', n); return n; } catch { return make(); }
+})();
+const BUSY = { viewers: 'Too many viewers right now — retrying…', 'viewers-ip': 'Too many windows opened from the same place — retrying shortly…', requests: 'Busy — retrying…' };
 const STATUS = { working: 'Working', waiting: 'Needs approval', idle: 'Idle', ended: 'Ended' };
 let since = '', expiresAt = 0, skew = 0, snap = null, stopped = false, cmdsOpen = false;
 
@@ -44,7 +49,7 @@ async function poll() {
     if (authEnded(r)) { stopped = true; return alertBar(t('Sign-in ended — open the link again'), true); }
     if (r.status === 429) {
       const j = await r.json().catch(() => ({}));
-      alertBar(j.busy === 'viewers' ? t('Too many viewers right now — retrying…') : t('Busy — retrying…'));
+      alertBar(t(BUSY[j.busy] ?? BUSY.requests)); // 이유는 서버가 코드로(전체 · 같은 곳 · 요청 수)
       return later(5000);
     }
     if (!r.ok) throw new Error(String(r.status));
@@ -55,6 +60,7 @@ async function poll() {
     if (!j.same) { since = j.v; snap = j.snap; render(); }
     note(snap.turns.length ? '' : t('No prompts yet'));
     meta();
+    renderCrowd(j.crowd);
   } catch {
     alertBar(t('Connection lost — retrying…'));
   }
@@ -102,6 +108,13 @@ async function submitEnter(e) {
   }
 }
 $('sh-enter').addEventListener('submit', submitEnter);
+
+// 머리의 명단: 링크 + PIN 은 「보는 사람 N명 · 민지 (직접 입력), 익명 1 (나)」, 이메일 초대는 「인증된 사람 N명」 — 글자로만(textContent)
+function renderCrowd(c) {
+  if (!c) return;
+  const who = (c.list ?? []).map((x) => `${x.name != null ? `${x.name} ${t('(typed)')}` : t('Anonymous {n}', { n: x.anon })}${x.me ? ` ${t('(me)')}` : ''}`);
+  $('sh-crowd').textContent = c.list ? `${t('{n} watching', { n: c.count })}${who.length ? ` · ${who.join(', ')}` : ''}` : t('{n} signed in', { n: c.count });
+}
 
 function meta() {
   const left = expiresAt - (Date.now() + skew);
