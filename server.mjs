@@ -47,6 +47,7 @@ import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
 import { createShareApi } from './lib/share-api.mjs';
 import { cleanOrphanTunnel } from './lib/share-tunnel.mjs';
+import { createLockApi } from './lib/lock-api.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
 const DEMO = process.env.DEMO === '1'; // 가짜 데이터로 화면만 보여 주는 모드(스크린샷용)
 const PORT = Number(process.env.PORT ?? 4545);
@@ -71,7 +72,9 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 });
 
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
-const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName });
+// 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림 · 공유
+const lock = createLockApi({ cookieName: auth.cookieName, findSession, onLock: (s) => share.stopIfKey(s.key) });
+const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: lock.isLocked });
 
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
 const usage = createUsageBridge({ root: ROOT });
@@ -105,12 +108,11 @@ const restoreLock = createLock(); // 재시동 배너 · 「종료된 세션」�
 const liveIdSet = () => (feed.latest() ? new Set(feed.latest().sessions.filter((s) => s.status !== 'ended').map((s) => s.id)) : null);
 
 // ---------- 2초 틱: 상태 → 바뀐 것만 SSE (lib/live-feed.mjs) ----------
-// 만든 직후 · 보내기 전에: 알림, 재시동 복구 — 재시동 전 목록 중 지금 없는 세션을 알려 주고, 떠 있는 tmux 세션 목록을 저장한다.
-// 이 순서여야 첫 틱에 떠 있던 세션이 저장을 덮기 전에 재시동 전 목록을 떼어 둔다
-const feed = createLiveFeed({
+// 만든 직후 · 보내기 전에: 알림, 재시동 복구(재시동 전 목록 중 지금 없는 세션을 알리고 떠 있는 tmux 목록을 저장 — 이 순서여야 첫 틱이 재시동 전 목록을 덮지 않는다)
+const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 — 잠긴 세션은 이름 · 상태 · CPU 만
   buildState,
   afterBuild(latest) {
-    notify.tick(latest.sessions);
+    notify.tick(lock.forNotify(latest.sessions)); // 잠긴 세션 알림은 「잠긴 세션」으로만
     if (!DEMO) {
       latest.restore = restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title, cwd: e.cwd }));
       saveSnapshot(latest.sessions);
@@ -131,9 +133,7 @@ const authorized = (req, url) => {
 };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 // 모든 응답(화면 · API · SSE · 403/404/500)에 붙는 보안 헤더. 응답마다 따로 쓰면 빠지는 경로가 생기므로 요청을 받는 맨 앞에서 한 번.
-// - 다른 사이트가 이 화면을 iframe 으로 띄워(로그인된 채로) 승인 단추를 누르게 속이는 클릭재킹을 막는다(X-Frame-Options · frame-ancestors)
-// - 브라우저가 Content-Type 을 짐작해 다른 종류로 실행하지 않게 한다(nosniff)
-// - 다른 곳으로 갈 때 주소(Referer)를 붙이지 않는다(no-referrer)
+// - iframe 클릭재킹 막기(X-Frame-Options · frame-ancestors) · Content-Type 짐작 실행 막기(nosniff) · 다른 곳으로 갈 때 주소 안 붙이기(no-referrer)
 // 처리 안 된 오류는 500 + 짧은 한국어 문장으로 돌려주고 자세한 내용은 로그로만(요청 하나 때문에 서버 전체가 죽지 않게)
 const onRequest = (req, res) => {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v); // writeHead 의 헤더와 합쳐진다
@@ -160,6 +160,7 @@ async function handle(req, res) {
     sendText(res, 403, auth.deniedText);
     return;
   }
+  if (lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 변경 · 터미널 화면 · 「/」 목록(풀지 않았으면 423)
   const route = ROUTES.find((r) => (r.prefix ? url.pathname.startsWith(r.prefix) : url.pathname === r.path) && (!r.method || r.method === req.method));
   return route ? route.handler(req, res, url) : serveStatic(req, res, url);
 }
@@ -173,17 +174,15 @@ const handleCommand = createCommands({
   recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate,
 });
 
-// 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에 연다 — 이 서버(4545)의 입구 · 검사는 그대로.
-// 서버를 여는 곳은 이 파일 하나라 여는 함수를 넘긴다. 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다
-// 데모는 기본이 가짜 터널(바깥 연결 없음) — 진짜 터널 시험만 DASHBOARD_DEMO_REAL_TUNNEL=1(데모에서만 뜻이 있음)
+// 실시간 읽기 공유(lib/share-api.mjs): 공유할 때만 별도 공유 서버를 127.0.0.1:<빈 포트> 에(서버를 여는 곳은 이 파일 하나라 여는 함수를 넘김) — 4545 의 입구 · 검사는 그대로.
+// 바깥(터널) 요청은 그 서버의 좁은 처리 함수(lib/share/server.mjs)만 만난다. 데모는 기본이 가짜 터널 — 진짜는 DASHBOARD_DEMO_REAL_TUNNEL=1(데모에서만)
 const share = createShareApi({
-  findSession, promptHistory: history.promptHistory, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
+  findSession, promptHistory: history.promptHistory, isLocked: lock.isLocked, cloudflared: () => findCommand('cloudflared'), publicDir: PUBLIC_DIR, demo: DEMO, realTunnel: process.env.DASHBOARD_DEMO_REAL_TUNNEL === '1',
   listen: (handler) => new Promise((resolve, reject) => { const srv = http.createServer(handler).once('error', reject).listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, close: () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); }), onError: (fn) => srv.on('error', fn) })); }),
 });
 
 // ---------- 경로 표: 주소 → 처리 함수 ----------
-// method 가 적힌 경로는 그 방식만(다른 방식은 화면 파일 쪽으로 떨어져 404). 처리 함수 (req, res, url) 는 바뀌는 값을 가진 구역(틱 feed · 알림 notify · 기록 history)이면 그 모듈에, 나머지는 아래에.
-// 이 표에 오기 전에 handle 이 로그인을 본다 — 처리 함수가 어느 파일에 있든 /events · /api/ 경로는 모두 검사를 거친다
+// method 가 적힌 경로는 그 방식만(다른 방식은 404). 처리 함수 (req, res, url) 는 그 값을 가진 모듈에 — 이 표에 오기 전에 handle 이 로그인 · 잠금을 본다(/events · /api/ 는 모두 검사를 거침)
 const ROUTES = [
   { path: '/login', method: 'GET', handler: auth.loginRoute }, // 로그인 없이 받는 두 경로(링크 확인 · 서버 확인, lib/auth.mjs) — 토큰 · 기록은 주지 않는다
   { path: '/hello', method: 'GET', handler: auth.helloRoute },
@@ -201,6 +200,7 @@ const ROUTES = [
   { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
   { path: '/api/pane', handler: getPane },
   { prefix: '/api/share', handler: share.route }, // 실시간 읽기 공유: 상태 · 켜기 · 끄기(lib/share-api.mjs)
+  { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
 ];
@@ -233,7 +233,7 @@ async function postCommand(req, res, url) {
   if (body === undefined) return;
   if (!isObject(body)) return void sendText(res, 400, '요청 형식이 잘못됐어요');
   try {
-    const [code, msg] = await handleCommand(url.pathname.slice('/api/cmd/'.length), body);
+    const [code, msg] = await handleCommand(url.pathname.slice('/api/cmd/'.length), body, { denied: lock.deniedFor(req) }); // 잠긴 세션이면 423
     sendText(res, code, msg);
     if (code === 200) {
       processes.invalidate();

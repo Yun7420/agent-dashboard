@@ -1,0 +1,150 @@
+// lib/session-lock.mjs: 잠금 비밀번호는 scrypt 로만(원문 없음 · 600) · 이름 + key 로 잠김 · 10분 해제 표식(브라우저마다) ·
+// 5번 틀리면 5분 → 두 배씩 · 밖으로 보내는 판에 내용 없음 · 알림은 「잠긴 세션」 · 터미널 초기화는 전부 지움
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createSessionLock, redactSession, resetLock, browserId, LOCK_LIMITS } from '../lib/session-lock.mjs';
+import { tmpDir } from './_helpers/tmp.mjs';
+
+const PW = 'correct horse 9';
+const S = { key: 'claude:aaa', title: 'Secret Work', status: 'waiting', tool: 'claude', project: 'p', cwd: '/Users/me/p', lastPrompt: '비밀 계획', lastText: '답 내용', lastTool: 'Bash', waitingFor: 'Bash', pendingTool: { tool: 'Bash', summary: 'rm -rf x' }, changes: { edits: [1], commands: [1] }, subagents: [{ name: 'x', description: '작업 설명' }], tmux: { target: '%3', session: 'w' }, load: { cpu: 'CPU 3%', mem: '메모리 100MB' }, context: { used: 1 } };
+const mk = (o = {}) => { const dir = tmpDir('ad-lock-'); let clock = 1_000_000; const L = createSessionLock({ file: path.join(dir, 'lock.json'), now: () => clock, ...o }); return { L, file: path.join(dir, 'lock.json'), tick: (ms) => (clock += ms) }; };
+
+test('처음 잠그기: 비밀번호는 두 번 · 8자 이상 — scrypt(salt · 매개변수)로만, 파일 600, 원문 없음', async () => {
+  const { L, file } = mk();
+  assert.equal(L.status('b').hasPassword, false);
+  assert.deepEqual(await L.add(S, 'short', 'short'), { error: 'new-password' });
+  assert.deepEqual(await L.add(S, PW, PW + 'x'), { error: 'new-password' });
+  assert.deepEqual(await L.add(S, PW, PW), { ok: true });
+  const raw = fs.readFileSync(file, 'utf8');
+  assert.ok(!raw.includes(PW) && !raw.includes('horse'));
+  const j = JSON.parse(raw);
+  assert.deepEqual(Object.keys(j.pass).sort(), ['N', 'alg', 'hash', 'keylen', 'p', 'r', 'salt']);
+  assert.equal(j.pass.alg, 'scrypt');
+  assert.equal(Buffer.from(j.pass.salt, 'base64').length, 16);
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.deepEqual(j.locked, [{ title: 'Secret Work', keys: ['claude:aaa'] }]);
+  assert.deepEqual(await L.add({ key: 'claude:b', title: 'Other' }, 'wrong-password', 'wrong-password'), { wrong: true, left: 4 }); // 두 번째부터는 확인
+});
+
+test('잠김 기준: 이름 또는 key — 이름을 바꿔도 같은 key 는 잠긴 채, 다시 켜 key 가 바뀌면 이름으로 잡고 새 key 를 기억', async () => {
+  const { L, file } = mk();
+  await L.add(S, PW, PW);
+  assert.equal(L.isLocked({ key: 'claude:aaa', title: '새 이름' }), true);
+  assert.equal(L.isLocked({ key: 'claude:new', title: 'Secret Work' }), true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).locked[0].keys, ['claude:aaa', 'claude:new']);
+  assert.equal(L.isLocked({ key: 'claude:zzz', title: 'Public' }), false);
+  assert.equal(L.isLocked(null), false);
+});
+
+test('풀기: 맞으면 그 브라우저만 10분 · 다른 브라우저는 그대로 잠김 · 만료 · 지금 잠그기', async () => {
+  const { L, tick } = mk();
+  await L.add(S, PW, PW);
+  assert.equal(L.denied('A', S), true);
+  assert.deepEqual(await L.unlock('A', PW), { ok: true });
+  assert.equal(L.denied('A', S), false);
+  assert.equal(L.denied('B', S), true); // 다른 브라우저(쿠키)
+  assert.equal(L.denied(null, S), true);
+  assert.equal(L.status('A').unlockedUntil, 1_000_000 + LOCK_LIMITS.unlockMs);
+  tick(LOCK_LIMITS.unlockMs + 1);
+  assert.equal(L.denied('A', S), true);
+  await L.unlock('A', PW);
+  L.relock('A');
+  assert.equal(L.denied('A', S), true);
+});
+
+test('틀림 막기: 5번이면 5분 · 다음 막기는 10분(두 배, 최대 1시간) · 막힌 동안은 맞아도 거절 · 맞으면 처음으로 · 로그에 비밀번호 없음', async () => {
+  const logs = [];
+  const { L, tick } = mk({ log: (m) => logs.push(m) });
+  await L.add(S, PW, PW);
+  for (let i = 1; i < 5; i++) assert.deepEqual(await L.unlock('A', 'nope-nope'), { wrong: true, left: 5 - i });
+  assert.deepEqual(await L.unlock('A', 'nope-nope'), { blocked: 300 });
+  assert.deepEqual(await L.unlock('A', PW), { blocked: 300 });
+  tick(300_001);
+  for (let i = 0; i < 4; i++) await L.unlock('A', 'nope-nope');
+  assert.deepEqual(await L.unlock('A', 'nope-nope'), { blocked: 600 });
+  tick(600_001);
+  assert.deepEqual(await L.unlock('A', PW), { ok: true });
+  assert.equal(L.status('A').left, 5);
+  assert.ok(logs.length >= 10 && logs.every((m) => !m.includes('nope') && !m.includes(PW)));
+});
+
+test('빼기는 비밀번호 확인 뒤에만', async () => {
+  const { L } = mk();
+  await L.add(S, PW, PW);
+  assert.deepEqual(await L.remove('Secret Work', 'nope-nope'), { wrong: true, left: 4 });
+  assert.deepEqual(L.titles(), ['Secret Work']);
+  assert.deepEqual(await L.remove('Secret Work', PW), { ok: true });
+  assert.deepEqual(L.titles(), []);
+});
+
+test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대화 · 도구 · 승인 카드 · 변경 · 서브에이전트 · tmux 창 번호 없음), 메시지는 횟수만, 첫 프롬프트 글 없음 · 이름 가림 자리', async () => {
+  const { L } = mk();
+  await L.add(S, PW, PW);
+  const st = { sessions: [S, { key: 'claude:open', title: 'Open', lastPrompt: '보여도 됨' }], links: [{ from: 'claude:aaa', to: 'claude:open', count: 3, lastAt: 't', lastText: '비밀 메시지' }, { from: 'x', to: 'y', count: 1, lastText: 'ok' }], firstPrompts: [{ key: 'claude:aaa', title: 'Secret Work', text: '첫 비밀' }] };
+  const v = L.view(st);
+  const json = JSON.stringify(v.sessions[0]) + JSON.stringify(v.links[0]) + JSON.stringify(v.firstPrompts);
+  for (const leak of ['비밀 계획', '답 내용', 'Bash', 'rm -rf', '작업 설명', '%3', '비밀 메시지', '첫 비밀']) assert.ok(!json.includes(leak), leak);
+  assert.equal(v.sessions[0].locked, true);
+  assert.equal(v.sessions[0].title, 'Secret Work');
+  assert.equal(v.sessions[0].status, 'waiting');
+  assert.deepEqual(v.sessions[0].load, S.load);
+  assert.deepEqual(v.sessions[0].tmux, { locked: true });
+  assert.equal(v.sessions[1].lastPrompt, '보여도 됨');
+  assert.equal(v.links[0].count, 3);
+  assert.equal(v.links[1].lastText, 'ok');
+  assert.equal(redactSession(S, { hideTitle: true }).title, '');
+  assert.equal(st.sessions[0].lastPrompt, '비밀 계획'); // 원본(명령이 쓰는 latest)은 그대로
+});
+
+test('알림 · 초기화: 잠긴 세션 알림은 「잠긴 세션」(도구 이름 없음) · lock reset 은 파일째 지워 켜진 인스턴스도 바로 풀림', async () => {
+  const { L, file } = mk();
+  await L.add(S, PW, PW);
+  await L.unlock('A', PW);
+  const [n] = L.forNotify([S]);
+  assert.equal(n.title, '잠긴 세션');
+  assert.equal(n.waitingFor, null);
+  assert.equal(resetLock(file), true);
+  assert.equal(L.isLocked(S), false);
+  assert.equal(L.status('A').hasPassword, false);
+  assert.equal(L.unlocked('A'), false);
+  assert.equal(resetLock(file), false);
+  assert.match(browserId('abc'), /^[a-f0-9]{64}$/);
+  assert.equal(browserId(''), null);
+});
+
+test('터미널 초기화 `agent-dashboard lock reset`: 임시 홈의 lock.json 을 지우고 안내 · reset 없으면 안내 후 코드 1', async () => {
+  const { execFileSync, spawnSync } = await import('node:child_process');
+  const home = tmpDir('ad-lockcli-');
+  const data = path.join(home, '.agent-dashboard');
+  fs.mkdirSync(data, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(data, 'lock.json'), '{"v":1}', { mode: 0o600 });
+  const env = { ...process.env, DASHBOARD_TEST: '1', DASHBOARD_HOME: home, LANG: 'ko_KR.UTF-8' };
+  const bin = new URL('../bin/agent-dashboard.mjs', import.meta.url).pathname;
+  assert.match(execFileSync(process.execPath, [bin, 'lock', 'reset'], { env, encoding: 'utf8' }), /세션 잠금을 초기화했어요/);
+  assert.equal(fs.existsSync(path.join(data, 'lock.json')), false);
+  assert.match(execFileSync(process.execPath, [bin, 'lock', 'reset'], { env, encoding: 'utf8' }), /지울 세션 잠금이 없어요/);
+  const bad = spawnSync(process.execPath, [bin, 'lock'], { env, encoding: 'utf8' });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /lock 다음에 reset/);
+});
+
+test('SSE 틱: 2초마다 보내는 조각도 밖으로 보내는 판(view)으로 — 잠긴 세션 내용은 새 탭 첫 상태 · 틱 어디에도 없다', async () => {
+  const { createLiveFeed } = await import('../lib/live-feed.mjs');
+  const { L } = mk();
+  await L.add(S, PW, PW);
+  let n = 0;
+  const feed = createLiveFeed({ buildState: async () => ({ host: 'h', home: '/h', tools: [], models: [], sessions: [{ ...S, lastText: `답 내용 ${n++}` }], links: [], usage: null, restore: [], firstPrompts: [] }), view: L.view, scanMs: 60_000 });
+  const writes = [];
+  const res = { writeHead() {}, write: (w) => writes.push(w) };
+  const req = { headers: {}, url: '/events', on() {} };
+  await feed.openEvents(req, res);
+  await feed.start();
+  feed.invalidate();
+  await new Promise((r) => setTimeout(r, 0));
+  feed.stop();
+  assert.ok(writes.length >= 2, String(writes.length));
+  for (const w of writes) for (const leak of ['비밀 계획', '답 내용', 'rm -rf', '%3']) assert.ok(!w.includes(leak), `${leak} 가 SSE 에: ${w.slice(0, 200)}`);
+  assert.equal(feed.latest().sessions[0].lastPrompt, '비밀 계획'); // 명령이 쓰는 latest 는 그대로
+});

@@ -324,3 +324,19 @@ test('보는 사람 목록: PIN 으로 들어온 닉네임이 상태의 viewerLi
   jar = '';
   await api.stop();
 });
+
+test('공유 중에 잠기면: 스냅샷마다 다시 확인해 빈 판(대화 · 이름 없음) — 공유를 끄는 길이 늦거나 빠져도 내용이 나가지 않게', async () => {
+  let locked = false;
+  const { api, tunnels, tick } = setup({ extra: { isLocked: () => locked } });
+  const r = await call(api, 'POST', '/api/share/start', { key: 'claude:a', mode: 'pin', minutes: 60 });
+  await enterPin(tunnels[0], r.body.link, r.body.pin);
+  assert.equal(JSON.parse((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).body).snap.turns.length, 1);
+  locked = true;
+  tick(2000); // 스냅샷 캐시(1.5초) 뒤
+  const snap = JSON.parse((await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef')).body).snap;
+  assert.deepEqual([snap.turns, snap.title, snap.status], [[], '', 'ended']);
+  const refused = await call(api, 'POST', '/api/share/start', { key: 'claude:b', mode: 'pin', minutes: 60, replace: true });
+  assert.equal(refused.status, 423); // 잠긴 세션은 시작 거절
+  jar = '';
+  await api.stop();
+});

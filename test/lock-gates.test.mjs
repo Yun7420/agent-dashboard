@@ -1,0 +1,104 @@
+// 세션 잠금이 4545 서버에서 막는 길(lib/lock-api.mjs · server.mjs) — 데모 서버(임시 홈)로 처음부터 끝까지:
+// 잠그기 → SSE 에 내용 없음 · key 경로 423 · 명령 423 · 폴더 열기 423 · 검색 · 오늘 한 일에서 빠짐 · 공유 시작 423 · 공유 중이면 잠글 때 꺼짐
+// → 이 브라우저만 풀면 정상(다른 브라우저는 그대로 423) → 지금 잠그기 → 다시 423
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { startServer, demoEnv } from './_helpers/server.mjs';
+import { request, loginHeaders, firstEvent } from './_helpers/http.mjs';
+import { tmpDir } from './_helpers/tmp.mjs';
+import { KEYED_PATHS } from '../lib/lock-api.mjs';
+import { EN_LOCK } from '../lib/i18n-en-lock.mjs';
+
+const PORT = 4684;
+const home = tmpDir('ad-lockgate-');
+const KEY = 'claude:demo-fe', TITLE = 'Frontend Manager';
+const PW = 'lock-pass-123';
+let srv, A, B;
+const json = (o) => JSON.stringify(o);
+const post = (auth, p, body = {}) => request(PORT, p, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: json(body) });
+const get = (auth, p) => request(PORT, p, { headers: auth });
+
+before(async () => {
+  srv = await startServer({ env: demoEnv({ home, port: PORT }), ready: async () => fs.existsSync(path.join(home, '.agent-dashboard', 'demo-token')) && (await request(PORT, '/hello?n=x').catch(() => null)) != null, name: '데모 서버' });
+  const token = fs.readFileSync(path.join(home, '.agent-dashboard', 'demo-token'), 'utf8').trim();
+  A = await loginHeaders(PORT, token);
+  await new Promise((r) => setTimeout(r, 5));
+  B = await loginHeaders(PORT, token); // 다른 브라우저(쿠키가 다름)
+  assert.notEqual(A.cookie, B.cookie);
+});
+after(() => srv?.stop());
+
+const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
+const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['open-terminal', { key: KEY, app: 'terminal' }], ['first-prompt-ack', { key: KEY }]];
+
+test('잠그기 전: 공유를 켜 두고 → 잠그면 그 공유가 바로 꺼진다', async () => {
+  const s = await post(A, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 });
+  assert.equal(s.status, 200, s.text);
+  const r = await post(A, '/api/lock/add', { key: KEY, password: PW, confirm: PW });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(JSON.parse((await get(A, '/api/share')).text).on, false);
+  const st = JSON.parse((await get(A, '/api/lock')).text);
+  assert.deepEqual([st.hasPassword, st.locked, st.unlockedUntil], [true, [TITLE], null]); // 잠근 브라우저도 바로 잠긴 화면
+  const file = path.join(home, '.agent-dashboard', 'lock.json');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.ok(!fs.readFileSync(file, 'utf8').includes(PW));
+});
+
+async function assertLocked(auth) {
+  const ev = await firstEvent(PORT, auth);
+  const s = ev.sessions.find((x) => x.key === KEY);
+  assert.equal(s.locked, true);
+  assert.equal(s.title, TITLE);
+  for (const k of ['lastPrompt', 'lastText', 'lastTool', 'waitingFor', 'pendingTool', 'changesSig', 'context', 'currentDir']) assert.ok(s[k] == null || s[k] === '', `${k}: ${json(s[k])}`);
+  assert.deepEqual(s.subagents, []);
+  for (const l of ev.links ?? []) if (l.from === KEY || l.to === KEY) assert.equal(l.lastText, '');
+  for (const p of KEYED) assert.equal((await get(auth, p)).status, 423, p);
+  for (const [c, body] of CMDS) assert.equal((await post(auth, `/api/cmd/${c}`, body)).status, 423, c);
+  assert.equal((await post(auth, '/api/cmd/open-dir', { dir: s.cwd, app: 'finder' })).status, 423); // 잠긴 세션이 있는 폴더
+  assert.equal((await post(auth, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 })).status, 423);
+  assert.equal((await get(auth, `/api/lock/session?key=${KEY}`)).status, 423);
+  const search = JSON.parse((await get(auth, `/api/search?q=${encodeURIComponent('필터')}`)).text);
+  assert.ok(!search.some((x) => x.key === KEY), json(search));
+  const day = JSON.parse((await get(auth, `/api/day?date=${new Date().toISOString().slice(0, 10)}`)).text);
+  assert.ok(!day.some((x) => x.key === KEY));
+}
+
+test('잠긴 동안(풀지 않음): SSE · key 경로 · 명령 · 폴더 · 공유 · 풀린 내용 · 검색 · 오늘 한 일 — 모두 막히거나 내용 없음', async () => {
+  await assertLocked(A);
+  const other = (await get(A, '/api/history?key=claude:demo-lead')).status;
+  assert.equal(other, 200); // 다른 세션은 그대로
+});
+
+test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세션 내용이 다시 — 다른 브라우저는 그대로 423 · 지금 잠그기 뒤 다시 423', async () => {
+  const wrong = await post(A, '/api/lock/unlock', { password: 'nope-nope' });
+  assert.equal(wrong.status, 403);
+  assert.equal(JSON.parse(wrong.text).left, 4);
+  assert.equal((await post(A, '/api/lock/unlock', { password: PW })).status, 200);
+  for (const p of KEYED) assert.equal((await get(A, p)).status, 200, p);
+  assert.equal((await post(A, '/api/cmd/send', { key: KEY, text: 'hi' })).status, 200);
+  const full = JSON.parse((await get(A, `/api/lock/session?key=${KEY}`)).text);
+  assert.ok(full.lastPrompt && full.locked === true);
+  const ev = await firstEvent(PORT, A);
+  assert.equal(ev.sessions.find((x) => x.key === KEY).lastPrompt ?? null, null); // 푼 브라우저도 SSE 로는 내용을 받지 않는다
+  await assertLocked(B); // 다른 브라우저
+  assert.equal((await post(A, '/api/lock/relock')).status, 200);
+  await assertLocked(A);
+});
+
+test('빼기는 비밀번호 확인 뒤: 틀리면 그대로 · 맞으면 풀림(모두에게)', async () => {
+  assert.equal((await post(A, '/api/lock/remove', { title: TITLE, password: 'nope-nope' })).status, 403);
+  assert.equal((await get(B, `/api/history?key=${KEY}`)).status, 423);
+  assert.equal((await post(A, '/api/lock/remove', { title: TITLE, password: PW })).status, 200);
+  assert.equal((await get(B, `/api/history?key=${KEY}`)).status, 200);
+  assert.ok((await firstEvent(PORT, B)).sessions.find((x) => x.key === KEY).lastPrompt);
+  // 풀리면 검색 · 오늘 한 일에도 다시 — 위의 「빠짐」 검사가 원래 나오던 결과를 막은 것임을 확인
+  assert.ok(JSON.parse((await get(B, `/api/search?q=${encodeURIComponent('필터')}`)).text).some((x) => x.key === KEY));
+  assert.ok(JSON.parse((await get(B, `/api/day?date=${new Date().toISOString().slice(0, 10)}`)).text).some((x) => x.key === KEY));
+});
+
+test('막는 key 경로 목록 · 영어 문구', () => {
+  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands']);
+  assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
+});

@@ -29,6 +29,7 @@ ${usage([
   ['restore', "맥을 다시 켠 뒤: 재시동 전 tmux 세션을 다시 띄우고 실행기도 tmux 'dashboard' 로 켜요(자동 실행이 켜져 있으면 세션만)"],
   ['open', '로그인 링크를 브라우저로 열어요(이 브라우저는 7일 동안 로그인 — 처음 · 만료 · 다른 브라우저일 때)'],
   ['autostart', 'on | off | status — 로그인하면 저절로 켜기(macOS, npm i -g 로 설치한 경우)'],
+  ['lock reset', '세션 잠금 초기화: 잠금 비밀번호와 잠긴 세션 목록을 모두 지워요(이 Mac 터미널에서만 — 브라우저로는 못 해요)'],
   ['--help', '이 도움말(-h · help 도 같아요)'],
   ['--version', '버전(-v)'],
   ['--no-open', '켤 때 브라우저를 저절로 열지 않아요(DASHBOARD_NO_OPEN=1 도 같아요)'],
@@ -48,6 +49,7 @@ ${usage([
   ['restore', "After rebooting the Mac: reopens the tmux sessions from before and starts the runner in tmux 'dashboard' (sessions only if autostart is on)"],
   ['open', 'Opens the login link in the browser (that browser stays logged in for 7 days — first time, expired, or another browser)'],
   ['autostart', 'on | off | status — start on login (macOS, when installed with npm i -g)'],
+  ['lock reset', "Reset session lock: deletes the lock password and the list of locked sessions (only from this Mac's terminal — not from a browser)"],
   ['--help', 'This help (-h and help work too)'],
   ['--version', 'Version (-v)'],
   ['--no-open', "Don't open the browser on start (same as DASHBOARD_NO_OPEN=1)"],
@@ -97,6 +99,11 @@ else if (cmd === 'run') {
   const r = sub === 'on' || sub === 'off' || sub === 'status' ? await auto[sub]() : { ok: false, lines: [`autostart 다음에 on · off · status 중 하나를 붙여 주세요`] };
   for (const l of r.lines) (r.ok ? console.log : console.error)(tr(l, termLang()));
   if (!r.ok) process.exitCode = 1;
+} else if (cmd === 'lock') {
+  // 세션 잠금 초기화는 터미널에서만(브라우저 API 로는 못 한다) — 비밀번호와 목록을 함께 지운다(lib/session-lock.mjs). 켜진 서버는 파일이 사라진 걸 바로 본다
+  const { resetLock, LOCK_FILE } = await import('../lib/session-lock.mjs');
+  if (process.argv[3] !== 'reset') { console.error(tr('lock 다음에 reset 을 붙여 주세요 — 잠금 비밀번호와 잠긴 세션 목록을 모두 지워요', termLang())); process.exitCode = 1; }
+  else console.log(tr(resetLock(LOCK_FILE) ? '세션 잠금을 초기화했어요 — 비밀번호와 잠긴 세션 목록을 지웠어요(켜진 대시보드에도 바로)' : '지울 세션 잠금이 없어요', termLang()));
 } else if (cmd === 'restore') {
   const { restoreAll } = await import('../lib/restore-cli.mjs');
   await restoreAll({ root, launcher: [process.execPath, path.join(root, 'bin', 'agent-dashboard.mjs'), 'run'] });
