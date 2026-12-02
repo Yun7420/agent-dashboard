@@ -27,9 +27,12 @@
 .lock-wait[hidden] { display: none; }
 .lock-msg { margin: var(--sp-2) 0 0; color: var(--waiting-text); font-size: 12.5px; text-align: left; } /* 오류 · 남은 시도 · 막힘이 있을 때만(빈 줄을 미리 두지 않음) */
 .lock-msg[hidden] { display: none; }
-.lock-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-4); background: var(--accent-soft); color: var(--accent-text); font-size: 12.5px; }
+/* 풀림 줄: 좌우 여백은 패널 머리와 같은 --bar-pad(위아래 0 — 높이는 min-height) · 「지금 잠그기」는 안쪽 여백 없는 글자 단추 —
+   「풀림」 글자는 머리 상태 점, 「지금 잠그기」 글자 끝은 ⋯ 단추 오른쪽 끝과 같은 세로줄(사용자 2026-12-02: 15px 안쪽이었다) */
+.lock-bar { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: var(--bar-pad); background: var(--accent-soft); color: var(--accent-text); font-size: 12.5px; }
 .lock-bar span { flex: 1; }
-.lock-bar button { height: 28px; padding: 0 var(--sp-3); font-size: 12px; white-space: nowrap; }
+.lock-bar button { height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lock-bar button:hover { background: transparent; text-decoration: underline; }
 #lock-dlg .lock-sess { margin: 0 0 var(--sp-2); font-weight: 600; color: var(--text); }
 #lock-dlg [hidden] { display: none; }
 .lock-list { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--border); font-size: 13px; }
