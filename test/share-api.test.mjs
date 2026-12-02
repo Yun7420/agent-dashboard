@@ -205,8 +205,8 @@ test('본체 종료: 공유 중 exit · SIGTERM · SIGINT 를 받으면 자식 �
 
 test('보기 페이지 파일: public/share 셋 + 색 토큰 · 마크다운만 — 본체 화면 js(채팅 · 승인 · apiFetch)는 싣지 않는다', () => {
   const a = readAssets(PUBLIC);
-  assert.deepEqual(Object.keys(a).sort(), ['base.css', 'dash.js', 'dict.js', 'index.html', 'md.js', 'org.css', 'org.js', 'share.css', 'share.js']);
-  const js = String(a['share.js'].body) + String(a['dash.js'].body) + String(a['org.js'].body) + String(a['md.js'].body) + String(a['dict.js'].body);
+  assert.deepEqual(Object.keys(a).sort(), ['base.css', 'cursor.js', 'dash.js', 'dict.js', 'index.html', 'md.js', 'org.css', 'org.js', 'share.css', 'share.js']);
+  const js = String(a['share.js'].body) + String(a['dash.js'].body) + String(a['org.js'].body) + String(a['cursor.js'].body) + String(a['md.js'].body) + String(a['dict.js'].body);
   for (const word of ['apiFetch', '/api/', 'EventSource', 'X-Dashboard-Request', 'approve', 'sendChat']) assert.ok(!js.includes(word), word);
   const html = String(a['index.html'].body);
   assert.doesNotMatch(html, /<script>|<script [^>]*>[^<]|\son\w+=|javascript:/i); // 인라인 스크립트 · 이벤트 속성 없음(CSP)
@@ -320,7 +320,7 @@ test('보는 사람 목록: PIN 으로 들어온 닉네임이 상태의 viewerLi
   const e = await viaLocal(tunnels[0], r.body.link, 'enter', { method: 'POST', body: JSON.stringify({ pin: r.body.pin, name: 'Jane' }), headers: { origin: `https://${new URL(r.body.link).host}`, 'content-type': 'application/json' } });
   jar = e.headers['set-cookie'][0].split(';')[0];
   await viaLocal(tunnels[0], r.body.link, 'feed?v=0123456789abcdef');
-  assert.deepEqual(api.status().viewerList, [{ name: 'Jane', kind: 'typed' }]);
+  assert.deepEqual(api.status().viewerList.map(({ h, ...r }) => r), [{ name: 'Jane', kind: 'typed' }]);
   jar = '';
   await api.stop();
 });

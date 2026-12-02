@@ -83,7 +83,7 @@ async function poll() {
     if (snap.kind !== 'dash') note(snap.turns.length ? '' : t('No prompts yet'));
     $('sh-back').hidden = !focus;
     meta();
-    renderCrowd(j.crowd);
+    renderCrowd(j.crowd); cursorFeed(j);
   } catch {
     alertBar(t('Connection lost — retrying…'));
   }

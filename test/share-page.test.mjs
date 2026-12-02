@@ -17,11 +17,11 @@ function load(responses, store = {}, { storageBlocked = false, wide = false } = 
   const ctx = vm.createContext({
     navigator: { languages: ['ko-KR'] }, sessionStorage: { getItem: (k) => { if (storageBlocked) throw new Error('blocked'); return store[k] ?? null; }, setItem: (k, v) => { if (storageBlocked) throw new Error('blocked'); store[k] = v; } }, location: { reload: () => reloads.push(Date.now()) }, crypto: { getRandomValues: (a) => a.map(() => Math.floor(Math.random() * 256)) }, matchMedia: (q) => ({ matches: wide && q.includes('min-width'), addEventListener() {} }), addEventListener() {},
     document: { getElementById: el, querySelector: () => el('meta'), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { on: new Set(), toggle(c, v) { if (v) this.on.add(c); else this.on.delete(c); } } }, scrollingElement: { scrollHeight: 0, scrollTop: 0, clientHeight: 0, dataset: {} } },
-    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval: (fn) => intervals.push(fn), Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
+    setTimeout: (fn, ms) => timers.push(ms), clearTimeout() {}, setInterval: (fn) => intervals.push(fn), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, Date, localStorage: { getItem: () => '저장된이름', setItem: (k, v) => (saved[k] = v) },
     fetch: async (url, opts) => { calls.push({ url, opts }); const r = responses.shift(); if (r instanceof Error) throw r; return r; },
   });
   ctx.window = ctx;
-  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/org.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['share/dict.js', 'js/00-md.js', 'share/share.js', 'share/dash.js', 'share/org.js', 'share/cursor.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { ctx, els, calls, timers, saved, reloads, intervals, poll: () => vm.runInContext('poll()', ctx) };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -256,4 +256,43 @@ test('대시보드 보기 · 조직도 class 겹 방어: status · tool 은 허�
   assert.doesNotMatch(svg, /onclick|evil/);
   assert.equal((svg.match(/data-sid=/g) ?? []).length, 1);
   assert.match(svg, /class="node +" data-sid="AAAAAAAAAAAAAAAA"/);
+});
+
+test('서로의 커서 · 보기 페이지: 피드에 cursors 가 없으면 보내지 않음 · 넓은 화면 + 켜짐이면 1초마다 POST ./presence(내 커서) · 응답의 주인 커서를 그림 · 404 면 멈춤 · 좁은 화면은 보내지 않음', async () => {
+  const dash = { kind: 'dash', usage: {}, locked: {}, sessions: [{ id: 'AAAAAAAAAAAAAAAA', status: 'idle', tool: 'claude', title: 'A', folder: 'p', cpu: null, mem: null }] };
+  const presenceCalls = (p) => p.calls.filter((c) => /presence/.test(c.url));
+  const runAll = async (p) => { for (const fn of p.intervals) await fn(); };
+  // 꺼짐: 피드에 cursors 없음 → 보내지 않음
+  const off = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), snap: dash })], {}, { wide: true });
+  await tick();
+  off.ctx.fetch = async (url, opts) => { off.calls.push({ url, opts }); return json({ cursors: [] }); };
+  await runAll(off);
+  assert.equal(presenceCalls(off).length, 0);
+  // 켜짐 + 넓은 화면
+  const p = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })], {}, { wide: true });
+  await tick();
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return /presence/.test(url) ? json({ cursors: [{ who: 'owner', id: 'AAAAAAAAAAAAAAAA', fx: 0.5, fy: 0.5 }] }) : json({ v: 'd1', same: true, expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true }); };
+  p.els['sh-graph'].on.pointermove({ clientX: 30, clientY: 400 });
+  await runAll(p);
+  const c = presenceCalls(p).at(-1);
+  assert.ok(c, '보냄');
+  assert.equal(c.opts.method, 'POST');
+  assert.match(c.url, /^\.\/presence\?v=[a-f0-9]{16}$/);
+  const body = JSON.parse(c.opts.body);
+  assert.equal(body.c[0], 'AAAAAAAAAAAAAAAA'); // 가장 가까운 세션 노드 기준
+  assert.match(p.els['sh-cur'].innerHTML, /class="sh-cursor"/);
+  assert.match(p.els['sh-cur'].innerHTML, /공유한 사람/);
+  // 주인이 끄면(404) 그리기를 지우고 멈춤
+  p.ctx.fetch = async (url, opts) => { p.calls.push({ url, opts }); return { status: 404, ok: false, type: 'basic', redirected: false, headers: { get: () => 'text/plain' } }; };
+  await runAll(p);
+  assert.equal(p.els['sh-cur'].innerHTML, '');
+  const n = presenceCalls(p).length;
+  await runAll(p);
+  assert.equal(presenceCalls(p).length, n);
+  // 좁은 화면: 켜져 있어도 보내지 않음
+  const narrow = load([json({ v: 'd1', expiresAt: Date.now() + 60_000, now: Date.now(), cursors: true, snap: dash })]);
+  await tick();
+  narrow.ctx.fetch = async (url, opts) => { narrow.calls.push({ url, opts }); return json({ cursors: [] }); };
+  await runAll(narrow);
+  assert.equal(presenceCalls(narrow).length, 0);
 });

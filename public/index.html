@@ -97,6 +97,7 @@
     <div id="limits-body"></div>
     <div class="lp-foot"><span id="limits-asof"></span><span id="limits-sw"></span></div>
   </div>
+  <div class="cursors" id="cursors" aria-hidden="true"></div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>
   <!-- 오른쪽 아래: 조직도 + · − · ⌖ 제자리로 한 덩어리(07-center.js) — 키 + · - · 0 -->
   <div class="zoom-btns" role="group" aria-label="Org chart zoom">
@@ -304,6 +305,14 @@
     <button type="button" class="ghost shd-msg-btn" id="shd-copy-msg">Copy message for teammates</button>
     <p class="shd-stat" id="shd-stat" role="status"></p>
     <p class="shd-viewers" id="shd-viewers"></p>
+    <!-- 보는 사람 내보내기(24-cursor.js): 그 입장을 끊고 그 IP 를 10분 막는다 -->
+    <ul class="shd-kick" id="shd-kick"></ul>
+    <!-- 서로의 커서(24-cursor.js) — 대시보드 보기 공유에서만, 기본 꺼짐 -->
+    <div class="shd-cur" id="shd-cur" hidden>
+      <label><input type="checkbox" id="shd-cur-on"> Show cursors together</label>
+      <small>Viewers on a wide screen see where you point in the org chart, and you see theirs. Viewers don't see each other. Up to 10 viewers while on.</small>
+      <label><input type="checkbox" id="shd-cur-hide"> Hide viewer cursors on my screen</label>
+    </div>
     <p class="shd-ready" id="shd-ready" role="status"></p>
     <p class="note">If it doesn't open yet, try again shortly — on a phone, turning airplane mode on and off also helps.</p>
     <p class="note" id="shd-invite-note">If a Cloudflare staff sign-in page (ID and password) appears after refreshing, don't enter anything — open the original link again.</p>
@@ -426,5 +435,6 @@
 <script src="/js/21-slash.js"></script>
 <script src="/js/22-share.js"></script>
 <script src="/js/23-lock.js"></script>
+<script src="/js/24-cursor.js"></script>
 </body>
 </html>

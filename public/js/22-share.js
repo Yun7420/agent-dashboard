@@ -92,6 +92,7 @@ function renderShareDlg() {
     // 보는 사람 목록(공유 창에만): PIN 입장 닉네임은 「직접 입력」, 이메일 초대는 Cloudflare 가 인증한 이메일에 ✓ — 글자로만 넣는다(textContent)
     const who = (share.viewerList ?? []).map((v) => (v.kind === 'email' ? `✓ ${v.name}` : `${v.kind === 'anon' ? t('Anonymous {n}', { n: v.anon }) : v.name} ${t('(typed)')}`));
     $('#shd-viewers').textContent = who.length ? t('Viewers: {list}', { list: who.join(', ') }) : '';
+    window.onShareRender?.(); // 내보내기 · 커서 함께 보기(뒤 번호 24-cursor.js 가 건다 — 앞 파일이 뒤 파일 함수를 직접 부르지 않게)
   }
 }
 

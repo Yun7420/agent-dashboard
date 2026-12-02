@@ -48,3 +48,7 @@
 /* 넓은 화면 배치: 머리 · 대화 · 바닥글은 오른쪽 칸(--pw)으로, 좁은 목록은 숨김(조직도가 대신) */
 body.dash-wide { --pw: clamp(380px, 36vw, 560px); max-width: var(--pw); margin: 0 0 0 auto; }
 body.dash-wide #sh-dash { display: none; }
+/* 주인 커서(cursor.js) — 보간은 스크립트가, 모양만 여기 */
+#sh-cur { pointer-events: none; }
+.sh-cursor path { fill: var(--accent); stroke: var(--bg); stroke-width: 1.2; }
+.sh-cursor text { fill: var(--accent-text); font: 600 11px var(--sans); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }

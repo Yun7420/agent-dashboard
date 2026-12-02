@@ -6,6 +6,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createShareHandler, SHARE_LIMITS } from '../lib/share/server.mjs';
 import { checkName, newPin, PIN_LIMITS, COOKIE } from '../lib/share/pin.mjs';
+const noH = (xs) => xs.map(({ h, ...r }) => { assert.match(h, /^[a-f0-9]{16}$/); return r; }); // h = 「내보내기」 손잡이(난수)
 
 const token = crypto.randomBytes(32).toString('base64url');
 const HOST = 'pin-test.trycloudflare.com';
@@ -57,11 +58,11 @@ test('PIN 맞음: 이 공유 전용 쿠키(HttpOnly · Secure · SameSite=Lax ·
   const ok = await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: cookieOf(r) } });
   assert.equal(ok.status, 200);
   assert.equal(JSON.parse(ok.body).snap.title, 'T');
-  assert.deepEqual(h.viewerList(), [{ name: '민지', kind: 'typed' }]);
+  assert.deepEqual(noH(h.viewerList()), [{ name: '민지', kind: 'typed' }]);
   assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: `${COOKIE}=${'x'.repeat(32)}` } })).status, 401); // 지어낸 쿠키
   const anon = await enter({ pin: PIN }, '203.0.113.2');
   await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: cookieOf(anon) } });
-  assert.deepEqual(h.viewerList(), [{ name: '민지', kind: 'typed' }, { anon: 1, kind: 'anon' }]); // 비우면 익명 번호
+  assert.deepEqual(noH(h.viewerList()), [{ name: '민지', kind: 'typed' }, { anon: 1, kind: 'anon' }]); // 비우면 익명 번호
 });
 
 test('PIN 틀림: 남은 횟수 · IP 당 5번이면 10분 잠금(맞는 PIN 도 거절) · 다른 IP 는 그대로 · 10분 뒤 풀림', async () => {
@@ -182,7 +183,7 @@ test('PIN 없는 공유(이메일 초대): /enter 가 없고, 피드는 쿠키 �
     assert.equal((await enter({ pin: PIN })).status, 404);
     const r = await req(`/s/${token}/feed?v=${vid()}`, { headers: { 'cf-access-authenticated-user-email': 'Me@Example.com' } });
     assert.equal(r.status, 200);
-    assert.deepEqual(e.viewerList(), [{ name: 'me@example.com', kind: 'email' }]);
+    assert.deepEqual(noH(e.viewerList()), [{ name: 'me@example.com', kind: 'email' }]);
   } finally { h = prev; }
 });
 
@@ -202,7 +203,7 @@ test('보는 사람 목록: 키는 세션마다 — 같은 닉네임 둘 · 숫�
   const cs = [];
   for (const [name, ip] of [['민지', '198.51.100.31'], ['민지', '198.51.100.32'], ['1', '198.51.100.33'], [undefined, '198.51.100.34']]) cs.push(cookieOf(await enter(name ? { pin: PIN, name } : { pin: PIN }, ip)));
   for (const [i, c] of cs.entries()) await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: c, 'cf-connecting-ip': `198.51.100.${31 + i}` } }); // IP 당 보는 사람 3 상한에 걸리지 않게
-  assert.deepEqual(h.viewerList(), [{ name: '민지', kind: 'typed' }, { name: '민지', kind: 'typed' }, { name: '1', kind: 'typed' }, { anon: 1, kind: 'anon' }]);
+  assert.deepEqual(noH(h.viewerList()), [{ name: '민지', kind: 'typed' }, { name: '민지', kind: 'typed' }, { name: '1', kind: 'typed' }, { anon: 1, kind: 'anon' }]);
 });
 
 test('세션 표: IP 당 5개를 넘으면 그 IP 의 가장 오래된 것부터 · 10분 넘게 피드를 안 물은 세션부터 비워 자리를 만든다', async () => {
@@ -236,7 +237,7 @@ test('보는 사람 세기: 같은 입장 쿠키로 v 를 바꿔 5번(새로고�
   const c = cookieOf(await enter({ pin: PIN, name: '상윤' }, '198.51.100.70'));
   for (let i = 0; i < 5; i++) assert.equal((await req(`/s/${token}/feed?v=${vid()}`, { headers: { cookie: c, 'cf-connecting-ip': '198.51.100.70' } })).status, 200, `${i}`);
   assert.equal(h.viewers(), 1);
-  assert.deepEqual(h.viewerList(), [{ name: '상윤', kind: 'typed' }]);
+  assert.deepEqual(noH(h.viewerList()), [{ name: '상윤', kind: 'typed' }]);
   const others = [];
   for (let i = 0; i < 4; i++) { others.push(cookieOf(await enter({ pin: PIN }, '198.51.100.80'))); }
   const codes = [];

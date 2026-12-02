@@ -43,6 +43,7 @@ const SHARE_KO = {
   '{n} watching': '보는 사람 {n}명',
   '{n} signed in': '인증된 사람 {n}명',
   'Dashboard': '대시보드',
+  'Sharer': '공유한 사람',
   'Select a session in the chart to read its conversation': '조직도에서 세션을 누르면 대화가 여기 보여요',
   'Zoom in': '확대',
   'Zoom out': '축소',

@@ -147,4 +147,6 @@ const KO_UI2 = {
   "Press twice": "두 번 눌러야 해요",
   "This option allows more without asking — press it again within 2 seconds": "앞으로 덜 묻게 되는 선택지예요 — 2초 안에 한 번 더 누르면 보내요",
   "This option allows more without asking — press {k} again within 2 seconds to send": "앞으로 덜 묻게 되는 선택지예요 — 2초 안에 {k} 를 한 번 더 누르면 보내요",
+  "Remove viewer": "내보내기",
+  "Removed — they can't come back for 10 minutes": "내보냈어요 — 10분 동안 다시 들어올 수 없어요",
 };

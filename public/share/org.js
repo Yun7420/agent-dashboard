@@ -10,6 +10,7 @@ const ORG_STATUS = new Set(['working', 'waiting', 'idle', 'background']);
 const okStatus = (v) => (ORG_STATUS.has(v) ? v : '');
 const okTool = (v) => (Object.hasOwn(TOOL_MARK, v) ? v : '');
 const orgView = { x: 0, y: 0, k: 1, sig: '', init: false };
+let orgNodes = []; // 지금 그린 세션 노드 { id, x, y, w, h } — 커서(cursor.js)가 노드 기준 좌표로 바꿀 때
 const rank = (xs) => (xs.some((s) => s.status === 'waiting') ? 'waiting' : xs.some((s) => s.status === 'working') ? 'working' : xs.some((s) => s.status === 'background') ? 'background' : 'idle');
 
 // 나무: 대시보드 → 도구 → 프로젝트(폴더 이름) → 세션. 서버가 준 순서(승인 필요 → 작업 중 → 대기)를 그대로 묶는다
@@ -84,6 +85,8 @@ function drawOrg(sessions, sel) {
   const b = orgBounds(tree), sig = `${b.x2 | 0}x${b.y2 | 0}`;
   if (sig !== orgView.sig) { orgView.sig = sig; orgView.init = false; }
   $('sh-vp').innerHTML = tree.children.length ? orgSvg(tree, sel) : '';
+  orgNodes = [];
+  (function each(n) { if (n.kind === 'session') orgNodes.push({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }); n.children.forEach(each); })(tree);
   const box = $('sh-graph').getBoundingClientRect?.() ?? { width: 0, height: 0 };
   if (!orgView.init && box.width) {
     const k = Math.max(0.7, Math.min(1.2, (box.width - 48) / (b.x2 - b.x1), (box.height - 120) / (b.y2 - b.y1)));
@@ -94,7 +97,7 @@ function drawOrg(sessions, sel) {
   }
   orgApply();
 }
-function orgApply() { $('sh-vp').setAttribute('transform', `translate(${orgView.x},${orgView.y}) scale(${orgView.k})`); }
+function orgApply() { for (const id of ['sh-vp', 'sh-cur']) $(id).setAttribute('transform', `translate(${orgView.x},${orgView.y}) scale(${orgView.k})`); }
 function orgZoom(f, mx, my) {
   const k = Math.min(3, Math.max(0.4, orgView.k * f));
   orgView.x = mx - (mx - orgView.x) * (k / orgView.k);

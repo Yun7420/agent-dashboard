@@ -17,7 +17,7 @@
 <!-- 대시보드 보기 · 넓은 화면만(dash.js · org.js): 왼쪽 조직도 — 오른쪽 칸(머리 · 대화)은 아래 그대로 -->
 <section class="sh-org" id="sh-org" hidden>
   <div class="sh-org-bar"><b data-i18n="Dashboard"></b><span id="sh-org-usage"></span><span class="sh-org-locked" id="sh-org-locked" hidden></span></div>
-  <svg id="sh-graph" aria-label="Dashboard"><g id="sh-vp"></g></svg>
+  <svg id="sh-graph" aria-label="Dashboard"><g id="sh-vp"></g><g id="sh-cur"></g></svg>
   <p class="sh-org-empty" id="sh-org-empty" data-i18n="No running sessions" hidden></p>
   <div class="sh-zoom"><button type="button" id="sh-zoom-in" aria-label="Zoom in">+</button><button type="button" id="sh-zoom-out" aria-label="Zoom out">−</button><button type="button" id="sh-zoom-fit" aria-label="Fit">⌖</button></div>
 </section>
@@ -55,5 +55,6 @@
 <script src="./share.js"></script>
 <script src="./dash.js"></script>
 <script src="./org.js"></script>
+<script src="./cursor.js"></script>
 </body>
 </html>
