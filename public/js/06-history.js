@@ -2,9 +2,9 @@
 // 기록은 서버에서 80개씩 받는다(검색어가 있으면 서버가 거른 결과). 기록 탭에 보이는 묶음 = hist
 const hist = { seq: 0, key: null, q: '', items: [], total: 0, next: null, error: null };
 // 실패하면 빈 목록 + 이유(error) — 「프롬프트 없음」으로 보이지 않게 기록 탭이 이유를 보여 준다
-const fetchHistory = (key, { offset = 0, limit = 80, q = '' } = {}) =>
+const fetchHistory = (key, { offset = 0, limit = 80, q = '' } = {}) => (sealedKey(key) ? Promise.resolve({ items: [], total: 0, nextOffset: null, error: t('Locked session') }) : // 잠긴 세션은 묻지 않는다(02-lock.js)
   apiJson(`/api/history?key=${encodeURIComponent(key)}&offset=${offset}&limit=${limit}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
-    .catch((e) => ({ items: [], total: 0, nextOffset: null, error: e.message }));
+    .catch((e) => ({ items: [], total: 0, nextOffset: null, error: e.message })));
 // more = 다음 묶음을 뒤에 붙이기. 다시 받을 때는 지금까지 펼쳐 본 만큼(최대 200)을 한 번에 → 새 요청이 맨 위에 붙어도 펼친 게 줄지 않게
 async function loadHistory(key, more = false) {
   const seq = ++hist.seq;

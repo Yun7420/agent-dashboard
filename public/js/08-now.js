@@ -66,7 +66,7 @@ function renderNow(s) {
 // 표식이 바뀌면 다시 받고, 받는 동안은 같은 세션의 지난 본문을 그대로 보여 준다
 const chg = { want: '', key: null, data: null };
 function changesOf(s) {
-  if (!s.changesSig) return null;
+  if (!s.changesSig || sealed(s)) return null;
   const want = `${s.key}|${s.changesSig}`;
   if (chg.want !== want) {
     chg.want = want;

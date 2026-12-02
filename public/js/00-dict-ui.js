@@ -114,4 +114,13 @@ const KO_UI = {
   "Sharing {title} — click to manage": "{title} 공유 중 — 눌러서 관리",
   "Getting ready — open it in about {s}s": "준비 중 — 약 {s}초 뒤 열어 주세요",
   "Ready to open": "이제 열 수 있어요",
+  // 세션 잠금(23-lock.js · 02-lock.js)
+  "Locked session": "잠긴 세션",
+  "Unlocked · {m} min left": "풀림 · {m}분 남음",
+  "Too many wrong tries — try again in {m} min": "여러 번 틀렸어요 — {m}분 뒤 다시 해 주세요",
+  "Wrong password — {n} tries left": "비밀번호가 맞지 않아요 — {n}번 남았어요",
+  "Locked — the dashboard will not show it until you unlock": "잠갔어요 — 풀기 전까지 대시보드에 내용이 보이지 않아요",
+  "Lock removed": "잠금을 뺐어요",
+  "Remove": "빼기",
+  "None": "없음",
 };

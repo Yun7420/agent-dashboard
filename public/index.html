@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/css/05-approval.css">
 <link rel="stylesheet" href="/css/06-dialog.css">
 <link rel="stylesheet" href="/css/07-onboarding.css">
+<link rel="stylesheet" href="/css/08-lock.css">
 <link rel="stylesheet" href="/css/08-share.css">
 <link rel="stylesheet" href="/css/09-search.css">
 <link rel="stylesheet" href="/css/10-day.css">
@@ -122,12 +123,24 @@
             <button type="button" class="mi narrow-only" id="fold-panel" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><span>Close panel</span></button>
             <button type="button" class="mi" id="open-term" role="menuitem" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-5-6-5M12 19h8"/></svg><span>Open in terminal</span></button>
             <button type="button" class="mi" id="share-open" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share…</span></button>
+            <button type="button" class="mi" id="lock-open" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock this session</span></button>
             <button type="button" class="mi danger" id="end-session" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span>End session</span></button>
           </div>
           <div class="info-pop" id="d-meta"></div>
         </span>
       </div>
     </div>
+    <!-- 세션 잠금(23-lock.js): 풀린 동안 남은 시간 · 「지금 잠그기」 / 잠긴 채면 패널 내용 대신 잠금 화면(서버도 내용을 주지 않는다) -->
+    <div class="lock-bar" id="lock-bar" hidden><span id="lock-left"></span><button type="button" class="ghost" id="lock-now">Lock now</button></div>
+    <form class="lock-screen" id="lock-screen" hidden>
+      <div class="lock-big" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <h3>This session is locked</h3>
+      <p class="lock-wait" id="lock-wait" hidden>Approval needed — unlock to see it</p>
+      <label for="lock-pw">Lock password</label>
+      <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200">
+      <p class="lock-msg" id="lock-msg" role="alert"></p>
+      <button type="submit" class="primary" id="lock-go">Unlock for 10 minutes</button>
+    </form>
     <div id="now-view" role="tabpanel" aria-labelledby="tab-now">
       <div class="now-prompt" id="now-prompt"></div>
       <div class="now-card">
@@ -183,6 +196,23 @@
   <div class="np-row"><label for="set-theme">Theme<small>System = follows macOS light · dark</small></label><select id="set-theme"><option value="dark">Green (dark)</option><option value="gray">Gray (dark)</option><option value="night">Blue night (dark)</option><option value="light">Light</option><option value="warm">Warm light</option><option value="system">Follow system</option></select></div>
   <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
   <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
+  <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
+  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: agent-dashboard lock reset</small><ul id="lock-list"></ul></div>
+</dialog>
+<!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->
+<dialog id="lock-dlg" class="modal" aria-labelledby="lock-t">
+  <div class="modal-h"><h3 id="lock-t">Lock this session</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <form id="lock-form">
+    <p class="lock-sess" id="lock-sess"></p>
+    <p class="note" id="lock-first">Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: agent-dashboard lock reset</p>
+    <label for="lock-p1" id="lock-p1-l">Lock password</label>
+    <input id="lock-p1" type="password" autocomplete="new-password" maxlength="200">
+    <label for="lock-p2" id="lock-p2-l">Lock password again</label>
+    <input id="lock-p2" type="password" autocomplete="new-password" maxlength="200">
+    <p class="note">The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.</p>
+    <p class="lock-msg" id="lock-form-msg" role="alert"></p>
+    <div class="row"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary">Lock</button></div>
+  </form>
 </dialog>
 <dialog id="spawn-dlg">
   <form method="dialog" id="spawn-form">
@@ -359,6 +389,7 @@
 <script src="/js/01-core.js"></script>
 <script src="/js/02-kinds.js"></script>
 <script src="/js/02-load.js"></script>
+<script src="/js/02-lock.js"></script>
 <script src="/js/02-water.js"></script>
 <script src="/js/03-graph.js"></script>
 <script src="/js/04-list.js"></script>
@@ -380,5 +411,6 @@
 <script src="/js/20-keys.js"></script>
 <script src="/js/21-slash.js"></script>
 <script src="/js/22-share.js"></script>
+<script src="/js/23-lock.js"></script>
 </body>
 </html>

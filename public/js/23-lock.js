@@ -1,0 +1,149 @@
+// 세션 잠금(화면): 세션 ⋯ 「이 세션 잠그기」 창 · 패널 잠금 화면(비밀번호 · 남은 시도) · 풀린 동안 남은 시간 + 「지금 잠그기」 · 설정의 「잠긴 세션」 목록.
+// 막는 일은 서버가 한다(lib/session-lock.mjs · lock-api.mjs — SSE 에 내용 없음 · 기록 · 명령 423). 여기서는 보여 주기와,
+// 이 브라우저가 풀면 2초마다 /api/lock/session 으로 그 세션의 전체 상태를 받아 02-lock.js 에 두는 일만
+let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], unlockedUntil, blockedFor, left, now }
+let lockPoll = null;
+const lockErr = (err) => { try { return JSON.parse(err.message); } catch { return { error: err.message }; } };
+const lockSel = () => state?.sessions?.find((s) => s.key === selected) ?? null;
+
+async function loadLock() {
+  try { lockInfo = JSON.parse(await api('/api/lock')); } catch { return; }
+  lockOpen.until = lockInfo.unlockedUntil ? Date.now() + (lockInfo.unlockedUntil - lockInfo.now) : 0; // 서버 시계 기준 남은 시간을 이 기기 시계로
+  if (!lockOpen.until) lockClear();
+  renderLock();
+  renderLockList();
+}
+
+// 풀린 세션의 전체 상태(고른 세션이 잠겼고 이 브라우저가 풀었을 때만) — 끝나면 다시 잠긴 화면
+async function pullUnlocked() {
+  clearTimeout(lockPoll);
+  lockPoll = null;
+  const s = lockSel();
+  if (!s?.locked || lockOpen.until <= Date.now()) return;
+  try {
+    lockOpen.full.set(s.key, { ...JSON.parse(await api(`/api/lock/session?key=${encodeURIComponent(s.key)}`)), unlockedView: true });
+  } catch {
+    lockOpen.until = 0; // 서버가 거절(만료 · 다른 곳에서 잠금) — 다시 잠긴 화면
+    lockClear();
+  }
+  lockOverlay(state);
+  render();
+  renderLock();
+  if (lockOpen.until > Date.now()) lockPoll = setTimeout(pullUnlocked, 2000);
+}
+
+function renderLock() {
+  const s = lockSel();
+  const shut = sealed(s);
+  $('#drawer').classList.toggle('sealed', shut);
+  $('#lock-screen').hidden = !shut;
+  if (shut) {
+    $('#lock-wait').hidden = s.status !== 'waiting'; // 승인 필요여도 내용은 풀기 전까지 숨김
+    const blocked = lockInfo?.blockedFor ? Math.ceil(lockInfo.blockedFor / 60) : 0;
+    $('#lock-go').disabled = Boolean(blocked);
+    if (blocked) $('#lock-msg').textContent = t('Too many wrong tries — try again in {m} min', { m: blocked });
+  }
+  const open = Boolean(s?.locked && !shut && lockOpen.until > Date.now());
+  $('#lock-bar').hidden = !open;
+  if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until - Date.now()) / 60_000) });
+  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 터미널 · 공유 · 종료도 숨김(서버도 거절)
+  $('#lock-open').hidden = !s || Boolean(s.locked);
+  $('#share-open').hidden = $('#end-session').hidden = shut;
+  if (shut) $('#open-term').hidden = true;
+}
+
+// 1초마다: 남은 시간 · 만료(만료면 풀린 전체 상태를 버리고 잠긴 화면) · 고른 세션이 바뀌면 받기 시작
+setInterval(() => {
+  if (lockOpen.full.size && lockOpen.until <= Date.now()) { lockClear(); render(); }
+  if (!lockPoll && lockSel()?.locked && lockOpen.until > Date.now()) pullUnlocked();
+  renderLock();
+}, 1000);
+
+$('#lock-screen').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = $('#lock-pw').value;
+  $('#lock-pw').value = '';
+  if (!pw) return;
+  try {
+    await api('/api/lock/unlock', { password: pw });
+    $('#lock-msg').textContent = '';
+    await loadLock();
+    pullUnlocked();
+  } catch (err) {
+    const j = lockErr(err);
+    $('#lock-msg').textContent = j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : (j.error ?? '');
+    loadLock();
+  }
+});
+$('#lock-now').addEventListener('click', async () => {
+  try { await api('/api/lock/relock', {}); } catch { /* 다음 확인 때 */ }
+  lockOpen.until = 0;
+  lockClear();
+  render();
+  loadLock();
+});
+
+// 이 세션 잠그기: 비밀번호가 없으면 두 번 넣어 정하고, 있으면 한 번 확인
+function openLockDlg(s) {
+  if (!s) return;
+  const first = !lockInfo?.hasPassword;
+  $('#lock-sess').textContent = t('Session: {title}', { title: s.title });
+  $('#lock-first').hidden = $('#lock-p2').hidden = $('#lock-p2-l').hidden = !first;
+  $('#lock-p1').autocomplete = first ? 'new-password' : 'current-password';
+  $('#lock-p1').value = $('#lock-p2').value = '';
+  $('#lock-form-msg').textContent = '';
+  $('#lock-dlg').dataset.key = s.key;
+  openModal($('#lock-dlg'));
+}
+$('#lock-open').addEventListener('click', () => openLockDlg(lockSel()));
+$('#lock-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const first = !lockInfo?.hasPassword;
+  const body = { key: $('#lock-dlg').dataset.key, password: $('#lock-p1').value, ...(first ? { confirm: $('#lock-p2').value } : {}) };
+  $('#lock-p1').value = $('#lock-p2').value = '';
+  try {
+    await api('/api/lock/add', body);
+    // SSE 의 잠긴 판(최대 2초 뒤)을 기다리지 않고 지금 상태에서도 잠긴 판으로 — 그 사이 패널이 화면 · 기록을 묻지 않게
+    state.sessions = state.sessions.map((s) => (s.key === body.key ? { key: s.key, tool: s.tool, toolLabel: s.toolLabel, id: s.id, title: s.title, project: s.project, cwd: s.cwd, status: s.status, lastAt: s.lastAt, tmux: s.tmux ? { locked: true } : null, subagents: [], locked: true } : s));
+    render();
+    $('#lock-dlg').close();
+    toast(t('Locked — the dashboard will not show it until you unlock'));
+    lockOpen.until = 0;
+    lockClear();
+    await loadLock();
+  } catch (err) {
+    const j = lockErr(err);
+    $('#lock-form-msg').textContent = j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : (j.error ?? '');
+  }
+});
+
+// 설정의 「잠긴 세션」: 빼기는 그 자리에서 비밀번호를 받아 확인
+function renderLockList() {
+  const ul = $('#lock-list');
+  const names = lockInfo?.locked ?? [];
+  ul.innerHTML = names.length ? names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" class="ghost" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('') : `<li class="empty">${t('None')}</li>`;
+}
+$('#lock-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lock-rm]');
+  if (!b) return;
+  const li = b.closest('li');
+  li.innerHTML = `<span class="ln">${esc(b.dataset.lockRm)}</span><form class="lock-rm"><input type="password" maxlength="200" autocomplete="current-password" aria-label="${t('Lock password')}" placeholder="${t('Lock password')}"><button type="submit" class="primary">${t('Remove')}</button></form><span class="lock-msg"></span>`;
+  li.querySelector('form').dataset.title = b.dataset.lockRm;
+  li.querySelector('input').focus();
+});
+$('#lock-list').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.closest('form.lock-rm');
+  const pw = f.querySelector('input').value;
+  try {
+    await api('/api/lock/remove', { title: f.dataset.title, password: pw });
+    toast(t('Lock removed'));
+    await loadLock();
+  } catch (err) {
+    const j = lockErr(err);
+    f.querySelector('input').value = '';
+    f.parentElement.querySelector('.lock-msg').textContent = j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : (j.error ?? '');
+  }
+});
+
+loadLock();

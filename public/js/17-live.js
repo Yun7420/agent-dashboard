@@ -39,7 +39,7 @@ function connect() {
     const b = selected ? next.sessions.find((s) => s.key === selected) : null;
     const newPrompt = Boolean(a && b && (a.lastPromptAt !== b.lastPromptAt || (a.status !== b.status && b.status === 'idle')));
     notifyChanges(state?.sessions, next.sessions);
-    state = next;
+    state = lockOverlay(next); // 이 브라우저가 푼 잠긴 세션은 전체 상태로(02-lock.js)
     pruneDrafts(next.sessions); // 끝난 · 사라진 세션의 임시 글 · 첨부 정리(09-attach.js)
     restoreFirstPrompts(next.firstPrompts, next.sessions); // 넣지 못한 첫 프롬프트 → 입력 칸(12-panel.js)
     if (prunePrefs(pref, next.sessions.map((s) => s.key), Date.now())) savePref(); // 오래 못 본 세션 열쇠 정리(01-core.js)

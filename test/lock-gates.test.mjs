@@ -73,7 +73,7 @@ test('잠긴 동안(풀지 않음): SSE · key 경로 · 명령 · 폴더 · 공
 
 test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세션 내용이 다시 — 다른 브라우저는 그대로 423 · 지금 잠그기 뒤 다시 423', async () => {
   const wrong = await post(A, '/api/lock/unlock', { password: 'nope-nope' });
-  assert.equal(wrong.status, 403);
+  assert.equal(wrong.status, 401); // 403 은 화면이 「로그인 필요」로 읽는다
   assert.equal(JSON.parse(wrong.text).left, 4);
   assert.equal((await post(A, '/api/lock/unlock', { password: PW })).status, 200);
   for (const p of KEYED) assert.equal((await get(A, p)).status, 200, p);
@@ -88,7 +88,7 @@ test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세�
 });
 
 test('빼기는 비밀번호 확인 뒤: 틀리면 그대로 · 맞으면 풀림(모두에게)', async () => {
-  assert.equal((await post(A, '/api/lock/remove', { title: TITLE, password: 'nope-nope' })).status, 403);
+  assert.equal((await post(A, '/api/lock/remove', { title: TITLE, password: 'nope-nope' })).status, 401);
   assert.equal((await get(B, `/api/history?key=${KEY}`)).status, 423);
   assert.equal((await post(A, '/api/lock/remove', { title: TITLE, password: PW })).status, 200);
   assert.equal((await get(B, `/api/history?key=${KEY}`)).status, 200);

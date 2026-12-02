@@ -14,7 +14,7 @@ async function slLoad(key) {
   if (sl.key === key && Date.now() - sl.at < 30_000) return;
   const seq = ++sl.seq;
   let r = {};
-  try { r = await apiJson(`/api/commands?key=${encodeURIComponent(key)}`); } catch { /* 목록 없이 */ }
+  try { if (!sealedKey(key)) r = await apiJson(`/api/commands?key=${encodeURIComponent(key)}`); } catch { /* 목록 없이 */ }
   if (seq === sl.seq) Object.assign(sl, { key, at: Date.now(), list: r.commands ?? [], terminal: r.terminal ?? [] });
 }
 function slFilter(q) {

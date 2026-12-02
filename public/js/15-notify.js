@@ -64,7 +64,7 @@ function notifyChanges(prevSessions, next) {
     if (s.status === 'waiting' && p.status !== 'waiting') msg = `${t('Approval needed')}${s.waitingFor ? ` · ${s.waitingFor}` : ''}`;
     else if (p.status === 'working' && s.status === 'idle' && Date.now() - (workStarted.get(s.key) ?? Date.now()) > LONG_TASK_MS) msg = t('Task finished');
     if (!msg) continue;
-    const n = new Notification(s.title, { body: msg, tag: s.key, silent: false });
+    const n = new Notification(s.locked ? t('Locked session') : s.title, { body: msg, tag: s.key, silent: false }); // 잠긴 세션은 이름도 넣지 않는다
     n.onclick = () => { window.focus(); select(s.key); n.close(); };
   }
 }

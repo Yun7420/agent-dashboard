@@ -52,6 +52,7 @@ Agent Dashboard puts all of this on one screen.
 | 🧠 | **Model · usage** | Start sessions with an alias such as Fable · Opus · Sonnet · Haiku, switch a running session's model, context usage, Claude account 5-hour/weekly limits (what is left) |
 | 🔔 | **Notifications** | Alert when approval is needed or a task over 1 minute finishes — **macOS notifications that arrive even with the tab closed** (choose a sound), or browser notifications when not on macOS; pending approvals in the tab title |
 | 🔗 | **Live read-only sharing (optional)** | Share one session's conversation as a link — viewers anywhere can **only read** it (link + 6-digit PIN or email invite; 15 min · 1 hour · 4 hours). Needs `cloudflared`; connects out only while sharing |
+| 🔒 | **Session lock (optional)** | Block a chosen session's conversation and controls with a password — enforced by the server (content, commands, sharing), unlocked per browser for 10 minutes |
 | 🛡️ | **Local-only security** | 127.0.0.1 only, Host/Origin checks, a secret token generated per machine (`~/.agent-dashboard/token`), no framing (clickjacking), path checks for attachments and folders |
 
 ![Session panel — current answer, file diffs, commands · org chart](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel-en.png)
@@ -285,6 +286,16 @@ A session already running in a terminal has no official way to receive input fro
   - The status line is registered with the node path at the time you turned it on (with Homebrew, `…/Cellar/node/<version>/…`). Upgrading node can remove that path and stop the limit readings. The environment check's "usage limits" row shows the status line's node path and version, and warns if it can't run. Restarting the dashboard switches it to the current node.
   - If `~/.claude/settings.json` is a **symlink** (e.g. to your dotfiles), on/off is refused with "the settings file is a link" so the real file it points to isn't edited behind your back. Register it in the linked file yourself in that case.
   - While on, hover the limits in the legend (tap them on touch screens) to open, just above the legend, **what is left and when it resets** per window ("5h: 68% left · resets in 4h 27m", or "resets Sun, Nov 22" when more than a day away) with a bar, plus the as-of time and the **Show usage limits** switch (on). No history is recorded any more (old `~/.agent-dashboard/limits/` files are deleted after 30 days).
+
+## Session lock (optional)
+
+When you show your screen to others or step away, block a session's conversation and controls in the dashboard. For now it's a screen on this Mac, but it's enforced by the server so it stays real security once remote viewing is added.
+
+- **How to use**: session panel ⋯ → **Lock this session**. The first time, set a lock password (at least 8 characters, twice). Locked sessions get a padlock on their card and node, and opening the panel shows a password field. The right password unlocks it **in that browser only, for 10 minutes** (time left · "Lock now"), then it locks again. To remove one from the list, use "Locked sessions" in ⋯ → Display and enter the password
+- **What it protects** (enforced by the 4545 server): conversation · Now · History tabs · approval card contents · terminal screen · "/" list · chat · approve · stop · end · model · reopen · open in terminal · opening the folder that holds it · live sharing (a share of it is stopped the moment you lock) — the live screen gets only the name, status and CPU, it's left out of history search and Today's work, and notifications say only "Locked session". Other browsers must unlock separately
+- **What it can't protect**: someone sitting at this Mac can still read it in the terminal, tmux or the log files (`~/.claude`) — lock your Mac when you step away (⌃⌘Q) and turn on disk encryption (FileVault)
+- **Password · reset**: the password is stored only as scrypt (no original) in `~/.agent-dashboard/lock.json` (readable only by you). 5 wrong tries block for 5 minutes, then twice as long each time (up to 1 hour). Forgot it? In this Mac's terminal: `agent-dashboard lock reset` (deletes the password and the locked list — not possible from a browser)
+- A lock follows the session name plus the session id — renaming keeps the same session locked, and after a restart (new id) the same name is locked again
 
 ## Live read-only sharing (optional)
 

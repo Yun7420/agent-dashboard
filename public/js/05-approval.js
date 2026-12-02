@@ -103,6 +103,7 @@ async function renderApproval(s) {
   let text = '';
   let focus = '';
   const seq = ++paneSeq;
+  if (sealed(s)) return; // 잠긴 세션은 화면을 묻지 않는다(02-lock.js — 잠금 화면이 덮음)
   try {
     const res = await apiFetch(`/api/pane?key=${encodeURIComponent(s.key)}`);
     text = await res.text();

@@ -161,4 +161,17 @@ const KO_PAGE = {
   "At most 4 hours, and stopping removes the tunnel right away.": "최대 4시간, 끄면 통로가 바로 사라져요.",
   "Still possible: if the link and PIN leak together, someone can read it · masking can't catch every secret · Cloudflare sits in the middle of the tunnel.": "남는 위험: 링크와 PIN 이 함께 새면 볼 수 있어요 · 자동 가림이 모든 비밀을 잡진 못해요 · Cloudflare 가 통로 중간에 있어요.",
   "Rules: send the PIN somewhere other than the link · check your company's rules for work conversations · stop sharing as soon as you're done.": "수칙: PIN 은 링크와 다른 곳으로 · 회사 대화는 회사 규정 확인 · 다 보면 바로 「공유 끄기」.",
+  // 세션 잠금(23-lock.js)
+  "Lock this session": "이 세션 잠그기",
+  "Lock now": "지금 잠그기",
+  "This session is locked": "잠긴 세션이에요",
+  "Approval needed — unlock to see it": "승인이 필요해요 — 잠금을 풀어 주세요",
+  "Lock password": "잠금 비밀번호",
+  "Unlock for 10 minutes": "10분 동안 풀기",
+  "Locked sessions": "잠긴 세션",
+  "Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: agent-dashboard lock reset": "빼려면 잠금 비밀번호가 필요해요. 잊었다면 이 Mac 의 터미널에서 초기화: agent-dashboard lock reset",
+  "Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: agent-dashboard lock reset": "잠금 비밀번호를 정해 주세요(8자 이상). 초기화는 이 Mac 의 터미널에서만 돼요: agent-dashboard lock reset",
+  "Lock password again": "잠금 비밀번호 다시",
+  "The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.": "풀기 전까지 대시보드는 이 세션을 보여 주거나 건드리지 않아요(브라우저마다 10분 풀림). Mac 앞에 있는 사람은 터미널 · 파일로 볼 수 있으니 Mac 도 잠가 주세요.",
+  "Lock": "잠그기",
 };

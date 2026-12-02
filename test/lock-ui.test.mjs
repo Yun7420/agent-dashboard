@@ -1,0 +1,84 @@
+// 세션 잠금 화면(public/js/02-lock.js · 23-lock.js): 푼 세션만 전체 상태로 끼우고 만료되면 버림 · 잠긴 채면 패널 대신 잠금 화면(승인 필요 안내) ·
+// 풀린 동안 남은 시간 · 처음 잠글 땐 비밀번호 두 칸 · 목록 이름은 이스케이프 · 잠긴 채면 기록 · 변경 · 화면 · 「/」 목록을 묻지 않는다
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadFront } from './_helpers/vm.mjs';
+
+const els = {};
+const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textContent: '', value: '', disabled: false, autocomplete: '', dataset: {}, style: {}, addEventListener() {}, setAttribute() {}, classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } }, querySelectorAll: () => [] });
+const calls = [];
+const { run } = loadFront(['00-md.js', '01-core.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
+run('render = () => {}; openModal = (d) => { d.opened = true; };');
+const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
+
+test('끼우기: 이 브라우저가 푼 세션만 전체 상태로, 해제가 끝나면 버리고 다시 잠긴 판', () => {
+  const full = { ...LOCKED, lastPrompt: '내용', unlockedView: true };
+  run(`lockOpen.until = Date.now() + 60000; lockOpen.full.set('claude:s', ${JSON.stringify(full)});`);
+  const st = run(`JSON.stringify(lockOverlay({ sessions: [${JSON.stringify(LOCKED)}, { key: 'claude:o', title: 'O' }] }).sessions)`);
+  assert.equal(JSON.parse(st)[0].lastPrompt, '내용');
+  run('lockOpen.until = Date.now() - 1;');
+  assert.equal(JSON.parse(run(`JSON.stringify(lockOverlay({ sessions: [${JSON.stringify(LOCKED)}] }).sessions)`))[0].lastPrompt, undefined);
+  assert.equal(run('lockOpen.full.size'), 0);
+  // 지금 잠그기: 상태에 끼워 둔 전체 상태를 SSE 조각을 기다리지 않고 잠긴 판으로 되돌린다
+  run(`lockOpen.until = Date.now() + 60000; lockOpen.full.set('claude:s', ${JSON.stringify(full)}); state = lockOverlay({ sessions: [${JSON.stringify(LOCKED)}] });`);
+  assert.equal(run('state.sessions[0].lastPrompt'), '내용');
+  run('lockOpen.until = 0; lockClear();');
+  assert.equal(run('state.sessions[0].lastPrompt'), undefined);
+  assert.equal(run('state.sessions[0].locked'), true);
+  assert.equal(run(`sealed(${JSON.stringify(LOCKED)})`), true);
+  assert.equal(run(`sealed(${JSON.stringify(full)})`), false);
+  assert.equal(run(`sealed({ key: 'x' })`), false);
+});
+
+test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요면 「잠금을 풀어 주세요」 · 공유 · 종료 · 터미널 숨김 / 풀리면 남은 분 · 「지금 잠그기」', () => {
+  run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until = 0; lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
+  assert.equal(els['#drawer'].classList.contains('sealed'), true);
+  assert.equal(els['#lock-screen'].hidden, false);
+  assert.equal(els['#lock-wait'].hidden, false);
+  assert.equal(els['#share-open'].hidden, true);
+  assert.equal(els['#end-session'].hidden, true);
+  assert.equal(els['#open-term'].hidden, true);
+  assert.equal(els['#lock-open'].hidden, true); // 이미 잠긴 세션
+  assert.equal(els['#lock-bar'].hidden, true);
+  run(`lockInfo.blockedFor = 290; renderLock();`);
+  assert.equal(els['#lock-go'].disabled, true);
+  assert.equal(els['#lock-msg'].textContent, '여러 번 틀렸어요 — 5분 뒤 다시 해 주세요');
+  run(`lockInfo.blockedFor = 0; lockOpen.until = Date.now() + 9.5 * 60000; state.sessions = [${JSON.stringify({ ...LOCKED, unlockedView: true })}]; renderLock();`);
+  assert.equal(els['#drawer'].classList.contains('sealed'), false);
+  assert.equal(els['#lock-screen'].hidden, true);
+  assert.equal(els['#lock-bar'].hidden, false);
+  assert.equal(els['#lock-left'].textContent, '풀림 · 10분 남음');
+  run(`state.sessions = [{ key: 'claude:s', title: 'Open' }]; renderLock();`);
+  assert.equal(els['#lock-open'].hidden, false); // 잠기지 않은 세션엔 「이 세션 잠그기」
+});
+
+test('잠그기 창: 처음이면 비밀번호 두 칸 + 초기화 안내, 이미 있으면 한 칸 · 목록 이름은 이스케이프', () => {
+  run(`state = { sessions: [{ key: 'claude:o', title: 'Open' }] }; selected = 'claude:o'; lockInfo = { hasPassword: false };`);
+  run('openLockDlg(lockSel())');
+  assert.equal(els['#lock-dlg'].opened, true);
+  assert.equal(els['#lock-dlg'].dataset.key, 'claude:o');
+  assert.equal(els['#lock-p1'].autocomplete, 'new-password');
+  assert.equal(els['#lock-p2'].hidden, false);
+  assert.equal(els['#lock-first'].hidden, false);
+  run(`lockInfo = { hasPassword: true }; openLockDlg(lockSel());`);
+  assert.equal(els['#lock-p2'].hidden, true); // 이미 있으면 한 칸
+  assert.equal(els['#lock-p1'].autocomplete, 'current-password');
+  run(`lockInfo = { hasPassword: true, locked: ['<img src=x onerror=1>', 'Secret'] }; renderLockList();`);
+  assert.match(els['#lock-list'].innerHTML, /&lt;img src=x onerror=1&gt;/);
+  assert.doesNotMatch(els['#lock-list'].innerHTML, /<img/);
+  run(`lockInfo = { hasPassword: true, locked: [] }; renderLockList();`);
+  assert.match(els['#lock-list'].innerHTML, /없음/);
+});
+
+test('잠긴 채면 묻지 않기: 기록 · 「/」 목록 · 화면 · 변경 — 02-lock 의 sealed 로 막고, 브라우저 알림은 이름 대신 「잠긴 세션」', () => {
+  const src = (f) => fs.readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
+  assert.match(src('06-history.js'), /sealedKey\(key\) \? Promise\.resolve/);
+  assert.match(src('21-slash.js'), /if \(!sealedKey\(key\)\) r = await apiJson\(`\/api\/commands/);
+  assert.match(src('05-approval.js'), /if \(sealed\(s\)\) return;[^\n]*\n\s+try \{\n\s+const res = await apiFetch\(`\/api\/pane/);
+  assert.match(src('08-now.js'), /if \(!s\.changesSig \|\| sealed\(s\)\) return null;/);
+  assert.match(src('15-notify.js'), /new Notification\(s\.locked \? t\('Locked session'\) : s\.title/);
+  assert.match(src('17-live.js'), /state = lockOverlay\(next\)/);
+  run(`state = { sessions: [${JSON.stringify(LOCKED)}] };`);
+  assert.equal(run(`sealedKey('claude:s')`), true);
+});
