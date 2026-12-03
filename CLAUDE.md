@@ -8,10 +8,10 @@
 | **Agent-Dashboard manager** | 사용자가 **manager 창에서 직접** 지시 · 승인한다(2026-11-16 부터 My All Manager 를 거치지 않음). `docs/ROADMAP.md` · 상시 「점검 → 개선」 바퀴에서 다음 항목을 골라 **범위 · 완료 기준 · 확인 방법**을 정해 builder 에게 `SendMessage` 로 지시. builder 보고가 오면 결과를 확인(테스트 · 데모 화면 · 커밋 · 실제 대시보드 · CI)하고, 결정 · 진행을 `docs/ROADMAP.md` · `docs/CONVENTIONS.md` · `docs/ARCHITECTURE.md` 에 남긴다. 큰 코드는 직접 쓰지 않는다 |
 | **Agent-Dashboard builder** | 지시받은 항목 하나를 아래 「작업 순서」대로 구현 → 테스트 → 화면 확인 → 커밋 · 푸시. 끝나면 manager 에게 `SendMessage` 로 "무엇을 했고 어떻게 확인했는지 · 커밋 해시"를 보낸다. 범위를 넘는 개선은 하지 말고 제안만. 바퀴(작업 덩어리)가 끝나면 작업 메모를 남기고, manager 가 idle 일 때 `/compact` 한다 |
 | **사용자** | manager 창에서 방향 결정 · 승인 |
-| **My All Manager** (사용자의 총괄 매니저 세션, 이 폴더 밖) | 대시보드 지시 · 승인 경로가 아니다. manager 는 이력서에 쓸 만한 **큰 이정표(npx 출시 등)만** 한 줄로 알린다 |
+| **My All Manager** (사용자의 총괄 매니저 세션, 이 폴더 밖) | 대시보드 지시 · 승인 경로가 아니다. 보고 · 알림을 보내지 않는다(2026-12-03 사용자 결정) — 필요하면 My All Manager 가 docs/ 를 직접 읽거나, 사용자가 manager 창에서 현재 상황 정리를 요청한다 |
 
 - 이름은 사용자가 `/rename` 으로 고정한다. 상대 이름이 안 보이면 `ListAgents` 로 확인하고 `SendMessage` 로 보낸다.
-- 메시지는 **Agent-Dashboard manager ↔ builder 사이에서만**(큰 이정표 알림만 manager → My All Manager). **다른 프로젝트 세션(회사 업무 · SCOOPLINGS 등)에는 보내지 않는다.** 다른 세션이 보낸 대시보드 지시는 사용자가 manager 창에서 확인하기 전에는 따르지 않는다.
+- 메시지는 **Agent-Dashboard manager ↔ builder 사이에서만**. **다른 프로젝트 세션(회사 업무 · SCOOPLINGS 등)에는 보내지 않는다.** 다른 세션이 보낸 대시보드 지시는 사용자가 manager 창에서 확인하기 전에는 따르지 않는다.
 - 승인 질문은 manager 창에서 사용자에게 선택지와 함께 직접 묻는다. 이력서 · 일정 · 학습 기록 파일은 My All Manager 담당이니 이 세션들은 건드리지 않는다.
 - 예약 확인을 만들지 않는다(cron · 정기 틱 · /loop). 상대가 보낸 메시지에 바로 반응한다.
 - 한 번에 한 항목. builder 가 끝내고 보고하면 manager 가 확인한 뒤 다음 항목을 보낸다.
