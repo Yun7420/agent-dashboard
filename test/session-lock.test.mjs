@@ -279,3 +279,15 @@ test('이름 바꾸기(renamed): 새 이름을 다른 잠금 항목이 쓰면 �
   assert.deepEqual(titles, ['Secret Work', 'B']);
   assert.equal(L.isLocked({ key: 'claude:aaa', title: 'B' }), true);
 });
+
+test('오래 켜 두어도: 만료된 풀림 표식은 다음 풀기 때 지우고, 다시 잠그기 횟수는 브라우저 200개까지', async () => {
+  const { L, tick } = mk();
+  await L.add(S, PW, PW);
+  for (let i = 0; i < 5; i++) assert.deepEqual(await L.unlock(`b${i}`, PW, S), { ok: true });
+  assert.equal(L.sizes().unlocks, 5);
+  tick(LOCK_LIMITS.unlockMs + 1);
+  await L.unlock('new', PW, S);
+  assert.equal(L.sizes().unlocks, 1); // 만료된 5개는 빠지고 새 것만
+  for (let i = 0; i < 250; i++) L.relock(`r${i}`, S);
+  assert.equal(L.sizes().relockGen, 200);
+});

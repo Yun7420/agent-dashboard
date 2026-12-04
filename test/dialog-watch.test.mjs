@@ -82,3 +82,17 @@ test('기록 보기(ctrl+o) 중인 승인 대기: 엇갈림으로 적지 않고 
   screens['%1'] = fs.readFileSync(new URL('./fixtures/approve-2.1.323.txt', import.meta.url), 'utf8');
   assert.equal((await run()).transcriptView, undefined);
 });
+
+test('엇갈림 기억: 카드 표시는 지금 엇갈리는 동안만, 목록에서 사라진 세션의 기록 · 연속 횟수는 지운다', async () => {
+  const screens = { '%1': '> 입력 칸' };
+  const w = createDialogWatch({ tmux: fakeTmux(screens), log: () => {} });
+  const run = async (status = 'waiting') => { const s = [{ key: 'a', title: 'A', status, tmux: { target: '%1' } }]; await w.dialogPass(s); w.attachPendingTool(s); return s[0]; };
+  await run(); await run(); const s = await run(); // 첫 틱은 건너뜀 → 두 번 연속 엇갈림
+  assert.equal(s.dialogIssue, 'official-only');
+  screens['%1'] = '❯ 1. 예\n  2. 아니오\nEnter to confirm · Esc to cancel'; // 선택창이 보임 → 이제 맞음
+  await run(); const ok = await run();
+  assert.equal(ok.dialogIssue, undefined); // 해결된 엇갈림은 카드에서 빠짐
+  assert.equal(w.dialogIssues.size, 1); // 기록(환경 점검)은 세션이 떠 있는 동안 남음
+  await w.dialogPass([]); // 세션이 목록에서 사라짐
+  assert.equal(w.dialogIssues.size, 0);
+});

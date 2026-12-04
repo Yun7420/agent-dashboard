@@ -109,3 +109,14 @@ test('알림 판단: 알림끼리 최소 간격, 그사이 생긴 것은 모아�
   assert.match(m.body, /세션 b: 승인이 필요해요\n세션 c: 승인이 필요해요/);
   assert.equal(n.take(), null);
 });
+
+test('쉬는 시간이 지난 보낸 기록 · 사라진 세션의 작업 시작은 지운다(오래 켜 두어도 쌓이지 않게)', () => {
+  const now = clock();
+  const n = createNotifier({ now, cooldownMs: 60_000, gapMs: 0 });
+  n.observe([]);
+  for (let i = 0; i < 50; i++) { n.observe([S(`s${i}`, 'working')]); n.observe([S(`s${i}`, 'waiting')]); n.take(); }
+  assert.equal(n.sizes().lastSent, 50);
+  now.add(60_000);
+  n.observe([]);
+  assert.deepEqual(n.sizes(), { lastSent: 0, workStarted: 0 });
+});
