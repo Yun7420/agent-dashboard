@@ -142,7 +142,12 @@ $('#d-search').addEventListener('input', () => {
   histSearchTimer = setTimeout(async () => { if (selected && (await loadHistory(selected))) renderHistory(); }, 200);
 });
 // 패널 접기: 손잡이 · Esc · 조직도 빈 곳 누르기. 앞 번호 파일(03-graph)은 #drawer 에 'fold' 이벤트를 보내 부른다(함수를 거꾸로 부르지 않게)
-function closeDrawer() { clearTimeout(paneTimer); $('#drawer').classList.remove('open'); selected = null; renderList(); renderGraph(); }
+// 닫힌 패널은 화면 밖으로 밀어 둘 뿐 — 초점이 남으면 글자 · Tab 에 main 이 옆으로 밀렸다(점검 2026-12-04) → inert + 초점은 그 세션 카드로
+function closeDrawer() {
+  const key = selected, inside = $('#drawer').contains(document.activeElement);
+  clearTimeout(paneTimer); $('#drawer').classList.remove('open'); $('#drawer').inert = true; selected = null; renderList(); renderGraph();
+  if (inside) document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus();
+}
 $('#drawer').addEventListener('fold', closeDrawer);
 $('#fold-panel').addEventListener('click', closeDrawer); // 좁은 화면(패널이 화면을 덮음)에서만 보이는 ⋯ 메뉴 항목
 document.addEventListener('click', (e) => {
