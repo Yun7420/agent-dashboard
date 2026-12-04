@@ -144,4 +144,6 @@ const KO_PAGE = {
   "Lock password again": "잠금 비밀번호 다시",
   "The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.": "풀기 전까지 대시보드는 이 세션을 보여 주거나 건드리지 않아요(브라우저마다 10분 풀림). Mac 앞에 있는 사람은 터미널 · 파일로 볼 수 있으니 Mac 도 잠가 주세요.",
   "Lock": "잠그기",
+  "Session name": "세션 이름",
+  "Save": "저장",
 };

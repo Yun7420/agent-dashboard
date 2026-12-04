@@ -147,4 +147,11 @@ const KO_UI2 = {
   "Press twice": "두 번 눌러야 해요",
   "This option allows more without asking — press it again within 2 seconds": "앞으로 덜 묻게 되는 선택지예요 — 2초 안에 한 번 더 누르면 보내요",
   "This option allows more without asking — press {k} again within 2 seconds to send": "앞으로 덜 묻게 되는 선택지예요 — 2초 안에 {k} 를 한 번 더 누르면 보내요",
+  "Locked session — unlock it to rename": "잠긴 세션이에요 — 풀어야 이름을 바꿀 수 있어요",
+  "Only Claude Code sessions can be renamed": "Claude Code 세션만 이름을 바꿀 수 있어요",
+  "Only sessions started in tmux can be renamed here": "tmux 로 띄운 세션만 여기서 이름을 바꿀 수 있어요",
+  "This session has ended": "끝난 세션이에요",
+  "Renaming to \"{name}\"…": "「{name}」(으)로 바꾸는 중…",
+  "Approve or deny first": "먼저 승인/거절하세요",
+  "Sessions that message this one by name (SendMessage) may lose the connection": "다른 세션이 이 이름으로 연락(SendMessage)하고 있으면 끊길 수 있어요",
 };

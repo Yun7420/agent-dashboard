@@ -230,6 +230,7 @@ A session already running in a terminal has no official way to receive input fro
 <summary><b>Right — session panel</b></summary>
 
 - Header: status dot · name · **Now / History** tabs · model · ⋯ (ⓘ session info · end session) — widen with the panel edge handle
+- **Rename**: ⋯ → ⓘ session info, edit the name field at the top and press **Save** → the dashboard sends `/rename <new name>` to that session, renaming it in Claude Code itself (the terminal, remote-control and the `/resume` list show the same name; it applies right away, even mid-turn). Up to 60 characters; line breaks and control characters are rejected. Sessions that message this one by name (SendMessage) may lose the connection. Only Claude Code sessions started in tmux (others are read-only); a locked session must be unlocked first
 - A **⋮⋮ handle** on the middle of the panel border: drag to resize, drag past the minimum to fold the panel, double-click for the default width, or focus it and use ← → to resize · Enter to fold. The width is remembered; click a session to reopen (narrow screens: ⋯ → Close panel)
 - **Now** tab: last request + **current answer** + **file diffs** + **commands** (✓/✕, output, "show all" for long ones)
 - While working, **■ Stop** on the answer card stops the current task only (sends Esc); the session and conversation stay
@@ -294,7 +295,7 @@ When you show your screen to others or step away, block a session's conversation
 - **What it protects** (enforced by the 4545 server): conversation · Now · History tabs · approval card contents · terminal screen · "/" list · chat · approve · stop · end · model · reopen · open in terminal · opening the folder that holds it — the live screen gets only the name, status and CPU, it's left out of history search and Today's work, and notifications say only "Locked session". Other browsers must unlock separately
 - **What it can't protect**: someone sitting at this Mac can still read it in the terminal, tmux or the log files (`~/.claude`) — lock your Mac when you step away (⌃⌘Q) and turn on disk encryption (FileVault). Also, anyone who can operate the dashboard (at your Mac) can ask another session's Claude to read the locked logs or reset the lock — the lock is a screen against screen sharing and people looking over your shoulder. If a locked session is in a tmux session, "Open in terminal" is blocked for the other sessions in that tmux session too (you could switch to it inside the terminal)
 - **Password · reset**: the password is stored only as scrypt (no original) in `~/.agent-dashboard/lock.json` (readable only by you). 5 wrong tries block for 5 minutes, then twice as long each time (up to 1 hour). Forgot it? In this Mac's terminal: `agent-dashboard lock reset` (deletes the password and the locked list — not possible from a browser)
-- A lock follows the session name plus the session id — renaming keeps the same session locked, and after a restart (new id) the same name is locked again
+- A lock follows the session name plus the session id — renaming keeps the same session locked, and after a restart (new id) the same name is locked again. Renaming from the dashboard moves the lock to the new name (still locked after a restart)
 
 ## Security
 

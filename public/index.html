@@ -123,7 +123,15 @@
             <button type="button" class="mi" id="lock-open" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock this session</span></button>
             <button type="button" class="mi danger" id="end-session" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span>End session</span></button>
           </div>
-          <div class="info-pop" id="d-meta"></div>
+          <div class="info-pop" id="d-meta">
+            <!-- 이름 바꾸기(24-rename.js): 저장하면 서버가 그 tmux 세션에 /rename 을 보낸다(Claude Code 자체 이름) -->
+            <form class="rename" id="d-rename" autocomplete="off">
+              <label for="d-name">Session name</label>
+              <span class="rename-row"><input id="d-name" maxlength="60" spellcheck="false" aria-describedby="d-name-note"><button type="submit" class="primary" id="d-name-save">Save</button></span>
+              <span class="rename-note" id="d-name-note" hidden></span>
+            </form>
+            <span id="d-meta-info"></span>
+          </div>
         </span>
       </div>
     </div>
@@ -352,5 +360,6 @@
 <script src="/js/20-keys.js"></script>
 <script src="/js/21-slash.js"></script>
 <script src="/js/23-lock.js"></script>
+<script src="/js/24-rename.js"></script>
 </body>
 </html>
