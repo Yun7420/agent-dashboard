@@ -8,6 +8,7 @@
 @media (max-width: 1180px) {
   .brand h1 span { display: none; }
   #conn { font-size: 0; gap: 0; }
+  .gs-drop { left: auto; right: 0; translate: none; } /* 칸이 오른쪽으로 치우쳐 가운데 기준 560px 목록이 화면 밖으로 넘쳤다(900 에서 16px) — 칸 오른쪽 끝에 맞춤 */
 }
 /* 태블릿 세로 · 좁은 창: 목록을 숨기지 않고 접힌 띠(상태 점 + 이니셜)로 둔다 — 접기 단추는 숨김(JS 가 항상 접음) */
 @media (max-width: 860px) {
@@ -28,7 +29,7 @@
   .gs { position: static; justify-self: end; }
   #gs-btn { display: inline-grid; }
   .gs-field { display: none; }
-  .gs.open { position: absolute; inset: 0; z-index: var(--z-raised); display: flex; align-items: center; padding: 0 12px; background: var(--surface); }
+  .gs.open { grid-column: 1 / -1; justify-self: stretch; position: absolute; inset: 0; /* 머리 격자의 자기 칸 · 오른쪽 맞춤(justify-self: end 면 절대 위치 상자가 내용 폭으로 줄었다)이 아니라 머리 폭 전체를 덮게 */ z-index: var(--z-raised); display: flex; align-items: center; padding: 0 12px; background: var(--surface); }
   .gs.open #gs-btn { display: none; }
   .gs.open .gs-field { display: flex; flex: 1; }
   .gs-drop { left: 12px; right: 12px; width: auto; translate: none; top: calc(100% - 4px); }
