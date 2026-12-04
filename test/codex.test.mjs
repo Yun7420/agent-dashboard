@@ -85,3 +85,11 @@ test('describe: 도구 출력이 커서 이번 턴 요청이 끝 256KB 밖이어
   const t = await readTurnTail(s.file, isTurnStartLine, { first: 64 * 1024, cap: 256 * 1024 });
   assert.equal(t.clipped, true);
 });
+
+test('describe: 첫 줄(session_meta)이 지침 글로 64KB 를 넘어도 시작 폴더를 읽는다', async () => {
+  const file = path.join(DIR, 'meta-big.jsonl');
+  const meta = { timestamp: at(), type: 'session_meta', payload: { id: ID, cwd: CWD, base_instructions: { text: 'x'.repeat(200 * 1024) } } };
+  fs.writeFileSync(file, [meta, ev({ type: 'task_started' }), ev({ type: 'user_message', message: '요청' })].map((l) => JSON.stringify(l)).join('\n') + '\n');
+  const x = await codex.describe({ id: ID, file, size: fs.statSync(file).size });
+  assert.equal(x.cwd, CWD); // turn_context 가 없으니 첫 줄에서만 알 수 있다
+});

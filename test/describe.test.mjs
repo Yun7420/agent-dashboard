@@ -63,3 +63,11 @@ test('파일이 자라지 않으면 다시 읽지 않고, 자라면 새로 붙�
   assert.equal(d2.lastPrompt, '새 요청');
   assert.deepEqual(d2.changes.edits, []); // 새 턴이라 변경 목록 새로
 });
+
+test('시작 폴더: 맨 앞 스냅숏 한 줄이 커서 첫 cwd 가 256KB 뒤에 있어도 그 cwd 를 쓴다(최근 폴더로 떨어지지 않게)', async () => {
+  const snap = { type: 'file-history-snapshot', snapshot: { files: 'x'.repeat(600 * 1024) } };
+  const s = write([{ type: 'mode' }, snap, { ...user('홈에서 시작'), cwd: '/home/start' }, { ...said('옮김'), cwd: '/p/later' }]);
+  const d = await claude.describe(s);
+  assert.equal(d.cwd, '/home/start');
+  assert.equal(d.currentDir, '/p/later');
+});

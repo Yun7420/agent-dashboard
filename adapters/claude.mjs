@@ -3,7 +3,7 @@
 
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { clip, parse, readHeadLines, readJsonOrNull, readTailLines, statOrNull } from '../lib/util.mjs';
+import { clip, findHeadLine, parse, readJsonOrNull, readTailLines, statOrNull } from '../lib/util.mjs';
 import { createLru } from '../lib/lru.mjs';
 import { CLAUDE_DIR } from '../lib/paths.mjs';
 import { ACCOUNTS } from '../lib/accounts.mjs';
@@ -214,20 +214,16 @@ export default {
     const c = await describeReader.read(s);
     const { currentDir, aiTitle, titlePrompt, lastPrompt, lastPromptAt, lastPromptFrom, lastText, lastTool, turnState, lastAt, model, contextUsed, changes, pending } = c.st;
     // 프로젝트는 세션을 시작한 폴더로 묶는다(중간에 cd 해도 흔들리지 않게). 바뀌지 않는 값이라 파일당 한 번만 읽는다.
-    let cwd = startCwd.get(s.file) ?? null;
-    if (cwd == null) {
-      for (const l of await readHeadLines(s.file, 256 * 1024)) {
-        const d = parse(l);
-        if (d?.cwd) {
-          cwd = d.cwd;
-          break;
-        }
-      }
-      if (cwd) startCwd.set(s.file, cwd);
+    // 첫 cwd 가 나올 때까지 앞에서부터 이어 읽는다(맨 앞 스냅숏 한 줄이 수백 KB). 8MB 안에 없으면 '' 로 캐시해 매번 다시 읽지 않고 최근 폴더로 대신한다
+    let cwd = startCwd.get(s.file);
+    if (cwd === undefined) {
+      const r = await findHeadLine(s.file, (l) => (l.includes('"cwd"') ? parse(l)?.cwd || null : null));
+      cwd = r.value ?? (r.capped ? '' : undefined);
+      if (cwd !== undefined) startCwd.set(s.file, cwd);
     }
     const sessionDir = path.join(path.dirname(s.file), s.id);
     const custom = (await readJsonOrNull(path.join(sessionDir, 'custom-title.json')))?.customTitle;
-    cwd ??= currentDir;
+    cwd ||= currentDir;
     return {
       cwd,
       currentDir,

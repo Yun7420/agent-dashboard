@@ -4,7 +4,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { CODEX_DIR } from '../lib/paths.mjs';
-import { clip, joinReply, parse, readHeadLines, statOrNull } from '../lib/util.mjs';
+import { clip, findHeadLine, joinReply, parse, statOrNull } from '../lib/util.mjs';
 import { createIncremental, readTurnTail, newTurns, addTurnEvent } from '../lib/history-core.mjs';
 // 이 어댑터의 조각들(adapters/codex/). 밖(서버 · lib)은 이 파일만 부른다
 import { daySummary } from './codex/day.mjs';
@@ -67,7 +67,8 @@ export default {
   cwdKey: (cwd) => cwd,
 
   async describe(s) {
-    const meta = parse((await readHeadLines(s.file))[0])?.payload ?? {};
+    // 첫 줄(session_meta)은 지침 글이 실려 64KB 를 넘을 수 있어 줄 끝까지 읽는다(앞부분만 자르면 줄이 버려져 시작 폴더를 잃었다)
+    const meta = parse((await findHeadLine(s.file, (l) => l)).value)?.payload ?? {};
     // 끝에서부터 이번 턴의 요청(user_message)이 나올 때까지 읽는 범위를 넓힌다 — 끝 256KB 만 보면 도구 출력이 큰 턴에서 요청 · 작업 시작이 잘려 제목 · 상태가 틀렸다
     const { lines, clipped } = await readTurnTail(s.file, isTurnStartLine);
     let contextUsed = null, contextWindow = null;
