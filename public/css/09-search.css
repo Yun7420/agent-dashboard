@@ -11,7 +11,7 @@
 .gs-field kbd { flex: none; min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; border: 1px solid var(--border-strong); color: var(--dim); font: 600 11px var(--mono); }
 .gs-field:focus-within kbd { display: none; }
 /* 결과 목록: 칸 폭 이상(넓으면 560px까지) · 칸 가운데 아래 · 길면 안에서 스크롤 */
-.gs-drop { position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; width: max(100%, min(560px, calc(100vw - 32px))); max-height: min(60vh, 480px); overflow: auto; z-index: var(--z-popover); padding: var(--sp-1); border-radius: 12px; background: var(--surface-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow); white-space: normal; }
+.gs-drop { position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; width: max(100%, min(560px, calc(100vw - 32px))); max-height: min(60vh, 480px); overflow: auto; z-index: var(--z-popover); padding: var(--sp-1); border-radius: var(--radius); background: var(--surface-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow); white-space: normal; }
 .gs-drop[hidden] { display: none; }
 #gs-meta { color: var(--faint); font-size: 12px; padding: 6px 10px; }
 #gs-meta:empty { display: none; }
