@@ -170,7 +170,7 @@ const handleCommand = createCommands({
   findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet, uploadDir: UPLOAD_DIR,
   readDefaultModel: usage.readDefaultModel, restoreDefaultModel: usage.restoreDefaultModel, enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
   openDir, terminals: detectTerminals, openTerminal: (target, app) => openTerminal(target, app, { tmuxBin: findCommand('tmux') ?? 'tmux' }),
-  recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate,
+  recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate, lockRenamed: (s, name) => lock.renamed(s, name),
 });
 
 // ---------- 경로 표: 주소 → 처리 함수 ----------

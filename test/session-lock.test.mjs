@@ -248,3 +248,34 @@ test('비밀번호 확인을 기다리는 사이 다시 잠그면(보안 검토 
     slow = false;
   }
 });
+
+test('이름 바꾸기(renamed): 이름으로 잡힌 세션(learned)도 새 이름을 따라 잠긴 채 · 풀림은 이어지고 만료되면 다시 잠김 · 다시 켜면 새 이름으로', async () => {
+  const { L, file, tick } = mk();
+  await L.add(S, PW, PW);
+  const s2 = { key: 'claude:new', title: 'Secret Work' }; // 다시 켜 key 가 바뀐 같은 세션(이름으로 잡혀 learned)
+  assert.equal(L.isLocked(s2), true);
+  assert.deepEqual(await L.unlock('b', PW, s2), { ok: true });
+  assert.equal(L.renamed(s2, '  새 이름 '), true);
+  const after = { key: 'claude:new', title: '새 이름' };
+  assert.equal(L.isLocked(after), true); // 이름이 달라져도 learned 에서 지워지지 않음
+  assert.equal(L.denied('b', after), false); // 풀림 표식도 새 이름으로 옮겨 이어짐
+  assert.equal(L.denied('other', after), true);
+  tick(LOCK_LIMITS.unlockMs + 1);
+  assert.equal(L.denied('b', after), true); // 만료 → 다시 잠김
+  assert.equal(L.isLocked({ key: 'claude:third', title: '새 이름' }), true); // 또 다시 켜도 새 이름으로 잡힘
+  assert.equal(L.isLocked({ key: 'claude:zzz', title: 'Secret Work' }), false); // 옛 이름은 더는 잠금 기준이 아님
+  const e = JSON.parse(fs.readFileSync(file, 'utf8')).locked[0];
+  assert.equal(e.title, '새 이름');
+  assert.ok(e.keys.includes('claude:aaa') && e.keys.includes('claude:new'));
+  assert.equal(L.renamed({ key: 'claude:free', title: 'Public' }, 'x'), false); // 잠기지 않은 세션은 그대로
+});
+
+test('이름 바꾸기(renamed): 새 이름을 다른 잠금 항목이 쓰면 항목 이름은 그대로 두고 key 만 고정', async () => {
+  const { L, file } = mk();
+  await L.add(S, PW, PW);
+  await L.add({ key: 'claude:b', title: 'B' }, PW);
+  assert.equal(L.renamed(S, 'B'), true);
+  const titles = JSON.parse(fs.readFileSync(file, 'utf8')).locked.map((e) => e.title);
+  assert.deepEqual(titles, ['Secret Work', 'B']);
+  assert.equal(L.isLocked({ key: 'claude:aaa', title: 'B' }), true);
+});

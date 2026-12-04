@@ -32,7 +32,7 @@ function setup({ sessions = [], hasState = true, screen = '───────
     readDefaultModel: () => ({ exists: false, value: null }), restoreDefaultModel: () => calls.push(['restoreModel']),
     enableUsage: () => '켰어요', disableUsage: () => '껐어요', openDir: async () => {},
     recent, restoreLock, restoreSessions: async (e) => e.map((x) => ({ id: x.id, title: 'x', tmuxSession: 't' })), restoreCandidates: () => [],
-    spawned, onChanged: () => (changed += 1),
+    spawned, onChanged: () => (changed += 1), lockRenamed: (x, n) => calls.push(['lockRenamed', x.key, n]),
   });
   return { run, calls, restoreLock, spawned, changed: () => changed };
 }
@@ -76,6 +76,33 @@ test('send · approve · stop · close · model: 상태 검사 뒤 tmux 에 보�
   assert.deepEqual(await i.run('close', { key: 'claude:a' }), [200, 'ok']);
   assert.deepEqual(await i.run('model', { key: 'claude:a', model: 'sonnet' }), [200, 'ok']);
   assert.deepEqual(i.calls, [['text', '%1', '안녕'], ['key', '%1', 'Escape'], ['text', '%1', '/exit'], ['closed', 'a'], ['key', '%1', 'Escape'], ['text', '%1', '/model sonnet'], ['restoreModel']]);
+});
+
+test('rename: 줄바꿈 · 제어 · 보이지 않는 서식 문자 · 빈 이름 · 61자는 세션을 찾기 전에 400, tmux 에 아무것도 보내지 않는다', async () => {
+  const c = setup({ sessions: [{ ...S('idle'), tool: 'claude' }] });
+  const bad = ['', '   ', 'a\nb', 'a\r/exit', 'x\n', '\t탭', 'a\u001b[2J', 'a\u0000', 'a\u007f', 'a\u0085b', 'a\u200bb', 'a\u202eb', 'a\u2028b', 'a\u2029b', 'a\ufeff', 'ㄱ'.repeat(61), 42, null, ['a']];
+  for (const name of bad) assert.deepEqual(await c.run('rename', { key: 'claude:a', name }), [400, '쓸 수 없는 이름이에요(빈 이름 · 줄바꿈 · 제어 문자 · 60자 넘음)'], JSON.stringify(name));
+  assert.deepEqual(c.calls, []);
+});
+
+test('rename: 앞뒤 공백을 자른 이름으로 잠금 항목을 먼저 옮긴 뒤 /rename 을 보낸다 · 60자 · 이모지 · 슬래시는 그대로', async () => {
+  const c = setup({ sessions: [{ ...S('working'), tool: 'claude' }] });
+  assert.deepEqual(await c.run('rename', { key: 'claude:a', name: '  PV-IMS 매니저  ' }), [200, 'ok']); // 작업 중이어도 보낸다(Claude Code 가 바로 바꿈 — 2.1.323 실측)
+  assert.deepEqual(await c.run('rename', { key: 'claude:a', name: '가'.repeat(59) + '🙂' }), [200, 'ok']);
+  assert.deepEqual(await c.run('rename', { key: 'claude:a', name: 'a/b /exit' }), [200, 'ok']); // 한 줄 안이라 이름 글자일 뿐
+  assert.deepEqual(c.calls.slice(0, 2), [['lockRenamed', 'claude:a', 'PV-IMS 매니저'], ['text', '%1', '/rename PV-IMS 매니저']]);
+  assert.equal(c.calls[5][2], '/rename a/b /exit');
+  assert.deepEqual(await setup({ sessions: [{ ...S('idle', null), tool: 'claude' }] }).run('rename', { key: 'claude:a', name: 'x' }), [409, 'tmux 로 띄운 세션만 여기서 이름을 바꿀 수 있어요']);
+  for (const [st, msg] of [['waiting', '선택 창이 떠 있어요. 먼저 승인/거절하세요'], ['ended', '끝난 세션이에요']]) {
+    const w = setup({ sessions: [{ ...S(st), tool: 'claude' }] });
+    assert.deepEqual(await w.run('rename', { key: 'claude:a', name: 'x' }), [409, msg]);
+    assert.deepEqual(w.calls, []);
+  }
+  const x = setup({ sessions: [{ ...S('idle'), tool: 'codex' }] });
+  assert.deepEqual(await x.run('rename', { key: 'claude:a', name: 'x' }), [409, 'Claude Code 세션만 이름을 바꿀 수 있어요']);
+  // 잠긴(이 브라우저가 안 푼) 세션은 이름 검사보다도 먼저 423
+  assert.deepEqual(await c.run('rename', { key: 'claude:a', name: 'y' }, { denied: () => true }), [423, '잠긴 세션이에요 — 잠금을 풀어 주세요']);
+  assert.equal(c.calls.length, 6);
 });
 
 test('복구 · 폴더 열기 · 새 세션 · 사용 한도: 예전 응답 그대로', async () => {
