@@ -151,7 +151,7 @@ const KO_UI2 = {
   "Only Claude Code sessions can be renamed": "Claude Code 세션만 이름을 바꿀 수 있어요",
   "Only sessions started in tmux can be renamed here": "tmux 로 띄운 세션만 여기서 이름을 바꿀 수 있어요",
   "This session has ended": "끝난 세션이에요",
-  "Renaming to \"{name}\"…": "「{name}」(으)로 바꾸는 중…",
+  "Renaming to \"{name}\"…": "새 이름 「{name}」 — 바꾸는 중…",
   "Approve or deny first": "먼저 승인/거절하세요",
   "Sessions that message this one by name (SendMessage) may lose the connection": "다른 세션이 이 이름으로 연락(SendMessage)하고 있으면 끊길 수 있어요",
 };
