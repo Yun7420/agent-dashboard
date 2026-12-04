@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOME, DATA_DIR, dirOf, isInside, isInsideReal, allInside, tildify } from '../lib/paths.mjs';
+import { HOME, DATA_DIR, dirOf, isInside, isInsideReal, allInside, tildify, expandHome } from '../lib/paths.mjs';
 import { relPath } from '../lib/approval.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 import { request } from './_helpers/http.mjs';
@@ -87,4 +87,13 @@ test('공백 · 한글 폴더에서 띄워도 화면 파일이 열린다', async
   } finally {
     await srv.stop(); // 이 테스트가 띄운 서버만, 끝날 때까지 기다린다
   }
+});
+
+test('expandHome: 맨 앞 ~ 혼자 · ~/… 만 홈으로, ~user · 가운데 ~ · 빈 값은 그대로(환경 변수 · 설정 목록 · 새 세션 폴더가 같이 씀)', () => {
+  assert.equal(expandHome('~'), HOME);
+  assert.equal(expandHome('~/p/q'), `${HOME}/p/q`);
+  assert.equal(expandHome('~/p', '/h'), '/h/p');
+  assert.equal(expandHome('~other/p'), '~other/p');
+  assert.equal(expandHome('/a/~/b'), '/a/~/b');
+  assert.equal(expandHome(''), '');
 });

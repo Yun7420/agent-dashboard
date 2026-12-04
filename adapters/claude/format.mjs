@@ -33,7 +33,7 @@ export function watchRecordLine(count, d) {
 }
 
 // 빠지거나 타입이 다른 필드 — 빠짐은 이름만, 타입이 다르면 「이름(타입)」
-export const sessionFieldProblems = (a) => Object.entries(SESSION_FIELDS)
+const sessionFieldProblems = (a) => Object.entries(SESSION_FIELDS)
   .filter(([k, t]) => typeof a[k] !== t)
   .map(([k]) => (a[k] === undefined ? k : `${k}(${a[k] === null ? 'null' : typeof a[k]})`));
 
