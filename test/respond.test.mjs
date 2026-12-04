@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
-import { friendly, TMUX_MISSING, logPath, logTime } from '../lib/respond.mjs';
+import { friendly, TMUX_MISSING, PANE_GONE, logPath, logTime } from '../lib/respond.mjs';
 import { isObject, validDate, KEY_RE } from '../lib/validate.mjs';
 
 const fail = (cmd, env) => new Promise((resolve) => execFile(cmd, ['-V'], env ? { env } : {}, (e) => resolve(e)));
@@ -55,4 +55,16 @@ test('서버 쪽 console.log · console.error 는 모두 첫 인자가 logTime()
   }
   assert.deepEqual(bare, []);
   assert.ok(files.includes('lib/dialog-watch.mjs') && files.includes('server.mjs'));
+});
+
+test("friendly: 세션 창이 닫힘(tmux can't find pane · window · session)은 409 「세션 창이 닫혔어요」 · 로그(스택) 없음", () => {
+  for (const msg of ["can't find pane: %39", "can't find window: 3", "can't find session: work"]) {
+    const logs = [];
+    const e = Object.assign(new Error('Command failed: tmux send-keys -t %39 Escape'), { stderr: `${msg}\n` });
+    assert.deepEqual(friendly(e, '명령을 처리하지 못했어요', (...a) => logs.push(a.join(' '))), [409, PANE_GONE]);
+    assert.deepEqual(logs, []);
+  }
+  assert.equal(PANE_GONE, '세션 창이 닫혔어요');
+  // 같은 글자가 다른 오류(message)에 있어도 같은 판정 — execFile 은 message 끝에 stderr 를 붙인다
+  assert.equal(friendly(new Error("Command failed: tmux send-keys -t %1 Escape\ncan't find pane: %1"), 'x', () => {})[0], 409);
 });
