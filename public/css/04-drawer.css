@@ -45,9 +45,11 @@
 #drawer .info-pop .rename { flex: 0 0 100%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
 .rename label { color: var(--dim); font-size: 12px; }
 .rename-row { display: flex; gap: 6px; }
-.rename input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 13px; }
+.rename input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); outline: none; font-size: 13px; } /* 다른 입력 칸(새 작업 창 · 패널 검색)과 같은 꼴 */
+.rename input:focus:not([readonly]) { border-color: var(--accent); }
 .rename input[readonly] { color: var(--dim); background: transparent; }
-.rename button { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; }
+.rename button { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; }
+.rename button.primary:disabled { background: transparent; border-color: var(--border-strong); } /* 정보 창 바탕(surface-3)이 꺼진 primary 바탕과 같아 글자만 남았다 — .reopen:disabled 처럼 회색 테두리 */
 .rename-note { font-size: 12px; line-height: 1.45; color: var(--dim); } .rename-note.warn { color: var(--waiting); }
 #drawer .info-pop .path { font-family: var(--mono); font-size: 11px; color: var(--dim); word-break: break-all; }
 /* 대화 창 추이(지금 탭 아래): 응답마다 사용률 선, 점선 = 80%, 노란 점 = 자동 요약으로 떨어진 곳 */
