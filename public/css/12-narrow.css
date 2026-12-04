@@ -48,6 +48,11 @@
   .icon-btn, .icon-btn.sm, #new-session, .appr-count, .sort-ic { min-width: 40px; height: 40px; }
   .tab, #stop, .k-use { height: 40px; } .lock-forgot { min-height: 40px; } /* 패널 머리 · 목록 탭 · 멈추기 · 범례 사용 한도 · 「잊었나요」도 */
   .rename input, .rename button { height: 40px; } /* 세션 정보 창 이름 칸 · 저장도 손가락 자리 40px */
+  /* 오늘 한 일 카드: 좁으면 이름 한 줄 → 폴더 · 시간 → 숫자 줄로 쌓는다(한 줄에 몰면 이름 · 숫자가 3~4줄로 쪼개졌다) */
+  .day-head { flex-wrap: wrap; row-gap: 2px; }
+  .day-head > .link, .day-head > b { flex-basis: 100%; }
+  .day-head > .grow { flex-basis: 100%; height: 0; } /* 숫자는 다음 줄로 */
+  .day-head > span:not(.grow) { white-space: nowrap; }
   .view-note { min-height: 100px; } /* 보기만 안내도 입력 칸 60 + 40px 단추 줄과 같은 높이(05-approval.css) */
   .status-chips button, .kind, .zoom-btns button { height: 40px; } .zoom-btns button { width: 40px; } /* 손가락 자리 40px — 세 무리 높이도 같게 */
   body, body.aside-folded { --aw: 56px; }

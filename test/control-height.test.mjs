@@ -20,3 +20,12 @@ test('같은 토큰을 쓰는 자리: 아이콘 단추 · 승인 대기 칩 · �
   assert.match(rule('06-dialog.css', 'dialog select, dialog button:not(.link):not(.icon-btn)'), /height: var\(--ctl-h\); white-space: nowrap;/);
   assert.match(rule('06-dialog.css', 'dialog .row'), /flex-wrap: wrap;.*align-items: center;/);
 });
+
+test('오늘 한 일 카드: 휴대폰(≤600)에서만 이름 한 줄 → 폴더 · 시간 → 숫자 줄로 쌓기, 이름 단추는 왼쪽 정렬(어디서나)', () => {
+  const narrow = css('12-narrow.css'), i = narrow.indexOf('@media (max-width: 600px)'), block = narrow.slice(i, narrow.indexOf('\n}', i));
+  assert.match(block, /\.day-head \{ flex-wrap: wrap;/);
+  assert.match(block, /\.day-head > \.link, \.day-head > b \{ flex-basis: 100%; \}/);
+  assert.match(block, /\.day-head > \.grow \{ flex-basis: 100%; height: 0; \}/);
+  assert.doesNotMatch(css('10-day.css'), /flex-wrap: wrap;[^}]*\.day-head|\.day-head \{[^}]*flex-wrap/); // 넓은 화면은 그대로 한 줄
+  assert.match(rule('10-day.css', '.day-head .link'), /text-align: left;/);
+});
