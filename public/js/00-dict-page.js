@@ -121,7 +121,6 @@ const KO_PAGE = {
   "is a terminal-only command. Sent from the dashboard, its menu inside the terminal can capture your next message too (commands that save settings change your defaults).": "은 터미널 전용 명령이에요 — 대시보드로 보내면 터미널 안 메뉴가 다음 메시지까지 가로챌 수 있어요(설정을 저장하는 명령이면 기본값이 바뀌어요).",
   "Send anyway": "그래도 보내기",
   "Copy": "복사",
-  "Check again": "다시 확인",
   // 세션 잠금(23-lock.js)
   "Lock this session": "이 세션 잠그기",
   "Lock now": "지금 잠그기",
@@ -130,7 +129,6 @@ const KO_PAGE = {
   "Lock password": "잠금 비밀번호",
   "Unlock for 10 minutes": "10분 동안 풀기",
   "Chat": "채팅",
-  "Send": "보내기",
   "Message": "메시지",
   "Lock all now": "모두 다시 잠그기",
   "Unlocking shows it in this browser for 10 minutes": "풀면 이 브라우저에서 10분 동안 보여요",

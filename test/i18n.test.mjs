@@ -71,3 +71,18 @@ test('사전: 화면 js 사전(KO_UI · KO_UI2)의 글자는 어디선가 쓰이
   assert.deepEqual([...dict('KO_UI'), ...dict('KO_UI2')].filter((k) => !literals.has(k)), []);
   assert.deepEqual(dict('KO_PAGE').filter((k) => !html.includes(k) && !html.includes(`data-th="${k}"`)), []);
 });
+
+// 겹친 키: 객체 글자에서 같은 키가 두 번이면 뒤 것이 조용히 이긴다(「Check again」 다시 점검 ↔ 다시 확인처럼 뜻이 갈림, 점검 2026-12-04).
+// 화면 사전 셋은 한 객체로 합쳐 쓰므로(00-i18n.js KO) 파일 사이 겹침도 금지. 서버 사전 파일도 각각
+const dictKeys = (src) => [...src.matchAll(/^\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*:/gm)].map((m) => m[1].slice(1, -1));
+const dupes = (keys) => [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))];
+test('사전 겹친 키 0: 화면 사전 셋(파일 안 · 파일 사이) · 서버 사전 파일마다', () => {
+  const front = ['00-dict-page.js', '00-dict-ui.js', '00-dict-ui2.js'].flatMap((f) => dictKeys(readFront(f)));
+  assert.ok(front.length > 300);
+  assert.deepEqual(dupes(front), []);
+  for (const f of fs.readdirSync(new URL('../lib/', import.meta.url)).filter((n) => /^i18n-en.*\.mjs$/.test(n))) {
+    const keys = dictKeys(fs.readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8'));
+    assert.ok(keys.length > 0, f);
+    assert.deepEqual(dupes(keys), [], f);
+  }
+});
