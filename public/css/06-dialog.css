@@ -15,8 +15,10 @@ dialog h3 { margin: 0 0 14px; font-size: 16px; }
 #img-view { display: block; max-width: 100%; max-height: calc(100vh - 140px); margin: 0 auto; border-radius: 8px; object-fit: contain; }
 dialog label { display: block; color: var(--dim); font-size: 12px; margin: 12px 0 6px; }
 dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; outline: none; }
+dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */
+dialog select, dialog button:not(.link):not(.icon-btn) { height: var(--ctl-h); white-space: nowrap; } /* 창 안 select · 글자 단추 한 높이(32 · 33 · 34 섞임) — 높이가 정해졌으니 글자는 한 줄로 */
 dialog input:focus, dialog textarea:focus { border-color: var(--accent); }
-dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+dialog .row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; } /* center: 옆 안내 글이 두 줄이면 단추가 57 · 102px 로 늘어났다(도움말 창) */
 dialog .note { color: var(--faint); font-size: 12px; margin-top: 10px; line-height: 1.6; }
 /* 복구 단추 창: 체크 목록(이름 · 폴더 · 마지막으로 본 때), 직접 닫은 세션은 따로 */
 dialog label.check { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; cursor: pointer; }

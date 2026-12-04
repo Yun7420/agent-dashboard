@@ -8,7 +8,7 @@
 #drawer .head-top .grow { flex: 1; }
 #drawer .head-top > :not(h2, .grow) { flex-shrink: 0; } /* 좁아지면 이름만 줄어든다(탭 · 대화 창 · 모델 · ⋯ 는 그대로) */
 #drawer .tabs { margin: 0 0 0 6px; }
-.icon-btn.sm { width: 32px; height: 32px; border-radius: 8px; }
+.icon-btn.sm { width: var(--ctl-h); height: var(--ctl-h); border-radius: 8px; }
 .info-wrap { position: relative; display: inline-flex; }
 .info-pop, .menu-pop { display: none; position: absolute; top: 34px; z-index: var(--z-pop); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; }
 .info-pop { left: -8px; width: min(360px, calc(100vw - var(--aw) - 2 * var(--sp-2))); } /* 좁은 화면에서 목록 띠 오른쪽 안으로(390 에서 왼쪽이 잘렸다) */
@@ -38,7 +38,7 @@
 #more-menu .mi svg { color: var(--dim); flex: none; }
 #more-menu .mi.danger, #more-menu .mi.danger svg { color: var(--waiting-text); }
 #more-menu .mi[hidden], #more-menu .narrow-only { display: none; }
-#d-model { font-size: 13px; height: 32px; padding: 0 26px 0 10px; }
+#d-model { font-size: 13px; height: var(--ctl-h); padding: 0 26px 0 10px; }
 .badge-model { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 #drawer .info-pop { left: auto; right: 0; flex-wrap: wrap; align-items: center; gap: 8px 10px; color: var(--faint); font-size: 12px; }
 #d-meta-info { display: contents; } /* 칩들은 예전처럼 정보 창의 줄바꿈 흐름에(이름 칸만 따로 한 줄) */
