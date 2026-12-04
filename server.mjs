@@ -89,7 +89,7 @@ function findSession(key) {
 const env = createEnvCheck({
   demo: DEMO, demoEnv: demo.DEMO_ENV,
   usageEnabled: () => usage.usageEnabled(), bridgeNode: () => usage.bridgeNode(),
-  tokenInfo: () => ({ createdNow: TOKEN_CREATED_NOW, path: tildify(TOKEN_FILE), createdAt: fs.statSync(TOKEN_FILE).birthtime.toISOString(), openCmd: OPEN_CMD, loginDays: SESSION_MS / 86400_000 }),
+  tokenInfo: () => ({ createdNow: TOKEN_CREATED_NOW, path: tildify(TOKEN_FILE), createdAt: fs.statSync(TOKEN_FILE, { throwIfNoEntry: false })?.birthtime.toISOString() ?? null, /* 토큰 파일을 지웠어도 환경 점검이 500 으로 죽지 않게 */ openCmd: OPEN_CMD, loginDays: SESSION_MS / 86400_000 }),
   detectEditors, detectTerminals, dialogIssues, unknownStatuses, formatIssues,
   update: createUpdateCheck({ demo: DEMO }), // 새 버전 알림 — 밖으로 여는 유일한 연결(하루 한 번 npm 에 버전 번호만, 데모 · 시험 · 끄기 변수면 0)
 });

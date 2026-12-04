@@ -36,7 +36,7 @@ function renderEnv() {
   const tk = envData.token;
   if (tk) $('#token-status').innerHTML = (tk.createdNow
     ? `<span class="new">✓ ${t('Just made the key for this computer')}</span> · <code>${esc(tk.path)}</code>`
-    : `✓ ${t('The key for this computer is ready (made {d})', { d: new Date(tk.createdAt).toLocaleDateString(LOCALE) })} · <code>${esc(tk.path)}</code>`)
+    : tk.createdAt ? `✓ ${t('The key for this computer is ready (made {d})', { d: new Date(tk.createdAt).toLocaleDateString(LOCALE) })} · <code>${esc(tk.path)}</code>` : '') // 파일이 없으면(지움) 날짜 줄 없이
     + (tk.openCmd ? `<br>✓ ${t('This browser is logged in ({n} days) — for another browser or after expiry, in a terminal:', { n: tk.loginDays })} <code>${esc(tk.openCmd)}</code>` : '');
   $('#env-list').innerHTML = envData.items.map((it) => `<div class="env-row"><span class="lv ${esc(it.level)}">${LV_ICON[it.level]}</span><span class="nm">${esc(it.name)}</span><span class="dt">${esc(it.detail)}</span></div>`).join('');
 }
