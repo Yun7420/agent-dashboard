@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { startServer, FAKE_BIN } from './_helpers/server.mjs';
 import { createLiveHome } from './_helpers/live-home.mjs';
 import { launched } from './_helpers/launched.mjs';
+import { until } from './_helpers/until.mjs';
 
 const PORT = 4695;
 const [A, B, OUT, GONE, R1, R2, R3, R4, LOUT, LIN] = Array.from({ length: 10 }, () => crypto.randomUUID());
@@ -169,6 +170,8 @@ test('open-dir: 목록에 있어도 홈 밖 · 없는 폴더 · 홈 밖을 가�
 
 // 「/」 자동 완성으로 넣은 명령(끝에 칸)도 채팅의 슬래시 길(send-keys -l → Enter)로 간다 — 붙여넣기면 Claude Code 가 명령으로 보지 않는다
 test('send: 「/compact 」 · 「/sub:deep 인자」 는 글자로 쳐 넣고 Enter(붙여넣기 아님)', async () => {
+  // 앞 시험(approve)이 띄웠던 선택창이 latest 에 「승인 대기」로 남아 있으면 send 는 409 — 선택창 감시가 두 틱에 한 번이라 느린 러너(CI macOS)에서 났다
+  assert.ok(await until(async () => (await firstState()).sessions.find((s) => s.id === A)?.status !== 'waiting', 15000), '세션 A 가 승인 대기에서 풀리지 않음');
   for (const text of ['/compact ', '/sub:deep 인자']) {
     const n = tmuxCalls('send-keys').length, b = fakeLog().filter((c) => c.cmd === 'tmux' && c.args[0] === 'load-buffer').length;
     assert.equal((await cmd('send', { key: `claude:${A}`, text })).status, 200, text);
