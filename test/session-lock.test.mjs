@@ -9,7 +9,7 @@ import { tmpDir } from './_helpers/tmp.mjs';
 
 const PW = 'correct horse 9';
 const S = { key: 'claude:aaa', title: 'Secret Work', status: 'waiting', tool: 'claude', project: 'p', cwd: '/Users/me/p', lastPrompt: '비밀 계획', lastText: '답 내용', lastTool: 'Bash', waitingFor: 'Bash', pendingTool: { tool: 'Bash', summary: 'rm -rf x' }, changes: { edits: [1], commands: [1] }, subagents: [{ name: 'x', description: '작업 설명' }], tmux: { target: '%3', session: 'w' }, load: { cpu: 'CPU 3%', mem: '메모리 100MB' }, context: { used: 1 } };
-const mk = (o = {}) => { const dir = tmpDir('ad-lock-'); let clock = 1_000_000; const L = createSessionLock({ file: path.join(dir, 'lock.json'), now: () => clock, ...o }); return { L, file: path.join(dir, 'lock.json'), tick: (ms) => (clock += ms) }; };
+const mk = (o = {}) => { const dir = tmpDir('ad-lock-'); let clock = 1_000_000; const L = createSessionLock({ file: path.join(dir, 'lock.json'), now: () => clock, mono: () => clock, ...o }); /* 파일 확인 간격(statMs)도 같은 시계로 */ return { L, file: path.join(dir, 'lock.json'), tick: (ms) => (clock += ms) }; };
 
 test('처음 잠그기: 비밀번호는 두 번 · 8자 이상 — scrypt(salt · 매개변수)로만, 파일 600, 원문 없음', async () => {
   const { L, file } = mk();
@@ -99,15 +99,17 @@ test('밖으로 보내는 판: 잠긴 세션은 이름 · 상태 · CPU 만(대�
   assert.equal(st.sessions[0].lastPrompt, '비밀 계획'); // 원본(명령이 쓰는 latest)은 그대로
 });
 
-test('알림 · 초기화: 잠긴 세션 알림은 「잠긴 세션」(도구 이름 없음) · lock reset 은 파일째 지워 켜진 인스턴스도 바로 풀림', async () => {
-  const { L, file } = mk();
+test('알림 · 초기화: 잠긴 세션 알림은 「잠긴 세션」(도구 이름 없음) · lock reset 은 파일째 지워 켜진 인스턴스도 0.5초 안에 풀림', async () => {
+  const { L, file, tick } = mk();
   await L.add(S, PW, PW);
   await L.unlock('A', PW, S);
   const [n] = L.forNotify([S]);
   assert.equal(n.title, '잠긴 세션');
   assert.equal(n.waitingFor, null);
   assert.equal(resetLock(file), true);
-  assert.equal(L.isLocked(S), false);
+  assert.equal(L.isLocked(S), true); // 파일 확인은 statMs(500ms) 에 한 번 — 그 안에서는 지난 판
+  tick(500);
+  assert.equal(L.isLocked(S), false); // 지나면 켜진 인스턴스도 풀림
   assert.equal(L.status('A').hasPassword, false);
   assert.equal(L.unlocked('A'), false);
   assert.equal(resetLock(file), false);

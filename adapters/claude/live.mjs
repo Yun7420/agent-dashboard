@@ -48,10 +48,12 @@ export function createLiveSessions({ dir = path.join(CLAUDE_DIR, 'sessions'), fa
     }
     if (files) {
       const out = [], seen = [];
-      for (const f of files) {
-        const a = await readJsonOrNull(path.join(dir, f));
-        if (a && (typeof a.pid !== 'number' || alive(a.pid))) seen.push([f, a]); // 형식 검사는 살아 있는(또는 pid 를 못 읽는) 파일만 — 끝난 세션이 남긴 옛 파일은 빼고
-        if (!a?.pid || !a.sessionId || !alive(a.pid)) continue; // 살아 있는 프로세스만
+      const read = await Promise.all(files.map((f) => readJsonOrNull(path.join(dir, f)))); // 세션 파일은 작고 수십 개라 한꺼번에
+      for (const [i, f] of files.entries()) {
+        const a = read[i];
+        const up = typeof a?.pid === 'number' && alive(a.pid); // 살아 있나는 파일마다 한 번만(예전엔 두 번 물었다)
+        if (a && (typeof a.pid !== 'number' || up)) seen.push([f, a]); // 형식 검사는 살아 있는(또는 pid 를 못 읽는) 파일만 — 끝난 세션이 남긴 옛 파일은 빼고
+        if (!a?.pid || !a.sessionId || !up) continue; // 살아 있는 프로세스만
         // cwd: lsof 로 작업 폴더를 못 읽은 프로세스도 짝짓게 · procStart: PID 재사용 확인(lib/state.mjs samePidStart, 호환성 검토 C4 · C11)
         out.push({ pid: a.pid, sessionId: a.sessionId, status: liveStatus(a.status), waitingFor: a.waitingFor ?? null, name: a.name ?? null, background: a.kind && a.kind !== 'interactive', startedAt: a.startedAt, cwd: a.cwd ?? null, procStart: a.procStart ?? null });
       }

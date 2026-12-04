@@ -4,7 +4,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { CODEX_DIR } from '../lib/paths.mjs';
-import { clip, findHeadLine, joinReply, parse, statOrNull } from '../lib/util.mjs';
+import { clip, findHeadLine, joinReply, mapLimit, parse, statOrNull } from '../lib/util.mjs';
 import { createIncremental, readTurnTail, newTurns, addTurnEvent } from '../lib/history-core.mjs';
 // 이 어댑터의 조각들(adapters/codex/). 밖(서버 · lib)은 이 파일만 부른다
 import { daySummary } from './codex/day.mjs';
@@ -37,16 +37,16 @@ const historyReader = createIncremental({
   },
 });
 
-async function walk(dir, depth, out) {
+// 날짜 폴더는 동시에 내려가고, 파일 stat 은 모아서 동시에(상한 32 — claude scan 과 같이)
+async function listJsonl(dir, depth) {
   const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
-  for (const e of entries) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory() && depth < 3) await walk(p, depth + 1, out);
-    else if (e.isFile() && e.name.endsWith('.jsonl')) {
-      const st = await statOrNull(p);
-      if (st) out.push({ id: e.name.match(/([0-9a-f]{8}-[0-9a-f-]{27})\.jsonl$/)?.[1] ?? e.name, file: p, mtimeMs: st.mtimeMs, birthtimeMs: st.birthtimeMs, size: st.size });
-    }
-  }
+  const nested = await Promise.all(entries.filter((e) => e.isDirectory() && depth < 3).map((e) => listJsonl(path.join(dir, e.name), depth + 1)));
+  return [...entries.filter((e) => e.isFile() && e.name.endsWith('.jsonl')).map((e) => path.join(dir, e.name)), ...nested.flat()];
+}
+async function walk(dir, depth, out) {
+  const files = await listJsonl(dir, depth);
+  const stats = await mapLimit(files, 32, statOrNull);
+  files.forEach((p, i) => { const st = stats[i]; if (st) out.push({ id: path.basename(p).match(/([0-9a-f]{8}-[0-9a-f-]{27})\.jsonl$/)?.[1] ?? path.basename(p), file: p, mtimeMs: st.mtimeMs, birthtimeMs: st.birthtimeMs, size: st.size }); });
 }
 
 export default {

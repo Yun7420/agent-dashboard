@@ -3,7 +3,7 @@
 
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { clip, findHeadLine, parse, readJsonOrNull, readTailLines, statOrNull } from '../lib/util.mjs';
+import { clip, findHeadLine, mapLimit, parse, readJsonOrNull, readTailLines, statOrNull } from '../lib/util.mjs';
 import { createLru } from '../lib/lru.mjs';
 import { CLAUDE_DIR } from '../lib/paths.mjs';
 import { ACCOUNTS } from '../lib/accounts.mjs';
@@ -186,21 +186,19 @@ export default {
   },
 
   // configDir: 기본이 아닌 계정의 세션만(카드 꼬리표 · 다시 열 때 CLAUDE_CONFIG_DIR)
+  // 폴더 읽기 · 파일 stat 은 동시에(상한 32 — 기록 3천 개에서 차례로 32ms 였다, 점검 2026-12-04). 오래된 폴더를 건너뛰지는 않는다 —
+  // 폴더 mtime 은 안의 파일에 줄이 붙어도 그대로라 오래된 폴더의 떠 있는 세션을 놓칠 수 있다
   async scan() {
-    const out = [];
-    for (const account of DIRS) {
+    const dirs = (await Promise.all(DIRS.map(async (account) => {
       const root = path.join(account, 'projects');
-      for (const dir of await fsp.readdir(root).catch(() => [])) {
-        const files = await fsp.readdir(path.join(root, dir)).catch(() => []);
-        for (const f of files) {
-          if (!f.endsWith('.jsonl')) continue;
-          const file = path.join(root, dir, f);
-          const st = await statOrNull(file);
-          if (st) out.push({ id: f.slice(0, -6), file, mtimeMs: st.mtimeMs, birthtimeMs: st.birthtimeMs, size: st.size, ino: st.ino, cwdKey: dir, ...(account === CLAUDE_DIR ? {} : { configDir: account }) });
-        }
-      }
-    }
-    return out;
+      return (await fsp.readdir(root).catch(() => [])).map((dir) => ({ account, root, dir }));
+    }))).flat();
+    const files = (await mapLimit(dirs, 32, async (d) => (await fsp.readdir(path.join(d.root, d.dir)).catch(() => [])).filter((f) => f.endsWith('.jsonl')).map((f) => ({ ...d, f })))).flat();
+    const stats = await mapLimit(files, 32, (x) => statOrNull(path.join(x.root, x.dir, x.f)));
+    return files.flatMap(({ account, root, dir, f }, i) => {
+      const st = stats[i];
+      return st ? [{ id: f.slice(0, -6), file: path.join(root, dir, f), mtimeMs: st.mtimeMs, birthtimeMs: st.birthtimeMs, size: st.size, ino: st.ino, cwdKey: dir, ...(account === CLAUDE_DIR ? {} : { configDir: account }) }] : [];
+    });
   },
 
   // 공식 목록: 떠 있는 세션의 PID · 세션 ID · 상태(busy/idle/waiting)를 정확히 준다(createLiveSessions 위).
