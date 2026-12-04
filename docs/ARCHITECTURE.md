@@ -32,7 +32,7 @@
 
 ```
  ┌─────────────── 브라우저 (public/) ───────────────┐
- │ index.html + css/00~11 + js/00-dict ~ 20-keys.js  │
+ │ index.html + css/00~12 + js/00-dict ~ 24-rename.js │
  └───────┬──────────────────────────────▲───────────┘
          │ ① fetch /api/… (쿠키 + 머리글) │ ② SSE /events (2초마다 바뀐 상태)
          ▼                              │
@@ -127,7 +127,7 @@
 | `lib/body.mjs` | 요청 본문 읽기(`readBody` · 실패하면 응답까지 하는 `jsonBody`) · 첨부 저장(`saveUpload`) · 실패 응답(`bodyFail`). 너무 큼 413 · 끊김 499 · 디스크 오류 500 을 구분 |
 | `lib/uploads.mjs` | 첨부 폴더 · 25MB 상한 · 14일 지난 첨부 지우기(`pruneUploads`) |
 | `lib/respond.mjs` | 응답 모양(`sendText` · `sendJson`), 시스템 오류를 한국어 문장으로(`friendly`) |
-| `lib/i18n.mjs` · `lib/i18n-en.mjs` | 서버 문구의 언어: 원문은 한국어, 내보낼 때 영어 사전으로(`tr`). 화면 요청은 `X-Dashboard-Lang`(SSE 는 `?lang=`), 브라우저가 바로 연 주소는 Accept-Language, 터미널 · macOS 알림 · 상태줄은 `lib/lang-pref.mjs`(화면 설정에서 고른 값 `~/.agent-dashboard/settings.json` 의 lang, 600 · `/api/lang` → 없으면 `LANG`). ko 만 한국어, 그 밖은 영어 |
+| `lib/i18n.mjs` · `lib/i18n-en.mjs` · `lib/i18n-en-lock.mjs` | 서버 문구의 언어: 원문은 한국어, 내보낼 때 영어 사전으로(`tr`). 화면 요청은 `X-Dashboard-Lang`(SSE 는 `?lang=`), 브라우저가 바로 연 주소는 Accept-Language, 터미널 · macOS 알림 · 상태줄은 `lib/lang-pref.mjs`(화면 설정에서 고른 값 `~/.agent-dashboard/settings.json` 의 lang, 600 · `/api/lang` → 없으면 `LANG`). ko 만 한국어, 그 밖은 영어 |
 | `lib/validate.mjs` | 요청 값 검사(`isObject` · `validDate` · `KEY_RE`) |
 | `lib/paging.mjs` | 기록을 80개씩 나눠 보내기(`pageHistory`) |
 
@@ -158,6 +158,9 @@
 | `lib/limits.mjs` | 예전 계정 한도 추이 하루 파일 정리만(`pruneLimits`, 30일 — 추이 기록 · 그래프는 간추리기 2에서 없앰) |
 | `lib/autostart.mjs` | 로그인 시 자동 실행(macOS LaunchAgent): `autostart on · off · status` · 판정 `inspect` · 포트 확인 `portBusy`. npx 캐시에서는 거절, 넘기는 환경 변수는 정해 둔 것만(KEEP_ENV) |
 | `lib/update-check.mjs` | 새 버전 알림: 켤 때 하루 한 번 npm 에 최신 버전 번호만 물음(고정 주소 · 3초 · 끄기 `DASHBOARD_NO_UPDATE_CHECK`). **밖으로 나가는 유일한 연결** |
+| `lib/session-lock.mjs` | 세션 잠금 본체(`createSessionLock`): 비밀번호 scrypt(`~/.agent-dashboard/lock.json` 600) · 이름 + key 로 잠김 · 브라우저마다 10분 풀림 · 틀림 막기 · 밖으로 보내는 판에 내용 빼기(`view` · `redactSession`) · 이름 바꾸기 따라가기(`renamed`) · 초기화(`resetLock`) |
+| `lib/lock-api.mjs` | 잠금 경로 `/api/lock/*`(상태 · 풀기 · 다시 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용) · 잠긴 세션의 기록 · 변경 · 터미널 화면 막기(`blocked`, 423) · 명령용 `deniedFor` |
+| `lib/old-share.mjs` | 예전 실시간 공유(0.1.14~0.1.21)가 남긴 터널 표식 · 프로세스를 켤 때 한 번 정리(`cleanOldShare`) — 몇 판 뒤 뺄 것 |
 
 ### lib — 계정 · 모델 · 부하 · 「/」 명령 (11-19 ~ 11-21 에 더함)
 
@@ -212,6 +215,7 @@
 | `02-load.js` | CPU · 메모리 글 도우미: 노드의 「CPU 35% / 메모리 480MB」 두 줄 · ⓘ 세션 정보 한 줄 |
 | `02-kinds.js` | 에이전트 종류 표식(머리글자 + `--kind-<id>` 색 — `kmark` · `kmarkSvg`) · 지금 떠 있는 종류만(`runningKinds`, 범례가 씀) |
 | `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
+| `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀 |
 | `03-graph.js` | 가운데 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList`) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 선택지 읽기(`approvalChoices`, 순수 함수) |
@@ -231,6 +235,8 @@
 | `19-day.js` | 오늘 한 일(`loadDay` · `dayMarkdown`) |
 | `20-keys.js` | 키보드 단축키(`approveKey` · `armTwice` · `nextKey`) |
 | `21-slash.js` | 채팅 입력 칸 「/」 자동 완성(맨 앞 「/글자」일 때 목록 · ↑↓ · Enter/Tab 넣기 · Esc 닫기, 목록 밖 명령도 그대로 보낼 수 있음) |
+| `23-lock.js` | 세션 잠금 화면: 잠그기 창 · 패널 잠금 화면(비밀번호 · 남은 시도) · 풀린 동안 남은 시간 + 「지금 잠그기」 · 설정의 「잠긴 세션」 목록 |
+| `24-rename.js` | 세션 정보 창 이름 바꾸기: 저장하면 `/api/cmd/rename`(서버가 `/rename` 을 보냄) · 읽기 전용 이유 · 저장 전 주의 · 「바꾸는 중」 |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
@@ -243,7 +249,9 @@
 | `04-drawer.css` | 오른쪽 패널 틀 · 탭 · 지금 탭 · 기록 탭 · 입력 |
 | `05-approval.css` | 승인 창 · 허락할 내용 카드 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
-| `07-onboarding.css` · `09-search.css` · `10-day.css` | 첫 실행 안내 · 맨 위 기록 검색 · 오늘 한 일 (`08-log.css` 는 활동 로그와 함께 없앰 — 번호는 비워 둠) |
+| `07-onboarding.css` | 첫 실행 안내 · 환경 점검 |
+| `08-lock.css` | 세션 잠금: 잠금 화면 · 풀림 줄 · 잠금 창 · 잠긴 세션 목록 (예전 `08-log.css` 자리 — 활동 로그와 함께 없앤 뒤 잠금이 씀) |
+| `09-search.css` · `10-day.css` | 맨 위 기록 검색 · 오늘 한 일 |
 | `11-center.css` | 조직도 위 세 무리(상태 칩 · 범례 + 한도 · 확대 단추, 반투명 면 `--float-bg` · 짧은 꼴 `.short`) · 노드 강조 · 빛남 · 등장 · 퇴장 기준점 |
 | `12-narrow.css` | 좁은 창 · 휴대폰 · 동작 줄이기(`@media`) — 모든 구역의 덮어쓰기 |
 
