@@ -230,3 +230,25 @@ test('changes: 데모 영어 탭은 영어 판에서, 한국어 · 실제 모드
   await real.getChanges({ headers: { 'x-dashboard-lang': 'en' } }, r, new URL('http://x/api/changes?key=claude:a'));
   assert.equal(JSON.parse(r.body).commands[0].description, '타입 검사'); // 실제 모드: 사용자 · AI 글은 바꾸지 않는다
 });
+
+test('첫 틱 전에 연 탭은 첫 틱이 만드는 상태를 같이 기다린다(buildState 한 번) · 첫 틱이 실패하면 그다음 탭은 따로 만든다', async () => {
+  let calls = 0;
+  const waiting = [];
+  const release = () => waiting.splice(0).forEach((r) => r({ generatedAt: 'g', host: 'h', home: '/h', tools: [], sessions: [], links: [], usage: null, restore: null }));
+  const buildState = () => { calls++; return new Promise((r) => waiting.push(r)); };
+  const feed = createLiveFeed({ buildState, scanMs: 60_000 });
+  const first = feed.start(); // 첫 틱 시작(아직 안 끝남)
+  feed.stop();
+  const opened = feed.openEvents(new EventEmitter(), fakeRes());
+  release();
+  await Promise.all([first, opened]);
+  assert.equal(calls, 1);
+  // 실패한 틱 뒤: 새 탭은 실패한 Promise 를 기다리지 않고 따로 만든다
+  const feed2 = createLiveFeed({ buildState: () => { calls++; return Promise.reject(new Error('down')); }, scanMs: 60_000 });
+  const orig = console.error; console.error = () => {};
+  try { await feed2.start(); } finally { console.error = orig; }
+  feed2.stop();
+  calls = 0;
+  await assert.rejects(feed2.openEvents(new EventEmitter(), fakeRes()), /down/);
+  assert.equal(calls, 1);
+});
