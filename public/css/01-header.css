@@ -48,7 +48,7 @@ header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 :is(#notify-dlg, #settings-dlg)[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 :is(#notify-dlg, #settings-dlg) .np-sub { margin: calc(-1 * var(--sp-2)) 0 0; font-size: 12px; color: var(--faint); }
 :is(#notify-dlg, #settings-dlg) .np-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: 14px; }
-:is(#notify-dlg, #settings-dlg) .np-row small { display: block; font-size: 12px; color: var(--faint); }
+:is(#notify-dlg, #settings-dlg) .np-row small { display: block; font-size: 12px; color: var(--faint); word-break: keep-all; } /* 한국어는 낱말 단위로 줄바꿈(「밝음」의 「음」 한 글자만 다음 줄로 가던 것) */
 :is(#notify-dlg, #settings-dlg) .np-row select { width: auto; min-width: 112px; height: 32px; font-size: 13px; }
 #notify-dlg .np-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dim); white-space: normal; }
 #notify-dlg .np-hint:empty { display: none; }

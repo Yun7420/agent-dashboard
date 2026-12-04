@@ -206,14 +206,14 @@
   <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
   <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
   <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
-  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: agent-dashboard lock reset</small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
+  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: <code>agent-dashboard lock reset</code></small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
 </dialog>
 <!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->
 <dialog id="lock-dlg" class="modal" aria-labelledby="lock-t">
   <div class="modal-h"><h3 id="lock-t">Lock this session</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form id="lock-form">
     <p class="lock-sess" id="lock-sess"></p>
-    <p class="note" id="lock-first">Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: agent-dashboard lock reset</p>
+    <p class="note" id="lock-first">Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: <code>agent-dashboard lock reset</code></p>
     <label for="lock-p1" id="lock-p1-l">Lock password</label>
     <input id="lock-p1" type="password" autocomplete="new-password" maxlength="200">
     <label for="lock-p2" id="lock-p2-l">Lock password again</label>

@@ -21,7 +21,7 @@
 .lock-forgot { margin-top: var(--sp-2); padding: 2px var(--sp-1); background: none; border: 0; color: var(--dim); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .lock-forgot:hover { color: var(--text); }
 .lock-reset { margin: var(--sp-2) 0 0; color: var(--dim); font-size: 12px; line-height: 1.6; text-align: left; }
-.lock-reset code { font: 11.5px var(--mono); color: var(--text); }
+:is(.lock-reset, .lock-list small, #lock-first) code { font: 11.5px var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
 .lock-reset[hidden] { display: none; }
 .lock-wait { margin: 0 0 var(--sp-2); color: var(--waiting-text); font-size: 13px; font-weight: 600; }
 .lock-wait[hidden] { display: none; }
