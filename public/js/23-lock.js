@@ -40,7 +40,8 @@ let wipedKey = null;
 function wipeSealed(key) {
   if (wipedKey === key) return;
   wipedKey = key;
-  for (const id of ['#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) $(id).innerHTML = '';
+  // 그린 기억(setHtml 의 drawn · dataset.sig)도 같이 지운다 — 남아 있으면 다시 풀었을 때 같은 내용이라 다시 그리지 않아, 승인 단추 · 카드가 빈 채였다(2026-12-07 실제 0.1.24)
+  for (const id of ['#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) { $(id).innerHTML = ''; forget($(id)); delete $(id).dataset.sig; }
   delete $('#pane').dataset.seen;
   promptLog = []; // 01-core
   Object.assign(hist, { key: null, items: [], total: 0, next: null, error: null }); // 06-history

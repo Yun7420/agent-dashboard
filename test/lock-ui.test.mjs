@@ -101,6 +101,25 @@ test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 
   assert.equal(env.run('chg.data'), null);
 });
 
+// 다시 잠겼다가 또 풀면(만료 뒤 다시 풀기 등) 같은 선택창이어도 승인 단추 · 카드를 다시 그린다 — 지울 때 그린 기억(drawn · dataset.sig)이 남아
+// 「같은 내용이니 그대로」로 건너뛰어, 터미널 화면만 있고 단추 줄 · 카드가 빈 채였다(2026-12-07 실제 0.1.24 질문 창)
+test('잠김 → 다시 풀림: 지웠던 승인 단추 · 카드 · 지금 탭을 같은 내용이어도 다시 그린다(그린 기억도 지움)', async () => {
+  const env = loadFront(['00-md.js', '01-core.js', '05-approval.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}), __screen: fs.readFileSync(new URL('./fixtures/ask/e-border-q1.txt', import.meta.url), 'utf8') });
+  env.run('render = () => {}; apiFetch = async () => ({ ok: true, text: async () => __screen, headers: { get: () => "" } });');
+  const open = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true, unlockedView: true, tmux: { target: '%1' }, pendingTool: { tool: 'AskUserQuestion', kind: '질문', main: 'Which color?', desc: '', risks: [] } };
+  env.run(`globalThis.__open = ${JSON.stringify(open)}; state = { sessions: [__open] }; selected = 'claude:s'; lockInfo = { hasPassword: true };`);
+  const btns = () => (el('#approve-btns').innerHTML.match(/<button/g) ?? []).length;
+  await env.run('renderApproval(__open)');
+  assert.ok(btns() >= 3 && el('#approve-card').innerHTML, '처음엔 단추 · 카드');
+  el('#now-prompt').dataset.sig = 'x|요청';
+  env.run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; renderLock();`); // 잠긴 판 → 지움
+  assert.deepEqual([btns(), el('#approve-card').innerHTML, el('#now-prompt').dataset.sig], [0, '', undefined]);
+  env.run('state = { sessions: [__open] }; renderLock();'); // 다시 풀림 — 같은 선택창
+  await env.run('renderApproval(__open)');
+  assert.ok(btns() >= 3, `다시 풀면 단추가 다시(${btns()}개)`);
+  assert.ok(el('#approve-card').innerHTML, '카드도 다시');
+});
+
 test('잠금 화면 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(세션마다 한 번 · 다른 입력 칸은 안 뺏음) · 「비밀번호를 잊었나요?」 펼침 · Enter 로 풀기(form submit)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const form = html.slice(html.indexOf('<form class="lock-screen"'), html.indexOf('</form>', html.indexOf('<form class="lock-screen"')));
