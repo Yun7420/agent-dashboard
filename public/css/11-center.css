@@ -47,6 +47,6 @@ button.k-use:hover:not(:disabled) { background: var(--surface-2); border-color: 
 .kinds.gone { display: none; } /* 짧은 꼴도 확대 단추 옆에 안 들어가는 폭 — 조각만 남기지 않고 숨김(13-controls.js floatSync) */
 main.floats-off :is(.status-chips, .kinds, .zoom-btns) { visibility: hidden; } /* 보이는 칸 200px 미만 = 조직도 대신 패널을 넓게 보는 중 — 판이 다 미끄러진 뒤 숨김(13-controls.js) */
 /* 종류 표식: 머리글자 + --kind-<id> 색(02-kinds.js 가 --k 로 넣음) */
-.kmark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; font: 700 11px/1 var(--sans); vertical-align: 1px; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
+.kmark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--sp-2); border-radius: 50%; font: 700 11px/1 var(--sans); vertical-align: 1px; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
 .km circle { fill: color-mix(in srgb, var(--k) 18%, var(--surface-2)); stroke: none; }
 .km text { fill: var(--k); font: 700 9px var(--sans); }
