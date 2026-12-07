@@ -92,6 +92,15 @@ function armTwice(prev, { key, target, now }) {
   return { fire: false, state: { key, target, at: now } };
 }
 let clickArmed = null; // 마우스로 처음 누른 넓히는 선택지
+// 승인 창의 터미널 화면 보여 주기: 창 오른쪽 테두리(줄 끝 │)가 화면 전체에 그려져 있으면 보여 줄 때만 뗀다 — 넓은 줄이 패널 폭에서 접혀 │ 가 한 줄씩 따로 보였다.
+// 줄 앞 │(상자 안 질문 줄)는 그대로. 화면 일부에만 있는 상자(예전 승인 상자)는 건드리지 않게 「글이 있는 줄의 6할 이상이 │ 로 끝날 때」만. 판정(approvalChoices · 서버)은 원래 글자 그대로
+const RIGHT_EDGE = /\s*│\s*$/;
+function paneView(text) {
+  const ls = String(text ?? '').split('\n');
+  const filled = ls.filter((l) => l.trim());
+  if (filled.length < 5 || filled.filter((l) => RIGHT_EDGE.test(l.slice(-300))).length < filled.length * 0.6) return text;
+  return ls.map((l) => (RIGHT_EDGE.test(l.slice(-300)) ? l.slice(0, -300) + l.slice(-300).replace(RIGHT_EDGE, '') : l)).join('\n');
+}
 async function renderApproval(s) {
   const box = $('#approval');
   clearTimeout(paneTimer);
@@ -112,9 +121,10 @@ async function renderApproval(s) {
   } catch (e) { text = `(${t('Could not read the screen')}: ${e.message})`; }
   if (selected !== s.key || seq !== paneSeq) return; // 그사이 더 새로운 요청이 나갔으면 이 응답은 버린다
   const pane = $('#pane');
-  if (pane.textContent !== text) {
+  const view = paneView(text);
+  if (pane.textContent !== view) {
     const atBottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 24 || !pane.dataset.seen;
-    pane.textContent = text;
+    pane.textContent = view;
     if (atBottom) pane.scrollTop = pane.scrollHeight; // 처음 열 때와 맨 아래를 보고 있을 때만 따라 내려간다
     pane.dataset.seen = '1';
   }

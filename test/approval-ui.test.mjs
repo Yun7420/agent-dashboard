@@ -110,6 +110,24 @@ test('질문 창: 여러 개 고르기는 체크 상자 + 마지막 질문에서
   }
 });
 
+// 터미널 화면 보여 주기(paneView): 창 전체에 오른쪽 테두리(│)가 있을 때만 줄 끝 │ 를 뗀다 — 판정은 원래 글자 그대로
+test('터미널 화면 보여 주기: 테두리 화면은 줄 끝 │ 만 떼고(줄 앞 │ · 판정 그대로), 테두리 없는 화면 · 일부 상자는 한 글자도 안 바뀐다', async () => {
+  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} }, dataset: {}, style: {} }), hidden: true } }));
+  const view = run('paneView');
+  const fs = await import('node:fs');
+  const dir = new URL('./fixtures/', import.meta.url);
+  const plain = [...fs.readdirSync(new URL('ask/', dir)).filter((f) => !f.startsWith('e-border')).map((f) => `ask/${f}`), ...fs.readdirSync(new URL('dialog-2.1.323/', dir)).map((f) => `dialog-2.1.323/${f}`), 'approve-2.1.323.txt'];
+  for (const f of plain) { const x = fs.readFileSync(new URL(f, dir), 'utf8'); assert.equal(view(x), x, f); }
+  for (const x of [DEMO_PANE, BOXED, PREVIEW, FAKE, `${'⏺ 대화\n'.repeat(12)}${BOXED}`]) assert.equal(view(x), x); // 테두리 없는 화면 · 아래쪽 일부 상자 · 미리보기 상자
+  for (const f of ['e-border-q1.txt', 'e-border-multi.txt']) {
+    const raw = await fx(f), v = view(raw);
+    assert.equal(v.split('\n').filter((l) => /│\s*$/.test(l)).length, 0, `${f}: 줄 끝 │ 없음`);
+    assert.ok(v.split('\n').some((l) => /^│ Which/.test(l)), `${f}: 질문 줄 앞 │ 는 그대로`);
+    assert.equal(v.split('\n').length, raw.split('\n').length, '줄 수 그대로');
+    assert.deepEqual(choices(v, 'Color').options, choices(raw, 'Color').options, '판정은 바꾸기 전 글자와 같은 결과');
+  }
+});
+
 // 앞으로의 승인을 넓히는 선택지(widens): 2.1.323 실측 승인 창(test/fixtures/approve-2.1.323.txt — 경로만 /Users/me 로 바꿈)
 const APPROVE_323 = (await import('node:fs')).readFileSync(new URL('./fixtures/approve-2.1.323.txt', import.meta.url), 'utf8');
 function panel(screen, pendingTool = { tool: 'Bash', kind: '명령 실행', main: 'touch probe-123.txt', desc: '', risks: [] }) {
