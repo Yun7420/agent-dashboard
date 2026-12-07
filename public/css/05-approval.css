@@ -23,11 +23,11 @@
 #drawer #approval #approve-card .ac-main.closed { max-height: 9em; overflow: hidden; }
 #approve-card .ac-main.fold.closed::after { --fade: var(--surface-2); }
 #approve-card .ac-desc { margin-top: var(--sp-2); color: var(--dim); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-nav { flex-basis: 100%; display: flex; align-items: center; gap: var(--sp-2); padding-bottom: var(--sp-2); margin-bottom: 2px; border-bottom: 1px solid color-mix(in srgb, var(--waiting) 20%, transparent); }
-.q-nav button { white-space: nowrap; height: 28px; font-size: var(--fs-sm); padding: 0 var(--sp-2); flex: none; } /* 좌우 8 — 12 면 390 에서 「다음 질문」이 카드 밖으로 8px 넘쳤다 */
+.q-nav { flex-basis: 100%; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); padding-bottom: var(--sp-2); margin-bottom: 2px; border-bottom: 1px solid color-mix(in srgb, var(--waiting) 20%, transparent); } /* min-width 0: 없으면 가운데 질문 이름들(글자 폭)만큼 줄이 넓어져 390 에서 「다음 질문」이 카드 밖으로 잘렸다 */
+.q-nav button { white-space: nowrap; height: 28px; font-size: var(--fs-sm); padding: 0 var(--sp-3); flex: none; }
 #approve-btns button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); } /* 여러 개 고르기에서 고른 상자 */
 .q-note { align-self: center; color: var(--faint); font-size: var(--fs-sm); } /* 글을 치는 칸 · 직접 쓴 답은 터미널에서 */
-.q-steps { flex: 1; min-width: 0; display: flex; gap: var(--sp-3); justify-content: center; font-size: var(--fs-sm); color: var(--faint); overflow: hidden; white-space: nowrap; }
+.q-steps { flex: 1; min-width: 0; display: flex; gap: var(--sp-3); justify-content: safe center; font-size: var(--fs-sm); color: var(--faint); overflow: hidden; white-space: nowrap; } /* safe: 자리가 모자라면 가운데 대신 앞에서부터(첫 질문 이름이 왼쪽에서 잘리지 않게) */
 .q-steps .done { color: var(--ok); }
 #approve-btns button small { font-size: var(--fs-xs); opacity: .8; margin-left: var(--sp-1); }
 .q-steps .cur { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

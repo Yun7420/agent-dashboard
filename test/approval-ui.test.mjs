@@ -110,6 +110,15 @@ test('질문 창: 여러 개 고르기는 체크 상자 + 마지막 질문에서
   }
 });
 
+// 질문 줄(← 이전 · 질문 이름들 · 다음 →): 가운데 이름 칸만 줄어야 한다 — 줄 자체에 min-width: 0 이 없으면 이름들 글자 폭만큼 넓어져 390 에서 「다음 질문」이 잘렸다(질문 3개)
+test('질문 줄 모양: .q-nav 는 min-width 0 · 이름 칸은 flex 1 + min-width 0 · 양쪽 단추는 줄지 않음', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../public/css/05-approval.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (sel) => { const at = css.indexOf(`\n${sel} {`); return at < 0 ? '' : css.slice(at, css.indexOf('}', at)); };
+  assert.match(rule('.q-nav'), /min-width:\s*0/);
+  assert.match(rule('.q-steps'), /flex:\s*1;[^}]*min-width:\s*0/);
+  assert.match(rule('.q-nav button'), /flex:\s*none/);
+});
+
 // 터미널 화면 보여 주기(paneView): 창 전체에 오른쪽 테두리(│)가 있을 때만 줄 끝 │ 를 뗀다 — 판정은 원래 글자 그대로
 test('터미널 화면 보여 주기: 테두리 화면은 줄 끝 │ 만 떼고(줄 앞 │ · 판정 그대로), 테두리 없는 화면 · 일부 상자는 한 글자도 안 바뀐다', async () => {
   const { run } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} }, dataset: {}, style: {} }), hidden: true } }));
