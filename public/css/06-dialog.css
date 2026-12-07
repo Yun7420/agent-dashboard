@@ -2,7 +2,7 @@
 /* ---------- 대화상자·토스트 ---------- */
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; padding: var(--sp-5); width: min(520px, 92vw); box-shadow: 0 24px 60px color-mix(in srgb, var(--shade) 55%, transparent); }
 dialog::backdrop { background: color-mix(in srgb, var(--shade) 60%, transparent); backdrop-filter: blur(3px); }
-dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
+dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제목(.modal-h h3)과 같은 17 — 창 제목은 한 크기 */
 /* 모달 틀(⋯ 메뉴의 네 창): 가운데 · 뒤 흐림(::backdrop) · 제목 + ✕. showModal 로 브라우저 맨 위 층(top layer)에 떠서
    z-index(--z-modal 포함)와 상관없이 어떤 칸에도 묻히지 않는다. 넓은 내용(오늘 한 일 · 도움말)은 .wide */
 .modal { padding: var(--sp-5); }
