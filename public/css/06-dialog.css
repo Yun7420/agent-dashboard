@@ -18,6 +18,11 @@ dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px 
 dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */
 dialog select, dialog button:not(.link):not(.icon-btn) { height: var(--ctl-h); white-space: nowrap; } /* 창 안 select · 글자 단추 한 높이(32 · 33 · 34 섞임) — 높이가 정해졌으니 글자는 한 줄로 */
 dialog input:focus, dialog textarea:focus { border-color: var(--accent); }
+/* 목록 있는 입력 칸(새 작업 「작업 폴더」): 브라우저 기본 ▼ 대신 select 와 같은 ▾ — 기본 표시는 투명하게만 두어 눌러 목록 열기는 그대로.
+   두 규칙으로 나눈다: 모르는 ::-webkit-list-button(사파리)이 같은 선택자 묶음에 있으면 크롬이 규칙 전체를 버린다 */
+dialog input[list] { padding-right: 28px; background-image: var(--chevron); background-repeat: no-repeat; background-position: right 10px center; }
+dialog input[list]::-webkit-calendar-picker-indicator { opacity: 0; }
+dialog input[list]::-webkit-list-button { opacity: 0; }
 dialog .row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: var(--sp-4); } /* center: 옆 안내 글이 두 줄이면 단추가 57 · 102px 로 늘어났다(도움말 창) */
 dialog .note { color: var(--faint); font-size: 12px; margin-top: var(--sp-3); line-height: 1.6; }
 /* 복구 단추 창: 체크 목록(이름 · 폴더 · 마지막으로 본 때), 직접 닫은 세션은 따로 */

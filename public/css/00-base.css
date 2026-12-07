@@ -49,7 +49,7 @@
   --kind-claude: var(--claude);
   --kind-codex: var(--codex);
   --kind-gemini: #a99ad8;
-  --radius: 12px; --ctl-h: 34px; /* ctl-h: 누르는 것 · 입력 한 높이(머리 · 창 단추 · 입력 칸 · select) — 이미 가장 많던 값(새 작업 · 창 단추 · 검색 칸), 휴대폰 40(12-narrow) */
+  --radius: 12px; --ctl-h: 34px; --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237f9088' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); /* chevron: select · 목록 있는 입력 칸(06-dialog)의 ▾ 한 그림.  ctl-h: 누르는 것 · 입력 한 높이(머리 · 창 단추 · 입력 칸 · select) — 이미 가장 많던 값(새 작업 · 창 단추 · 검색 칸), 휴대폰 40(12-narrow) */
   /* 간격은 이 여섯 단계만(4 · 8 · 12 · 16 · 24 · 32) — docs/CONVENTIONS.md 「화면 디자인 규칙」 */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   /* 겹침 층(z-index) — 구역 파일은 이 토큰만. 머리는 backdrop-filter 때문에 자기 층을 따로 만들어서, 머리 팝업이 패널 위에 오려면 머리 층 전체가 패널보다 높아야 한다 */
@@ -169,7 +169,7 @@ button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--waitin
 button.ghost { background: transparent; border-color: transparent; color: var(--dim); }
 button.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); border-color: transparent; }
 select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 28px 5px var(--sp-3); appearance: none; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237f9088' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+  background-image: var(--chevron); background-repeat: no-repeat; background-position: right 10px center; }
 input, textarea { font: inherit; color: var(--text); }
 .switch { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); cursor: pointer; user-select: none; font-size: 12px; }
 .switch input { display: none; }
