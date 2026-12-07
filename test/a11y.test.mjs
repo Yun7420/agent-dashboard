@@ -30,3 +30,26 @@ test('단축키: 포커스가 세션 카드(role=button)면 Enter 는 카드 몫
   assert.equal(ignoreKey({ key: 'Enter', keyCode: 13 }, div, false), false);
   assert.equal(ignoreKey({ key: 'j', keyCode: 74 }, card, false), false);
 });
+
+// 입력 칸 · select · textarea 는 모두 읽기 프로그램이 읽을 이름이 있어야 한다(placeholder · title 만으로는 부족) — 새 작업 창 label 넷이 칸과 따로 놀았다(2026-12-07)
+test('이름: index.html 의 입력 칸 · select · textarea 는 label for · label 로 감싸기 · aria-label · aria-labelledby 중 하나, 화면 js 가 만드는 칸은 aria-label', () => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const fors = new Set([...html.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((m) => m[1]));
+  const nameless = [];
+  for (const m of html.matchAll(/<(input|select|textarea)\b[^>]*>/g)) {
+    const tag = m[0];
+    if (/\btype="hidden"|\shidden[\s/>]/.test(tag)) continue; // 화면에 없는 칸(파일 고르기)
+    const id = /\bid="([^"]+)"/.exec(tag)?.[1];
+    const before = html.slice(0, m.index);
+    const wrapped = before.lastIndexOf('<label') > before.lastIndexOf('</label>');
+    const by = /aria-labelledby="([^"]+)"/.exec(tag)?.[1].split(/\s+/) ?? [];
+    const named = /aria-label="[^"]+"/.test(tag) || (by.length && by.every((x) => ids.has(x))) || (id && fors.has(id)) || wrapped;
+    if (!named) nameless.push(id ?? tag.slice(0, 40));
+  }
+  assert.deepEqual(nameless, []);
+  for (const f of fs.readdirSync(path.join(dir, 'js'))) {
+    for (const m of fs.readFileSync(path.join(dir, 'js', f), 'utf8').matchAll(/<(input|select|textarea)\b[^>]*>/g)) assert.match(m[0], /aria-label(ledby)?=/, `${f}: ${m[0].slice(0, 60)}`);
+  }
+});

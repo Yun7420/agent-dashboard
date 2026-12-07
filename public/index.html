@@ -111,7 +111,7 @@
           <button type="button" class="tab" data-tab="log" id="tab-log" role="tab" aria-selected="false" aria-controls="log-view" tabindex="-1">History</button>
         </div>
         <span class="grow"></span>
-        <select id="d-model" title="Change model (tmux sessions only)">
+        <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
           <option value="" disabled>Model</option>
         </select>
         <span class="info-wrap">
@@ -159,7 +159,7 @@
       </div>
     </div>
     <div id="log-view" role="tabpanel" aria-labelledby="tab-log" hidden>
-      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="d-search" placeholder="Search prompts" /></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="d-search" placeholder="Search prompts" aria-label="Search prompts" /></div>
       <div id="log-list"></div>
     </div>
     <div id="approval" hidden>
@@ -195,7 +195,7 @@
   <p class="np-sub">Needs approval · tasks over 1 min finished</p>
   <!-- 켜기는 하나: macOS 면 macOS 알림, 아니면 브라우저 알림(15-notify.js 가 글자를 바꾼다) -->
   <div class="np-row"><span id="np-what">macOS<small>Even with the tab closed</small></span><label class="switch"><input type="checkbox" id="np-on" aria-labelledby="np-what"><span class="track"></span></label></div>
-  <div class="np-row np-mac"><span>Sound<small>macOS</small></span><select id="np-sound"></select></div>
+  <div class="np-row np-mac"><span id="np-sound-l">Sound<small>macOS</small></span><select id="np-sound" aria-labelledby="np-sound-l"></select></div>
   <button type="button" class="ghost" id="np-test">Send a test notification</button>
   <p class="np-hint" id="np-note"></p>
   <p class="np-hint np-mac">macOS notifications may need permission for 'Script Editor' (or Terminal) in System Settings › Notifications.</p>
@@ -226,16 +226,16 @@
 <dialog id="spawn-dlg">
   <form method="dialog" id="spawn-form">
     <h3>New task (Claude Code · tmux)</h3>
-    <label>Working folder</label>
+    <label for="sp-cwd">Working folder</label>
     <input id="sp-cwd" list="cwd-list" placeholder="~/Documents/..." required />
     <datalist id="cwd-list"></datalist>
-    <label>Session name (optional)</label>
+    <label for="sp-name">Session name (optional)</label>
     <input id="sp-name" placeholder="e.g. Frontend Manager" />
-    <label>Model</label>
+    <label for="sp-model">Model</label>
     <select id="sp-model">
       <option value="">Use default</option>
     </select>
-    <label>First prompt (optional)</label>
+    <label for="sp-prompt">First prompt (optional)</label>
     <textarea id="sp-prompt" rows="3"></textarea>
     <div class="note">Opens inside tmux, so you can chat · approve from the dashboard. To watch it in a terminal: <code>tmux attach -t dash-…</code></div>
     <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Run</button></div>
@@ -246,7 +246,7 @@
     <div class="modal-h"><h3 id="day-t">Today's work</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div class="day-bar">
       <button type="button" data-day="0" class="on">Today</button><button type="button" data-day="-1">Yesterday</button>
-      <input type="date" id="day-date">
+      <input type="date" id="day-date" aria-label="Date">
       <span class="grow"></span>
       <button type="button" id="day-copy" title="Copy as Markdown, handy for a work log">Copy Markdown</button>
     </div>

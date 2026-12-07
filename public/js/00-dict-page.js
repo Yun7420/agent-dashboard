@@ -106,6 +106,7 @@ const KO_PAGE = {
   "Zoom out (-)": "축소 (-)",
   "Now": "지금",
   "Model": "모델",
+  "Date": "날짜",
   "Attach": "첨부",
   "Cancel": "취소",
   "Open": "열기",
