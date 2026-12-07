@@ -112,6 +112,8 @@ test('접기 탭: 목록 판 안으로 들어오는 폭 < 목록 오른쪽 여�
   const fs = await import('node:fs');
   const css = fs.readFileSync(new URL('../public/css/02-list.css', import.meta.url), 'utf8');
   const inside = Number(css.match(/\.edge-tab \{[^}]*left: calc\(var\(--aw\) - (\d+)px\)/)[1]);
-  const listPad = Number(css.match(/^#list \{ padding: 0 (\d+)px/m)[1]);
+  const sp = Object.fromEntries([...fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8').matchAll(/--sp-(\d):\s*(\d+)px/g)].map((m) => [m[1], Number(m[2])]));
+  const pad = css.match(/^#list \{ padding: 0 (?:var\(--sp-(\d)\)|(\d+)px)/m); // 여백은 --sp 토큰(test/scale.test.mjs)
+  const listPad = pad[1] ? sp[pad[1]] : Number(pad[2]);
   assert.ok(inside < listPad, `탭 ${inside}px · 여백 ${listPad}px`);
 });

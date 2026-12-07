@@ -9,7 +9,7 @@ button:not(.primary):not(.ghost):not(.tab):not(.danger):not(.drawer-handle):not(
    높이 · 모서리 · 반투명 면은 같게. 자리가 모자라면 범례부터 짧게, 그다음 상태 칩을 점 + 숫자로(.short — 13-controls.js) — 숨기지는 않는다 */
 .status-chips, .kinds, .zoom-btns { position: absolute; z-index: var(--z-float); display: flex; padding: 2px; border-radius: var(--radius); background: var(--float-bg); box-shadow: var(--shadow); backdrop-filter: var(--float-blur); white-space: nowrap; }
 .status-chips { top: var(--sp-4); left: calc(var(--aw) + var(--sp-4)); transition: left var(--slide), visibility var(--slide); }
-.kinds { bottom: var(--sp-4); left: calc(var(--aw) + var(--sp-4)); font-size: 13px; color: var(--dim); transition: left var(--slide), visibility var(--slide); }
+.kinds { bottom: var(--sp-4); left: calc(var(--aw) + var(--sp-4)); font-size: var(--fs-md); color: var(--dim); transition: left var(--slide), visibility var(--slide); }
 .zoom-btns { bottom: var(--sp-4); right: calc(var(--dw) + var(--sp-4)); flex-direction: column; overflow: hidden; transition: right var(--slide), visibility var(--slide); }
 .zoom-btns button { width: 32px; height: 32px; padding: 0; border: none; border-radius: 0; font-size: 16px; line-height: 1; }
 .zoom-btns button + button { border-top: 1px solid var(--border); }
@@ -25,15 +25,15 @@ main:has(#drawer.dragging) :is(.zoom-btns, .drawer-handle) { transition: none; }
 .kinds:empty { display: none; }
 .kind { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-2); }
 /* Claude Code 항목 안의 사용 한도 「· 5시간 26% 남음 · 주간 15% 남음」 — 낮으면 숫자 색만(leftLevel). 꺼져 있으면 작은 스위치 */
-.k-use { display: inline-flex; align-items: center; gap: var(--sp-2); height: 24px; padding: 0 var(--sp-1); background: transparent; border-color: transparent; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.k-use { display: inline-flex; align-items: center; gap: var(--sp-2); height: 24px; padding: 0 var(--sp-1); background: transparent; border-color: transparent; color: var(--dim); font-size: var(--fs-md); white-space: nowrap; }
 button.k-use:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; color: var(--text); }
 .k-use .sep { color: var(--faint); }
 .k-use .u b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .k-use .u b.mid { color: var(--working-text); }
 .k-use .u b.high { color: var(--waiting-text); }
-.k-use.off { font-size: 12px; } /* 꺼진 「사용 한도 보기」 스위치 */
+.k-use.off { font-size: var(--fs-sm); } /* 꺼진 「사용 한도 보기」 스위치 */
 /* 상태 칩 「● 승인 필요 0 · ● 작업 중 2 …」 — 승인 필요는 0 이면 흐리게, 1 이상이면 경고색(.hot) */
-.status-chips button { display: flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--dim); font-size: 13px; }
+.status-chips button { display: flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--dim); font-size: var(--fs-md); }
 .status-chips button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); border-color: transparent; }
 .status-chips b { color: var(--text); font-variant-numeric: tabular-nums; }
 .status-chips button:disabled { opacity: 1; cursor: default; } .status-chips button:disabled :is(.sl, b) { color: var(--faint); } /* 0 = 누를 수 없음 — 흐린 글자로(반투명 대신 범례와 같은 흐림) */
@@ -47,6 +47,6 @@ button.k-use:hover:not(:disabled) { background: var(--surface-2); border-color: 
 .kinds.gone { display: none; } /* 짧은 꼴도 확대 단추 옆에 안 들어가는 폭 — 조각만 남기지 않고 숨김(13-controls.js floatSync) */
 main.floats-off :is(.status-chips, .kinds, .zoom-btns) { visibility: hidden; } /* 보이는 칸 200px 미만 = 조직도 대신 패널을 넓게 보는 중 — 판이 다 미끄러진 뒤 숨김(13-controls.js) */
 /* 종류 표식: 머리글자 + --kind-<id> 색(02-kinds.js 가 --k 로 넣음) */
-.kmark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--sp-2); border-radius: 50%; font: 700 11px/1 var(--sans); vertical-align: 1px; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
+.kmark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--sp-2); border-radius: 50%; font: 700 var(--fs-xs)/1 var(--sans); vertical-align: 1px; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
 .km circle { fill: color-mix(in srgb, var(--k) 18%, var(--surface-2)); stroke: none; }
 .km text { fill: var(--k); font: 700 9px var(--sans); }

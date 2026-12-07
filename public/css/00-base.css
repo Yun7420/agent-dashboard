@@ -50,8 +50,8 @@
   --kind-codex: var(--codex);
   --kind-gemini: #a99ad8;
   --radius: 12px; --ctl-h: 34px; --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237f9088' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); /* chevron: select · 목록 있는 입력 칸(06-dialog)의 ▾ 한 그림.  ctl-h: 누르는 것 · 입력 한 높이(머리 · 창 단추 · 입력 칸 · select) — 이미 가장 많던 값(새 작업 · 창 단추 · 검색 칸), 휴대폰 40(12-narrow) */
-  /* 간격은 이 여섯 단계만(4 · 8 · 12 · 16 · 24 · 32) — docs/CONVENTIONS.md 「화면 디자인 규칙」 */
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  /* 간격은 이 여섯 단계만(4 · 8 · 12 · 16 · 24 · 32), 글자는 --fs 여덟 단계만 — docs/CONVENTIONS.md 「화면 디자인 규칙」 · test/scale.test.mjs */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --fs-2xs: 10px; --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-base: 14px; --fs-lg: 15px; --fs-xl: 16px; --fs-2xl: 17px; /* 글자: 조직도 작은 글 · 메타 · 작은 글 · 단추 · 본문 기본 · 읽는 글 · 패널 · 창 제목 · 큰 제목 */
   /* 겹침 층(z-index) — 구역 파일은 이 토큰만. 머리는 backdrop-filter 때문에 자기 층을 따로 만들어서, 머리 팝업이 패널 위에 오려면 머리 층 전체가 패널보다 높아야 한다 */
   --z-raised: 1; /* 붙어 있는 줄(정렬 줄 · 패널 머리) */
   --z-float: 3; /* 가운데 칸 위에 뜬 탭 · 확대 단추 */
@@ -135,7 +135,7 @@
 }
 * { box-sizing: border-box; }
 ::selection { background: var(--accent-soft); }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: var(--fs-base)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 /* 조직도(main)가 머리 아래 화면 전체 바탕, 목록(aside) · 패널(#drawer)은 그 위에 뜬 판. --aw = 목록 판 폭(보이는 칸의 왼쪽 끝) */
 body { --aw: 296px; display: grid; grid-template-columns: 1fr; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
 body > aside, body > main { grid-area: 2 / 1; }
@@ -146,10 +146,10 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* ---------- 공통 컨트롤 ---------- */
-button { font: inherit; cursor: pointer; background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 12px; transition: background .15s, border-color .15s, color .15s; }
+button { font: inherit; cursor: pointer; background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px var(--sp-3); transition: background .15s, border-color .15s, color .15s; }
 button:hover:not(:disabled) { background: var(--surface-3); border-color: color-mix(in srgb, var(--ink) 20%, transparent); }
 button:disabled { opacity: .4; cursor: not-allowed; }
-.reopen { flex: none; white-space: nowrap; height: 26px; padding: 0 var(--sp-3); border-radius: 8px; font-size: 12px; color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 45%, transparent); } .reopen:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent); } .reopen:disabled { opacity: 1; color: var(--faint); border-color: var(--border-strong); } /* 「다시 열기」: 목록 끝난 카드 · 패널 보기만 안내가 같이 쓴다. 꺼짐은 흐린 초록(.4) 대신 회색 테두리 — 넓은 패널 오른쪽 끝에서 안 보였다(사용자, button.primary:disabled 와 같은 방식) */
+.reopen { flex: none; white-space: nowrap; height: 26px; padding: 0 var(--sp-3); border-radius: 8px; font-size: var(--fs-sm); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 45%, transparent); } .reopen:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent); } .reopen:disabled { opacity: 1; color: var(--faint); border-color: var(--border-strong); } /* 「다시 열기」: 목록 끝난 카드 · 패널 보기만 안내가 같이 쓴다. 꺼짐은 흐린 초록(.4) 대신 회색 테두리 — 넓은 패널 오른쪽 끝에서 안 보였다(사용자, button.primary:disabled 와 같은 방식) */
 /* 모든 누를 것의 공통 상태: 키보드 초점은 초록 테두리, 누르는 순간은 한 단계 어둡게(색만으로 가르지 않게 테두리 · 면을 함께) */
 :is(button, select, a, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button:active:not(:disabled) { filter: brightness(.92); }
@@ -158,7 +158,7 @@ button:active:not(:disabled) { filter: brightness(.92); }
 [data-tip] { text-decoration: underline dotted var(--dim) 1px; text-underline-offset: 3px; cursor: help; }
 .badge[data-tip] { text-decoration: none; } .badge[data-tip]::after { content: 'ⓘ'; margin-left: var(--sp-1); font-weight: 400; opacity: .75; }
 .pops::after { content: '▾'; margin-left: var(--sp-1); font-size: 10px; color: var(--dim); }
-#tip { position: fixed; z-index: var(--z-popover); max-width: min(320px, calc(100vw - 32px)); padding: var(--sp-2) var(--sp-3); border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); box-shadow: var(--shadow); color: var(--text); font-size: 12px; line-height: 1.5; white-space: pre-line; pointer-events: none; }
+#tip { position: fixed; z-index: var(--z-popover); max-width: min(320px, calc(100vw - 32px)); padding: var(--sp-2) var(--sp-3); border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); box-shadow: var(--shadow); color: var(--text); font-size: var(--fs-sm); line-height: 1.5; white-space: pre-line; pointer-events: none; }
 #tip:not(.show) { display: none; }
 select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 20%, transparent); }
 button.primary { background: var(--primary); border-color: transparent; color: var(--on-primary); font-weight: 600; box-shadow: 0 2px 10px var(--glow); }
@@ -171,7 +171,7 @@ button.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--t
 select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 28px 5px var(--sp-3); appearance: none; cursor: pointer;
   background-image: var(--chevron); background-repeat: no-repeat; background-position: right 10px center; }
 input, textarea { font: inherit; color: var(--text); }
-.switch { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); cursor: pointer; user-select: none; font-size: 12px; }
+.switch { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--dim); cursor: pointer; user-select: none; font-size: var(--fs-sm); }
 .switch input { display: none; }
 button.switch { background: transparent; border-color: transparent; } /* 단추로 된 스위치(role=switch · aria-checked) — 사용 한도 보기 */
 .ctx-bar { height: 100%; border-radius: 3px; background: var(--ok); } /* 채움 막대(패널 머리 대화 창 · 세션 정보 · 한도 팝업) — 60 · 85% 에서 색만 */
@@ -193,8 +193,8 @@ button.switch { background: transparent; border-color: transparent; } /* 단추�
 /* 세그먼트 탭(목록 「활성 | 종료」 · 패널 「지금 | 기록」 같은 한 컴포넌트): 둥근 바탕 칸 안에 칸들, 고른 칸만 면을 칠한다.
    고름은 aria-selected(목록) · .on(패널, 08-now.js) 둘 다. 칸 안 숫자는 작은 흐린 글자, 0 이면 더 흐리게 */
 .seg { flex: none; display: flex; gap: 2px; padding: 3px; height: 32px; align-items: center; background: var(--surface-2); border-radius: 8px; width: fit-content; }
-.tab { white-space: nowrap; flex: none; border: none; background: transparent; color: var(--dim); height: 26px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.tab { white-space: nowrap; flex: none; border: none; background: transparent; color: var(--dim); height: 26px; padding: 0 var(--sp-3); border-radius: 8px; font-size: var(--fs-md); font-weight: 600; }
 .tab:is(.on, [aria-selected="true"]) { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset; }
 .tab:hover:not(.on):not([aria-selected="true"]) { color: var(--text); background: transparent !important; }
-.tab b { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+.tab b { margin-left: var(--sp-1); font-size: var(--fs-xs); font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
 .tab b.zero { opacity: .55; }

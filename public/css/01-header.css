@@ -1,15 +1,15 @@
 /* 머리: 로고 · 승인 필요 칩 · 검색 · 단추 — 머리 단추가 여는 팝업(알림 설정)과 범례 위로 열리는 사용 한도 팝업(#limits-pop)도 여기 */
 /* ---------- 헤더 ---------- */
 header { grid-column: 1 / -1; position: relative; z-index: var(--z-head); display: grid; grid-template-columns: var(--hl, 1fr) minmax(0, 800px) var(--hr, 1fr); align-items: center; gap: var(--sp-4); padding: var(--bar-pad); border-bottom: 1px solid var(--border); background: var(--surface); }
-.brand { display: flex; align-items: center; gap: var(--sp-3); margin-right: 8px; }
+.brand { display: flex; align-items: center; gap: var(--sp-3); margin-right: var(--sp-2); }
 .brand .logo { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
-.brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.brand h1 { margin: 0; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; }
 .brand h1 span { color: var(--faint); font-weight: 500; margin-left: 2px; }
 /* 승인 필요 수: 머리에서 유일하게 눈에 띄는 칩(0 이면 숨김) — 누르면 첫 승인 대기 세션을 연다 */
-.appr-count { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: 999px; font-size: 13px; color: var(--waiting-text); background: var(--waiting-bg); border-color: color-mix(in srgb, var(--waiting) 35%, transparent); }
+.appr-count { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: 999px; font-size: var(--fs-md); color: var(--waiting-text); background: var(--waiting-bg); border-color: color-mix(in srgb, var(--waiting) 35%, transparent); }
 .appr-count:hover:not(:disabled) { background: var(--waiting-bg); border-color: var(--waiting); }
 .appr-count[hidden] { display: none; } /* 위 display 가 hidden 속성을 이기지 않게 */
-.sysload { display: inline-flex; align-items: center; gap: var(--sp-1); height: 32px; padding: 0 var(--sp-3); border-radius: 999px; font-size: 12px; color: var(--dim); background: var(--surface-2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sysload { display: inline-flex; align-items: center; gap: var(--sp-1); height: 32px; padding: 0 var(--sp-3); border-radius: 999px; font-size: var(--fs-sm); color: var(--dim); background: var(--surface-2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sysload[hidden] { display: none; }
 .sysload.warn { color: var(--working-text); border-color: color-mix(in srgb, var(--working) 45%, transparent); } /* 메모리 압력 주의 · 위험: 색만(움직임 없음) */
 .sysload.crit { color: var(--waiting-text); border-color: color-mix(in srgb, var(--waiting) 55%, transparent); }
@@ -20,7 +20,7 @@ header { grid-column: 1 / -1; position: relative; z-index: var(--z-head); displa
 /* 머리는 늘 한 줄: 글자는 줄바꿈하지 않고, 자리가 모자라면 좁은 창 규칙이 덜 중요한 것부터 줄인다 */
 header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 /* 연결은 끊겼을 때만 경고로(잘 붙어 있으면 숨김) */
-#conn { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--waiting-text); font-size: 13px; }
+#conn { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--waiting-text); font-size: var(--fs-md); }
 #conn[hidden] { display: none; }
 /* ⋯ 메뉴: 아이콘 + 글자 한 줄씩 */
 #app-menu { width: 220px; padding: var(--sp-1); display: none; flex-direction: column; z-index: var(--z-popover); }
@@ -31,25 +31,25 @@ header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 #notify.on svg { color: var(--accent-text); }
 
 /* 범례 Claude Code 항목의 사용 한도 → 창마다 남은 양 · 초기화 시각 · 막대. 범례 바로 위(--lp-b 는 11-usage.js 가 범례 높이로) */
-#limits-pop { width: 320px; padding: var(--sp-3) var(--sp-4); display: none; flex-direction: column; gap: 8px; z-index: var(--z-popover); top: auto; left: calc(var(--aw) + var(--sp-4)); right: auto; bottom: var(--lp-b, 64px); max-width: calc(100% - var(--aw) - var(--dw) - 2 * var(--sp-4)); } /* 범례(왼쪽 아래) 바로 위로 열린다 */
+#limits-pop { width: 320px; padding: var(--sp-3) var(--sp-4); display: none; flex-direction: column; gap: var(--sp-2); z-index: var(--z-popover); top: auto; left: calc(var(--aw) + var(--sp-4)); right: auto; bottom: var(--lp-b, 64px); max-width: calc(100% - var(--aw) - var(--dw) - 2 * var(--sp-4)); } /* 범례(왼쪽 아래) 바로 위로 열린다 */
 #limits-pop.show { display: flex; }
-#limits-body { display: flex; flex-direction: column; gap: 12px; }
-#limits-pop .lp-row { display: flex; flex-direction: column; gap: var(--sp-1); font-size: 13px; color: var(--dim); }
+#limits-body { display: flex; flex-direction: column; gap: var(--sp-3); }
+#limits-pop .lp-row { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-md); color: var(--dim); }
 #limits-pop .lp-row b { color: var(--text); font-variant-numeric: tabular-nums; } #limits-pop .lp-row b.mid { color: var(--working-text); } #limits-pop .lp-row b.high { color: var(--waiting-text); }
 #limits-pop .lp-bar { display: block; height: 4px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
 #limits-pop .lp-bar .ctx-bar { display: block; }
-#limits-pop .lp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--faint); }
-#limits-pop button { width: auto; white-space: nowrap; height: 24px; padding: 0 8px; font-size: 11px; }
-#limits-pop .lp-consent { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dim); }
+#limits-pop .lp-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--faint); }
+#limits-pop button { width: auto; white-space: nowrap; height: 24px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+#limits-pop .lp-consent { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--dim); }
 #limits-pop .lp-act { display: flex; justify-content: flex-end; }
 #limits-pop .lp-foot[hidden] { display: none; }
 /* ⋯ → 알림 · 화면 설정 모달의 안쪽(틀은 06-dialog.css 의 .modal) */
 :is(#notify-dlg, #settings-dlg) { width: min(420px, 92vw); }
 :is(#notify-dlg, #settings-dlg)[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-:is(#notify-dlg, #settings-dlg) .np-sub { margin: calc(-1 * var(--sp-2)) 0 0; font-size: 12px; color: var(--faint); }
-:is(#notify-dlg, #settings-dlg) .np-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: 14px; }
-:is(#notify-dlg, #settings-dlg) .np-row small { display: block; font-size: 12px; color: var(--faint); word-break: keep-all; } /* 한국어는 낱말 단위로 줄바꿈(「밝음」의 「음」 한 글자만 다음 줄로 가던 것) */
-:is(#notify-dlg, #settings-dlg) .np-row select { width: auto; min-width: 112px; height: var(--ctl-h); font-size: 13px; }
-#notify-dlg .np-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dim); white-space: normal; }
+:is(#notify-dlg, #settings-dlg) .np-sub { margin: calc(-1 * var(--sp-2)) 0 0; font-size: var(--fs-sm); color: var(--faint); }
+:is(#notify-dlg, #settings-dlg) .np-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-base); }
+:is(#notify-dlg, #settings-dlg) .np-row small { display: block; font-size: var(--fs-sm); color: var(--faint); word-break: keep-all; } /* 한국어는 낱말 단위로 줄바꿈(「밝음」의 「음」 한 글자만 다음 줄로 가던 것) */
+:is(#notify-dlg, #settings-dlg) .np-row select { width: auto; min-width: 112px; height: var(--ctl-h); font-size: var(--fs-md); }
+#notify-dlg .np-hint { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--dim); white-space: normal; }
 #notify-dlg .np-hint:empty { display: none; }
 #new-session { height: var(--ctl-h); } /* 머리 단추와 같은 높이(예전엔 여백이 정한 34) */

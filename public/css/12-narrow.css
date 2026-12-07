@@ -14,7 +14,7 @@
 @media (max-width: 860px) {
   body, body.aside-folded { --aw: 64px; grid-template-rows: 56px 1fr; }
   #aside-fold { display: none; }
-  header { gap: 8px; padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 — 패널 머리 ⋯ 와 한 세로줄 */
+  header { gap: var(--sp-2); padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 — 패널 머리 ⋯ 와 한 세로줄 */
   .brand h1 span { display: none; }
   #conn { font-size: 0; gap: 0; }
   #drawer { top: 0; right: 0; bottom: 0; width: calc(100% - var(--aw)); border-radius: 0; border: none; } /* 목록 띠 오른쪽을 다 덮는다 */
@@ -29,7 +29,7 @@
   .gs { position: static; justify-self: end; }
   #gs-btn { display: inline-grid; }
   .gs-field { display: none; }
-  .gs.open { grid-column: 1 / -1; justify-self: stretch; position: absolute; inset: 0; /* 머리 격자의 자기 칸 · 오른쪽 맞춤(justify-self: end 면 절대 위치 상자가 내용 폭으로 줄었다)이 아니라 머리 폭 전체를 덮게 */ z-index: var(--z-raised); display: flex; align-items: center; padding: 0 12px; background: var(--surface); }
+  .gs.open { grid-column: 1 / -1; justify-self: stretch; position: absolute; inset: 0; /* 머리 격자의 자기 칸 · 오른쪽 맞춤(justify-self: end 면 절대 위치 상자가 내용 폭으로 줄었다)이 아니라 머리 폭 전체를 덮게 */ z-index: var(--z-raised); display: flex; align-items: center; padding: 0 var(--sp-3); background: var(--surface); }
   .gs.open #gs-btn { display: none; }
   .gs.open .gs-field { display: flex; flex: 1; }
   .gs-drop { left: 12px; right: 12px; width: auto; translate: none; top: calc(100% - 4px); }
@@ -38,8 +38,8 @@
 @media (max-width: 600px) {
   .brand h1, #new-session { white-space: nowrap; }
   .brand h1 { display: none; } /* 로고만 남겨 머리 단추가 줄바꿈되지 않게 */
-  .appr-count { font-size: 0; gap: var(--sp-1); } .appr-count em { font-size: 13px; } /* 점 + 숫자만(글자는 화면 읽기용으로 남김) */
-  #new-session { padding: 0 12px; }
+  .appr-count { font-size: 0; gap: var(--sp-1); } .appr-count em { font-size: var(--fs-md); } /* 점 + 숫자만(글자는 화면 읽기용으로 남김) */
+  #new-session { padding: 0 var(--sp-3); }
   .sysload .mem { display: none; } /* 휴대폰 폭: 머리 칩은 CPU 만(메모리는 마우스 올림 · 누르기 글) */
   #new-session span { display: none; } /* 「+」만(이름은 title · aria-label) */
   header { gap: var(--sp-1); }
@@ -78,7 +78,7 @@
 /* 패널 머리 [● 이름][지금|기록] …… [모델][⋯] 가 좁으면 줄이는 순서: ① 모델 선택 여백 · 화살표 → ② 이름 말줄임(최소 4글자, 04-drawer.css)
    → ③ 이름 최소 2글자(점 + 말줄임) · 탭 여백 6px. 탭 글자 · ⋯ 는 줄이지 않는다 */
 @container (max-width: 480px) { #d-model { padding: 0 18px 0 var(--sp-2); background-position: right 6px center; } }
-@container (max-width: 420px) { #drawer .head-top h2 { margin-inline: 0; } #drawer .head-top .tab { padding: 0 8px; } } /* 탭은 글자 그대로, 여백만 */
+@container (max-width: 420px) { #drawer .head-top h2 { margin-inline: 0; } #drawer .head-top .tab { padding: 0 var(--sp-2); } } /* 탭은 글자 그대로, 여백만 */
 @container (max-width: 385px) { #drawer .head-top h2 { min-width: 2em; } #drawer .head-top .tab { padding: 0 var(--sp-1); } } /* 이름(점 + 말줄임까지)과 탭 여백이 먼저 준다 */
 /* 터치 화면 · 좁은 화면은 마우스를 올릴 수 없으니 코드 복사 단추를 늘 보인다 */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
