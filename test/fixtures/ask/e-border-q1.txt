@@ -1,0 +1,42 @@
+                                                                                                              │
+⏺ Step 1: checked the build output and the test log.                                                          │
+                                                                                                              │
+                                                                                                              │
+                                                                                                              │
+⏺ Step 5: checked the build output and the test log.                                                          │
+                                                                                                              │
+                                                                                                              │
+                                                                                                              │
+⏺ Step 9: checked the build output and the test log.                                                          │
+                                                                                                              │
+                                                                                                              │
+                                                                                                              │
+⏺ Step 13: checked the build output and the test log.                                                         │
+                                                                                                              │
+                                                                                                              │
+                                                                                                              │
+⏺ Step 17: checked the build output and the test log.                                                         │
+                                                                                                              │
+                                                                                                              │
+                                                                                                              │
+⏺ Step 21: checked the build output and the test log.                                                         │
+✻ Crunched for 2s · done 9:17 PM                                                                              │
+                                                                                                              │                         
+❯ Set up the theme for the new dashboard and ask me what you need first.                                      │
+                                                                                                              │
+⏺ Before starting I need three choices. · summary                                                             │
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+←  ☐ Color  ☐ Pet  ☐ Size  ✔ Submit  →                                                                        │
+                                                                                                              │
+│ Which color should the theme use? (the default theme is green)                                              │
+                                                                                                              │
+❯ 1. Green (Recommended)                                                                                      │
+     Calm and matches the default theme. Works well in both light and dark modes                              │
+  2. Blue                                                                                                     │
+     Cooler tone. Needs a new accent token for the light theme                                                │
+  3. Type something.                                                                                          │
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+  4. Chat about this                                                                                          │
+
+Enter to select · Tab/Arrow keys to navigate · Esc to cancel                                                  │
+─────────────────────────────────────────────────────────────────────────────────────────── Demo Manager ─│

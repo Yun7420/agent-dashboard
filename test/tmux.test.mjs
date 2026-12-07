@@ -40,6 +40,9 @@ test('capture · captureWithFocus: 끝 공백을 떼고, 여러 질문 창 맨 �
   const r = await captureWithFocus('%3');
   assert.deepEqual(r, { text: '← ☐ 일정  ☒ 방식  ✔ Submit →\n❯ 1. 빠르게', focus: '방식' });
   assert.deepEqual(calls().at(-1).args.slice(0, 3), ['capture-pane', '-e', '-p']);
+  // 창 오른쪽 테두리(│)가 붙은 화면에서도 탭 줄을 알아본다(2026-12-07 실제 화면 — 줄 끝 「   │」 때문에 지금 질문을 못 찾았다)
+  answer('screen.txt', `${'←  ☐ 일정  \x1b[30;48;5;12m☒ 방식\x1b[0m  ✔ Submit  →'.padEnd(120)}│\n❯ 1. 빠르게${' '.repeat(100)}│\n`);
+  assert.equal((await captureWithFocus('%3')).focus, '방식');
   answer('screen.txt', '그냥 화면\n');
   assert.equal((await captureWithFocus('%3')).focus, null);
 });

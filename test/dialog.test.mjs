@@ -116,6 +116,24 @@ test('dialogMode · dialogOptions: 체크 상자 · 넘어가기 줄 · 글 칸(
   assert.deepEqual(dialogOptions(fx('d-typed.txt')).filter((o) => o.free).map((o) => [o.n, o.label]), [['3', '1'], ['4', 'Chat about this']]); // 쳐진 글 「1」도 글 칸 자리로
 });
 
+// 창 오른쪽 테두리: Claude Code 가 모든 줄 끝에 「   │」를 그린 화면(2026-12-07 실제 질문 창과 같은 모양 · 글만 바꿈 — test/fixtures/ask/e-border-*).
+// 줄 끝을 \s*$ 로 보던 탭 줄 · 넘어가기 줄을 못 알아봐 이전 · 다음 질문 · 제출로 못 갔다
+test('테두리(│) 붙은 질문 창: 탭 줄 아래 선택지 · 글 칸 · 넘어가기(Next) · 안내 문구를 그대로 알아본다', async () => {
+  const fs = await import('node:fs');
+  const fx = (f) => fs.readFileSync(new URL(`./fixtures/ask/${f}`, import.meta.url), 'utf8');
+  const { dialogMode, dialogOptions, TAB_LINE } = await import('../lib/dialog.mjs');
+  const q1 = fx('e-border-q1.txt');
+  assert.equal(q1.split('\n').filter((l) => TAB_LINE.test(l)).length, 1);
+  assert.deepEqual(dialogOptions(q1).map((o) => [o.n, o.label, Boolean(o.free), o.cursor]), [['1', 'Green (Recommended)', false, true], ['2', 'Blue', false, false], ['3', 'Type something.', true, false], ['4', 'Chat about this', true, false]]);
+  assert.deepEqual(dialogMode(q1), { box: false, advance: null, typing: false });
+  assert.deepEqual(detectDialog(q1), { dialog: true, by: 'hint', hint: true, options: true, transcript: false, known: false });
+  const multi = fx('e-border-multi.txt');
+  assert.deepEqual(dialogMode(multi), { box: true, advance: 'next', typing: false });
+  assert.deepEqual(dialogOptions(multi).filter((o) => !o.free).map((o) => o.label), ['Cat', 'Dog']);
+  // 웹 가져오기처럼 안내 문구가 원래 없는 창도 테두리가 붙으면 그대로 「아는 창」
+  assert.equal(detectDialog(`${'Do you want to allow Claude to fetch this content?'.padEnd(110)}│\n${'❯ 1. Yes'.padEnd(110)}│\n${'  2. No'.padEnd(110)}│`).known, true);
+});
+
 // Claude Code 2.1.323 실측(시험 tmux · haiku, 2026-11-25 — test/fixtures/dialog-2.1.323, 경로만 /Users/me 로 바꿈)
 // 실제 로그의 「공식 상태는 승인 필요인데 화면에서 선택창을 못 찾음」 재현: 승인 창이 떠 있을 때 터미널에서 ctrl+o(기록 자세히 보기)를 누르면
 // 선택창이 화면에서 빠지고 맨 아래에 「dialog waiting · Showing detailed transcript」만 남는다 — 공식 상태는 계속 waiting

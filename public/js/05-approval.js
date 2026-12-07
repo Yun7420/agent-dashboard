@@ -28,7 +28,7 @@ $('#approve-card').addEventListener('click', (e) => {
 //   줄 끝 상자 테두리(│) 떼기 · 고른 답(✔)은 화면 쪽만.
 //   질문 창(Claude Code 2.1.311 실측, test/fixtures/ask): 「[ ]」 · 「[✔]」 = 여러 개 고르기(숫자는 고르기만 — 넘어가기는 →),
 //   「Type something」 · 「Chat about this」(그 바로 앞 번호 포함) = 글을 치는 칸이라 단추로 두지 않는다(누르면 숫자가 그 칸에 쳐져 안 넘어갔다)
-const TAB_LINE = /^\s*←.*(Submit|→)\s*$/;
+const TAB_LINE = /^[\s│]*←.*(Submit|→)[\s│]*$/; // 줄 앞뒤 테두리 │ 허용(lib/dialog.mjs 와 같게)
 const OPTION_LINE = /^[\s│|]*(❯|›|>)?\s*([1-9])\.\s+(.+?)[\s│|]*$/;
 function approvalChoices(text, focus = '') {
   const lines = String(text ?? '').split('\n').map((l) => l.slice(0, 500)); // 아주 긴 줄은 앞만 — 선택지 정규식이 오래 걸리지 않게(점검 B7)
@@ -58,7 +58,7 @@ function approvalChoices(text, focus = '') {
   const options = all.filter((o) => !o.free).map(({ n, label, picked, box }) => ({ n, label, picked, box }));
   const multi = all.some((o) => o.box);
   const typing = all.some((o) => o.cursor && o.free); // 커서가 글 칸에 있다 — 숫자가 그 칸에 쳐진다
-  const advance = lines.slice(-40).map((l) => /^\s{2,}(Submit|Next)\s*$/.exec(l)?.[1]).filter(Boolean).at(-1)?.toLowerCase() ?? null;
+  const advance = lines.slice(-40).map((l) => /^[\s│]*\s{2,}(Submit|Next)[\s│]*$/.exec(l)?.[1]).filter(Boolean).at(-1)?.toLowerCase() ?? null;
   // 질문이 여러 개인 선택창: 맨 위 "←  ☒ 질문1  ☐ 질문2 … ✔ Submit  →" 줄이 보이면 이전/다음 질문으로 오갈 수 있게
   const tabLine = lines.find((l) => TAB_LINE.test(l));
   let tabs = null;

@@ -99,7 +99,12 @@ test('질문 창: 여러 개 고르기는 체크 상자 + 마지막 질문에서
   // 커서가 글 칸에 있음(쳐진 글 「1」이 이름이 된 것까지) → 단추 대신 터미널 안내
   for (const f of ['d-typing.txt', 'd-typed.txt']) assert.equal(choices(await fx(f)).typing, true, f);
   // 서버(lib/dialog.mjs)와 같은 선택지 · 같은 글 칸 판정 — 서버는 글 칸 번호를 409 로 거절한다
-  for (const f of ['a-multi.txt', 'b-q1.txt', 'b-review.txt', 'c-q2.txt', 'd-typed.txt']) {
+  // 테두리(│) 붙은 화면(2026-12-07): 탭 줄 → 이전 · 다음 질문 · 제출, 여러 개 고르기의 「다음」 — 예전엔 둘 다 없어 답을 끝낼 수 없었다
+  const e = choices(await fx('e-border-q1.txt'), 'Color');
+  assert.deepEqual([e.options.map((o) => o.label), e.tabs?.steps.map((st) => st.label), e.tabs?.canNext, e.free], [['Green (Recommended)', 'Blue'], ['Color', 'Pet', 'Size'], false, true]);
+  const em = choices(await fx('e-border-multi.txt'), 'Pet');
+  assert.deepEqual([em.multi, em.advance, em.tabs?.cur, em.tabs?.canNext, em.tabs?.canPrev], [true, 'next', 1, true, true]);
+  for (const f of ['a-multi.txt', 'b-q1.txt', 'b-review.txt', 'c-q2.txt', 'd-typed.txt', 'e-border-q1.txt', 'e-border-multi.txt']) {
     const s = await fx(f);
     assert.deepEqual(choices(s).options.map((o) => o.n), dialogOptions(s).filter((o) => !o.free).map((o) => o.n), f);
   }
