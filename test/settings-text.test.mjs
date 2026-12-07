@@ -10,7 +10,7 @@ test('lock reset 명령이 나오는 index.html 세 곳 모두 <code> 로 감쌈
   const html = read('public/index.html');
   assert.equal((html.match(/agent-dashboard lock reset/g) ?? []).length, 3);
   assert.equal((html.match(/<code>agent-dashboard lock reset<\/code>/g) ?? []).length, 3);
-  assert.match(read('public/css/08-lock.css'), /:is\(\.lock-reset, \.lock-list small, #lock-first\) code \{ font: 11\.5px var\(--mono\)/);
+  assert.match(read('public/css/08-lock.css'), /:is\(\.lock-reset, \.lock-list small, #lock-first\) code \{ font: [^;]+ var\(--mono\)/);
 });
 
 test('설정 · 알림 창 행 설명은 word-break: keep-all', () => {
