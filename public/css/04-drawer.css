@@ -56,7 +56,7 @@
 #drawer .now { margin-top: 12px; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; resize: vertical; }
 #drawer .search { position: relative; margin-top: var(--sp-3); }
 #drawer .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
-#drawer .search input { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px var(--sp-3) 7px 32px; /* 위아래 7 은 칸 높이(38)를 정하는 값이라 그대로 · 32 는 돋보기 자리 */ outline: none; }
+#drawer .search input { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; height: var(--ctl-h); padding: 0 var(--sp-3) 0 32px; /* 다른 입력 칸과 한 높이 · 32 는 돋보기 자리 */ outline: none; }
 #drawer .search input:focus { border-color: var(--accent); }
 #log-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #log-view[hidden] { display: none; }

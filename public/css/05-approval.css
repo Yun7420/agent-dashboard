@@ -5,51 +5,51 @@
 #drawer.approving #approval { flex: 1 1 auto; max-height: none; min-height: 0; display: flex; flex-direction: column; margin-top: 12px; }
 #drawer.approving #approval pre { flex: 1 1 auto; max-height: none; min-height: 80px; }
 #composer { margin-top: auto; } /* 위 내용이 짧아도 입력창은 항상 패널 바닥에 */
-#approval { flex: none; max-height: 52%; overflow-y: auto; margin: 0 16px 10px; border: 1px solid color-mix(in srgb, var(--waiting) 40%, transparent); background: color-mix(in srgb, var(--waiting) 6%, transparent); border-radius: var(--radius); padding: 12px 14px; }
+#approval { flex: none; max-height: 52%; overflow-y: auto; margin: 0 var(--sp-4) var(--sp-3); border: 1px solid color-mix(in srgb, var(--waiting) 40%, transparent); background: color-mix(in srgb, var(--waiting) 6%, transparent); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); } /* 좌우 여백은 12-narrow 의 단추 줄 고정(-16)과 한 쌍 */
 #approval h3 { margin: 0 0 8px; font-size: 13px; color: var(--waiting); }
-#approval pre { margin: 0 0 10px; max-height: 170px; overflow: auto; font: 11px/1.4 var(--mono); white-space: pre-wrap; color: var(--waiting-text); background: color-mix(in srgb, var(--shade) 25%, transparent); border-radius: 8px; padding: 8px 10px; }
-#approval .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+#approval pre { margin: 0 0 var(--sp-3); max-height: 170px; overflow: auto; font: 11px/1.4 var(--mono); white-space: pre-wrap; color: var(--waiting-text); background: color-mix(in srgb, var(--shade) 25%, transparent); border-radius: 8px; padding: var(--sp-2) var(--sp-3); }
+#approval .btns { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 #approval .btns button { min-height: var(--ctl-h); } /* 긴 선택지는 두 줄로 늘어날 수 있어 min */
 /* 「허락할 내용」 카드: 터미널 글자를 읽지 않아도 무엇을 허락하는지 보이게. 위험하면 경고색 */
-#approve-card { flex: none; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); min-width: 0; }
+#approve-card { flex: none; margin: 0 0 var(--sp-3); padding: var(--sp-3); border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); min-width: 0; }
 #approve-card.risky { background: color-mix(in srgb, var(--working) 8%, transparent); border-color: color-mix(in srgb, var(--working) 55%, transparent); }
-#approve-card .ac-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+#approve-card .ac-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: 12px; }
 #approve-card .ac-kind { font-weight: 700; color: var(--text); }
 #approve-card .ac-tool { font-family: var(--mono); color: var(--faint); font-size: 11px; }
 #approve-card .ac-tag, #approve-card .ac-src { border-radius: 999px; padding: 0 8px; font-size: 11px; border: 1px solid var(--border-strong); color: var(--dim); }
 #approve-card .ac-tag { color: var(--working); border-color: color-mix(in srgb, var(--working) 45%, transparent); }
-#approve-card .ac-risk { margin-bottom: 6px; color: var(--working); font-size: 12.5px; font-weight: 600; }
-#drawer #approval #approve-card .ac-main { margin: 0; max-height: none; flex: none; min-height: 0; font: 13.5px/1.5 var(--mono); color: var(--text); background: color-mix(in srgb, var(--shade) 30%, transparent); white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
+#approve-card .ac-risk { margin-bottom: var(--sp-2); color: var(--working); font-size: 13px; font-weight: 600; }
+#drawer #approval #approve-card .ac-main { margin: 0; max-height: none; flex: none; min-height: 0; font: 13px/1.5 var(--mono); color: var(--text); background: color-mix(in srgb, var(--shade) 30%, transparent); white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
 #drawer #approval #approve-card .ac-main.closed { max-height: 9em; overflow: hidden; }
 #approve-card .ac-main.fold.closed::after { --fade: var(--surface-2); }
-#approve-card .ac-desc { margin-top: 6px; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#approve-card .ac-desc { margin-top: var(--sp-2); color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-nav { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid color-mix(in srgb, var(--waiting) 20%, transparent); }
-.q-nav button { white-space: nowrap; height: 28px; font-size: 12px; padding: 0 10px; flex: none; }
+.q-nav button { white-space: nowrap; height: 28px; font-size: 12px; padding: 0 var(--sp-2); flex: none; } /* 좌우 8 — 12 면 390 에서 「다음 질문」이 카드 밖으로 8px 넘쳤다 */
 #approve-btns button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); } /* 여러 개 고르기에서 고른 상자 */
 .q-note { align-self: center; color: var(--faint); font-size: 12px; } /* 글을 치는 칸 · 직접 쓴 답은 터미널에서 */
-.q-steps { flex: 1; min-width: 0; display: flex; gap: 10px; justify-content: center; font-size: 12px; color: var(--faint); overflow: hidden; white-space: nowrap; }
+.q-steps { flex: 1; min-width: 0; display: flex; gap: var(--sp-3); justify-content: center; font-size: 12px; color: var(--faint); overflow: hidden; white-space: nowrap; }
 .q-steps .done { color: var(--ok); }
 #approve-btns button small { font-size: 11px; opacity: .8; margin-left: 4px; }
 .q-steps .cur { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 #composer { flex: none; padding: 12px 16px 16px; border-top: 1px solid var(--border); }
-#composer .box { background: var(--bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius); padding: 10px 12px 8px; box-shadow: 0 6px 20px color-mix(in srgb, var(--shade) 25%, transparent); transition: border-color .15s, box-shadow .15s; }
+#composer .box { background: var(--bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius); padding: var(--sp-3) var(--sp-3) var(--sp-2); box-shadow: 0 6px 20px color-mix(in srgb, var(--shade) 25%, transparent); transition: border-color .15s, box-shadow .15s; }
 #composer .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
-#composer textarea { display: block; width: 100%; height: 60px; max-height: 60px; overflow-y: auto; font-size: 15px; resize: none; background: transparent; border: none; outline: none; padding: 2px 2px 6px; }
+#composer textarea { display: block; width: 100%; height: 60px; max-height: 60px; overflow-y: auto; font-size: 15px; resize: none; background: transparent; border: none; outline: none; padding: 2px 2px var(--sp-2); }
 #composer .bar { display: flex; align-items: center; justify-content: flex-end; }
-#composer .actions { display: flex; gap: 6px; }
+#composer .actions { display: flex; gap: var(--sp-2); }
 .icon-btn { width: var(--ctl-h); height: var(--ctl-h); padding: 0; display: grid; place-items: center; border-radius: 8px; }
 #attach { background: transparent; border-color: transparent; color: var(--dim); }
 #attach:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
-#attach-list { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+#attach-list { display: flex; flex-wrap: nowrap; gap: var(--sp-2); overflow-x: auto; }
 #attach-list:not(:empty) { margin-bottom: 8px; }
-.att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 3px 6px 3px 3px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 12px; color: var(--dim); }
+.att { display: inline-flex; align-items: center; gap: var(--sp-2); max-width: 220px; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1); border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 12px; color: var(--dim); }
 .att img, .att .ic { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; flex: none; background: var(--surface-3); display: grid; place-items: center; font-size: 10px; }
 .att .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att.up { opacity: .55; }
 .att [data-rm] { padding: 0 4px; border: none; background: transparent; color: var(--faint); font-size: 12px; }
 .att [data-rm]:hover { color: var(--waiting); background: transparent !important; }
-.att .att-view { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: none; background: transparent !important; color: inherit; cursor: zoom-in; } /* 이미지 칩: 썸네일 + 이름이 크게 보기 단추 */
+.att .att-view { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: 0; border: none; background: transparent !important; color: inherit; cursor: zoom-in; } /* 이미지 칩: 썸네일 + 이름이 크게 보기 단추 */
 /* 보낼 수 없을 때(06-history.js viewNoteHtml): 같은 입력 상자(.box) 안에서 입력 칸 · 단추 줄 대신 안내 — 테두리 · 둥글기 · 여백은 상자 그대로,
    최소 높이 = 입력 칸 60 + 단추 줄 32(평소 세션과 오가도 패널 아래가 흔들리지 않게). 좁아서 글이 넘치면 그만큼만 늘어난다 */
 #composer.viewing .box > :not(#view-note) { display: none; }
@@ -65,10 +65,10 @@
 #composer { position: relative; }
 .slash-pop { position: absolute; left: 16px; right: 16px; bottom: calc(100% - 6px); max-height: min(45vh, 320px); overflow: auto; z-index: var(--z-popover); padding: var(--sp-1); border-radius: var(--radius); background: var(--surface-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
 .slash-pop[hidden] { display: none; }
-.sl-item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.sl-item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: var(--sp-2) var(--sp-3); border-radius: 8px; cursor: pointer; }
 .sl-item:hover { background: var(--surface-2); }
 .sl-item[aria-selected="true"] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
 .sl-name { flex: none; font: 600 13px var(--mono); color: var(--text); }
 .sl-src { flex: none; font-size: 11px; color: var(--faint); }
-.sl-desc { flex: 1 1 0; min-width: 0; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-desc { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-note { flex-basis: 100%; font-size: 12px; color: var(--working-text); }
