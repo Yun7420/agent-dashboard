@@ -111,10 +111,10 @@
         <div class="tabs seg" role="tablist" aria-label="Session panel views">
           <button type="button" class="tab on" data-tab="now" id="tab-now" role="tab" aria-selected="true" aria-controls="now-view">Now</button>
           <button type="button" class="tab" data-tab="log" id="tab-log" role="tab" aria-selected="false" aria-controls="log-view" tabindex="-1">History</button>
-          <button type="button" class="tab" data-tab="phr" id="tab-phr" role="tab" aria-selected="false" aria-controls="phr-view" tabindex="-1">My phrases</button>
+          <button type="button" class="tab" data-tab="req" id="tab-req" role="tab" aria-selected="false" aria-controls="req-view" tabindex="-1">Requests</button>
         </div>
         <span class="grow"></span>
-        <button type="button" class="ghost icon-btn sm" id="phr-side-btn" title="My phrases list" aria-label="My phrases list" aria-pressed="false" aria-controls="phr-side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M18 9h0M18 13h0"/></svg></button>
+        <button type="button" class="ghost icon-btn sm" id="req-side-btn" title="This session’s requests" aria-label="This session’s requests" aria-pressed="false" aria-controls="req-side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M18 9h0M18 13h0"/></svg></button>
         <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
           <option value="" disabled>Model</option>
         </select>
@@ -167,10 +167,10 @@
       <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="d-search" placeholder="Search prompts" aria-label="Search prompts" /></div>
       <div id="log-list"></div>
     </div>
-    <!-- 「내 문장」 탭(25-phrases.js — 좁은 화면): 고른 세션 프로젝트의 저장한 틀 · 잘 갖춘 내 요청 · 자주 + 접힌 「명령」 -->
-    <div id="phr-view" class="phr-view" role="tabpanel" aria-labelledby="tab-phr" hidden></div>
-    <!-- 「내 문장」 옆 칸(27-phrases-side.js): 넓은 화면에서 ≣ 로 열고 닫음 — 패널 오른쪽 넷째 칸(좁은 화면은 위 탭) -->
-    <aside id="phr-side" class="phr-side" aria-label="My phrases list" hidden></aside>
+    <!-- 「이 세션 요청」 탭(27-requests.js — 좁은 화면) -->
+    <div id="req-view" role="tabpanel" aria-labelledby="tab-req" hidden></div>
+    <!-- 「이 세션 요청」 옆 칸(27-requests.js): 넓은 화면에서 머리 단추로 열고 닫음 — 패널 오른쪽 넷째 칸(좁은 화면은 위 「요청」 탭) -->
+    <aside id="req-side" class="req-side" aria-label="This session’s requests" hidden></aside>
     <div id="approval" hidden>
       <h3>⚠ Approval request — check what you allow before you press</h3>
       <div id="approve-card" hidden></div>
@@ -386,6 +386,6 @@
 <script src="/js/24-rename.js"></script>
 <script src="/js/25-phrases.js"></script>
 <script src="/js/26-rules.js"></script>
-<script src="/js/27-phrases-side.js"></script>
+<script src="/js/27-requests.js"></script>
 </body>
 </html>

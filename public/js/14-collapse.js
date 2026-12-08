@@ -56,7 +56,7 @@ const dragVerdict = (startW, dx, min = 380) => (startW - dx < min - FOLD_PX ? 'f
   const handle = $('#resize');
   let start = null;
   const done = () => { savePref(); revealSel(); };
-  const bodyW = () => $("#drawer").getBoundingClientRect().width - ($("#drawer").classList.contains("side-dock") ? parseFloat($("#drawer").style.getPropertyValue("--side-w")) || 0 : 0); // 오른쪽 「내 문장」 칸(27-phrases-side.js — 패널 오른쪽 여백 자리)은 빼고 // 폭을 바꿔도 맞추지 않고, 고른 노드가 가려졌을 때만 옮긴다
+  const bodyW = () => $("#drawer").getBoundingClientRect().width - ($("#drawer").classList.contains("side-dock") ? parseFloat($("#drawer").style.getPropertyValue("--side-w")) || 0 : 0); // 오른쪽 「이 세션 요청」 칸(27-requests.js — 패널 오른쪽 여백 자리)은 빼고 // 폭을 바꿔도 맞추지 않고, 고른 노드가 가려졌을 때만 옮긴다
   handle.addEventListener('pointerdown', (e) => { start = { x: e.clientX, w: bodyW() }; handle.classList.add('on'); $('#drawer').classList.add('dragging'); handle.setPointerCapture(e.pointerId); });
   handle.addEventListener('pointermove', (e) => {
     if (!start) return;

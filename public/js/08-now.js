@@ -1,5 +1,5 @@
 // 지금 탭: 마지막 요청 · 답변(renderNow) · 이번 턴에 바꾼 파일 · 실행한 명령(renderChanges)
-// 패널 탭: 지금(현재 답변) / 기록 / 내 문장(25-phrases.js — 바뀌면 탭 묶음에 tabchange 를 쏴서 알린다) — 지금 탭 drawerTab 은 01-core.js
+// 패널 탭: 지금(현재 답변) / 기록 / 요청(좁은 화면 — 27-requests.js · 바뀌면 탭 묶음에 tabchange 를 쏴서 알린다) — 지금 탭 drawerTab 은 01-core.js
 function setTab(tab) {
   drawerTab = tab;
   document.querySelectorAll('.tabs .tab').forEach((b) => { // 패널 탭만(가운데 「구조 / 대화 창」 탭은 07-center.js)
@@ -10,7 +10,7 @@ function setTab(tab) {
   });
   $('#now-view').hidden = tab !== 'now';
   $('#log-view').hidden = tab !== 'log';
-  $('#phr-view').hidden = tab !== 'phr';
+  $('#req-view').hidden = tab !== 'req';
   if (tab === 'log') renderHistory();
   document.querySelector('.tabs').dispatchEvent(new Event('tabchange'));
 }

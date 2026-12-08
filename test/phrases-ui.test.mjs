@@ -1,5 +1,5 @@
-// 「내 문장」 화면(public/js/25-phrases.js, 브라우저 없이 node:vm): 고른 세션 프로젝트 몫의 줄 차례(저장한 틀 먼저 · 명령은 따로) · 세션 key 로 묻기 · 입력 칸 위 「자주」 줄 ·
-// 「넣기」는 입력 칸에만(보내지 않음) · 첫 {빈칸} 골라 두기 · Esc 는 퍼지지 않음 · 줄에서 Enter 는 넣기 · 빈 상태 문구 · 실시간 점검 칩
+// 「내 문장」 화면(public/js/25-phrases.js, 브라우저 없이 node:vm): 입력 칸 위 「자주」 줄(이 프로젝트 저장 틀 → 자주 쓴 요청) · 세션 key 로 묻기 ·
+// 「넣기」는 입력 칸에만(보내지 않음) · 첫 {빈칸} 골라 두기 · 실시간 점검 칩
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub, readFront } from './_helpers/vm.mjs';
@@ -16,29 +16,33 @@ const { run, ctx } = loadFront(['00-md.js', '01-core.js', '25-phrases.js'], brow
 ctx.__calls = calls;
 run('apiFetch = async (p) => { __calls.push(p); return { ok: true, text: async () => JSON.stringify(__data), headers: { get: () => "" } }; }; toast = () => {};'); // api · apiJson 은 이 아래를 거친다
 
-const g = (id, count, text, template = null, kind = 'dev') => ({ id, kind, count, reask: 0, text, template, keys: ['claude:a'] });
-// 서버가 고른 세션의 프로젝트 몫만 준다(lib/phrases-api.mjs) — 저장한 틀도 이 프로젝트 · 프로젝트 모름 · 명령만
+const g = (id, count, text, template = null) => ({ id, kind: 'dev', count, reask: 0, text, template, keys: ['claude:a'] });
+// 서버가 고른 세션의 프로젝트 몫만 준다(lib/phrases-api.mjs) — 저장한 틀은 이 프로젝트 것만
 const DATA = {
   root: '~/w/a',
-  saved: [
-    { id: 's1', kind: 'dev', root: '~/w/a', text: '{파일} 고치고 테스트 돌려 줘', keys: [] },
-    { id: 's2', kind: 'dev', root: null, text: '프로젝트를 모르는 예전 틀', keys: [] },
-    { id: 's3', kind: 'cmd', text: '/model opus', keys: [] },
-  ],
-  wellFormed: [{ kind: 'dev', text: '잘 갖춘 요청', key: 'claude:a' }],
+  saved: [{ id: 's1', kind: 'dev', root: '~/w/a', text: '{파일} 고치고 테스트 돌려 줘', keys: [] }],
   groups: [g('g1', 14, 'a.js 테스트 돌리고 원인만 알려 줘', [{ blank: 'file' }, { text: '테스트 돌리고 원인만 알려 줘' }]), g('g2', 5, '둘째'), g('g3', 4, '셋째')],
-  commands: [g('c1', 11, '/compact', null, 'cmd')],
 };
 ctx.__data = DATA;
-run(`state = { home: '/Users/me', sessions: [{ key: 'claude:a', cwd: '/Users/me/w/a/src' }, { key: 'claude:b', cwd: '/Users/me/w/b' }] }; selected = 'claude:a'; setTab = (t) => { globalThis.__tab = t; drawerTab = t; };`);
+run(`state = { home: '/Users/me', sessions: [{ key: 'claude:a', cwd: '/Users/me/w/a/src' }, { key: 'claude:b', cwd: '/Users/me/w/b' }] }; selected = 'claude:a';`);
 
-test('줄: 저장한 틀(이 프로젝트 · 프로젝트 모름) → 잘 갖춘 → 자주(틀 → 고칠 글, 빈칸은 사전의 한국어) → 「명령」(저장한 명령 · 자주 쓴 명령, cmd 표시) — 프로젝트 고르기 없음', () => {
-  run('phr.data = __data;');
-  assert.deepEqual(JSON.parse(run('JSON.stringify(phrAll().map((r) => [r.text, Boolean(r.cmd)]))')), [
-    ['{파일} 고치고 테스트 돌려 줘', false], ['프로젝트를 모르는 예전 틀', false], ['잘 갖춘 요청', false], ['{파일} 테스트 돌리고 원인만 알려 줘', false], ['둘째', false], ['셋째', false], ['/model opus', true], ['/compact', true]]);
+test('「자주」 줄: 이 프로젝트에 저장한 틀 → 자주 쓴 요청(틀 → 넣을 글, 빈칸은 사전의 한국어) 셋까지 · 없으면 숨김 · 누르면 넣기만(보내지 않음) · 「모두 ›」 없음', () => {
+  calls.length = 0;
+  run('phr.data = __data; phrStripRender();');
+  const strip = el('#phr-strip');
+  assert.equal(strip.hidden, false);
+  assert.deepEqual([...strip.innerHTML.matchAll(/data-strip="(\d)" title="([^"]+)"/g)].map((m) => m[2]), ['{파일} 고치고 테스트 돌려 줘', '{파일} 테스트 돌리고 원인만 알려 줘', '둘째']);
+  assert.doesNotMatch(strip.innerHTML, /data-strip="all"/, '「모두 ›」 없음(목록 칸을 뺐다)');
   assert.match(run('phrHtml("{파일} 고쳐")'), /<span class="blank">파일<\/span> 고쳐/);
   assert.equal(run('phrHtml("<b>{x}</b>")'), '&lt;b&gt;<span class="blank">x</span>&lt;/b&gt;', '글은 이스케이프한 뒤 빈칸만 칩으로');
-  assert.doesNotMatch(readFront('25-phrases.js'), /phrTabs|data-proj|phr-more|Other projects/, '프로젝트 탭 · 고르기 코드가 남아 있지 않다');
+  el('#msg').value = '';
+  strip.on.click.forEach((f) => f({ target: { closest: () => ({ dataset: { strip: '1' } }) } }));
+  assert.equal(el('#msg').value, '{파일} 테스트 돌리고 원인만 알려 줘');
+  assert.deepEqual(el('#msg').sel0, [0, 4], '첫 {빈칸}을 골라 둔다');
+  assert.deepEqual(calls.filter((p) => p.startsWith('/api/cmd')), [], '보내기(/api/cmd/send) 를 부르지 않는다');
+  run('phr.data = { root: "~/w/z", saved: [], groups: [] }; phrStripRender();');
+  assert.deepEqual([strip.hidden, strip.innerHTML], [true, ''], '이 프로젝트 몫이 없으면 줄을 그리지 않는다');
+  assert.doesNotMatch(readFront('25-phrases.js'), /phrView|phr-view|phrAll|wellFormed|data-proj/, '「내 문장」 목록 · 탭 코드가 남아 있지 않다');
 });
 
 test('묻기: 고른 세션 key 로 · 묻는 중에 세션이 바뀌면 끝난 뒤 그 세션으로 한 번 더 · 세션을 바꾸면(setTab now → tabchange) 다시 묻는다', async () => {
@@ -54,48 +58,6 @@ test('묻기: 고른 세션 key 로 · 묻는 중에 세션이 바뀌면 끝난 
   el('.tabs').on.tabchange.forEach((f) => f());
   await run('phr.loading');
   assert.deepEqual(calls, ['/api/phrases?key=claude%3Aa']);
-});
-
-test('입력 칸 위 「자주」 줄: 이 프로젝트에 저장한 틀 → 자주 쓴 묶음 셋까지(프로젝트 모름 · 잘 갖춘 · 명령은 빼고) · 없으면 숨김 · 누르면 넣기만(보내지 않음) · 좁은 화면 「모두」 는 내 문장 탭', () => {
-  calls.length = 0;
-  run('phr.data = __data; phr.side = false; phrStripRender();');
-  const strip = el('#phr-strip');
-  assert.equal(strip.hidden, false);
-  assert.deepEqual([...strip.innerHTML.matchAll(/data-strip="(\d)" title="([^"]+)"/g)].map((m) => m[2]), ['{파일} 고치고 테스트 돌려 줘', '{파일} 테스트 돌리고 원인만 알려 줘', '둘째']);
-  const click = (v) => strip.on.click.forEach((f) => f({ target: { closest: () => ({ dataset: { strip: v } }) } }));
-  el('#msg').value = '';
-  click('1');
-  assert.equal(el('#msg').value, '{파일} 테스트 돌리고 원인만 알려 줘');
-  assert.deepEqual(el('#msg').sel0, [0, 4], '첫 {빈칸}을 골라 둔다');
-  assert.deepEqual(calls.filter((p) => p.startsWith('/api/cmd')), [], '보내기(/api/cmd/send) 를 부르지 않는다');
-  ctx.innerWidth = 800;
-  click('all');
-  assert.equal(ctx.__tab, 'phr');
-  run('phr.data = { root: "~/w/z", saved: [], groups: [], wellFormed: [], commands: [] }; phrStripRender();');
-  assert.deepEqual([strip.hidden, strip.innerHTML], [true, ''], '이 프로젝트 몫이 없으면 줄을 그리지 않는다');
-});
-
-test('탭 안 키: Esc 는 퍼지지 않고 입력 칸으로(고치는 중이면 취소) · 줄에서 Enter 는 넣기 · 빈 프로젝트는 빈 상태 문구', () => {
-  const view = el('#phr-view');
-  run('phr.data = __data; phr.edit = null;');
-  view.hidden = false;
-  let stopped = 0;
-  const key = (k, target = view) => view.on.keydown.forEach((f) => f({ key: k, target, stopPropagation() { stopped++; }, preventDefault() {} }));
-  const focused = el('#msg').focused;
-  key('Escape');
-  assert.deepEqual([stopped, el('#msg').focused], [1, focused + 1]);
-  run('phr.edit = { i: 0, text: "x" }');
-  key('Escape');
-  assert.equal(run('phr.edit'), null, '고치는 중이면 취소만');
-  const r0 = { dataset: { i: '0' }, focus() {} }, r1 = { dataset: { i: '1' }, focus() {} };
-  view.querySelectorAll = (q) => (q === '.phr-row' ? [r0, r1] : []);
-  ctx.document.activeElement = r1;
-  el('#msg').value = '';
-  key('Enter', r1);
-  assert.equal(el('#msg').value, '프로젝트를 모르는 예전 틀');
-  run('phr.data = { root: "~/w/z", saved: [], groups: [], wellFormed: [], commands: [] }; phrRender();');
-  assert.match(view.innerHTML, /이 프로젝트에서 ☆ 저장했거나 두 번 이상 쓴 요청이 여기 보여요/);
-  view.hidden = true;
 });
 
 test('실시간 점검: 같은 글이면 다시 묻지 않고 · 4자 미만이면 묻지 않고 ○ 다섯(숨기지 않음) · 묻는 중엔 하나만 · 글이 바뀌어도 답이 올 때까지 앞 결과 그대로(깜빡임)', async () => {

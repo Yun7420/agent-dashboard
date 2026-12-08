@@ -11,6 +11,7 @@ import { createIncremental, findTurnStart, newTurns, addTurnEvent } from '../lib
 import { usageOf, contextOf, DROP } from '../lib/usage.mjs';
 // 이 어댑터의 조각들(adapters/claude/). 밖(서버 · lib)은 이 파일만 부른다
 import { turnStart } from './claude/prompts.mjs';
+import { historyEvents } from './claude/turns.mjs';
 import { collectChange, attachResult, trackPending } from './claude/changes.mjs';
 import { createLiveSessions } from './claude/live.mjs';
 import { daySummary } from './claude/day.mjs';
@@ -142,18 +143,6 @@ const peerReader = createIncremental({
 // 기록 전체(요청 · 답변): 가장 큰 세션(375MB 파일, 요청 301개)도 응답 0.5MB 정도 → 최근 30개면 15MB 안쪽.
 // 목록 세션 수(보통 10~30개)보다 작으면 전체 검색 때마다 처음부터 다시 읽게 되므로 30. 비워진 뒤엔 처음부터 다시 읽는다
 const SEEN_MAX = 1000, SEEN_KEEP = 200; // 응답 id 기억(중복 줄 거르기용)
-// 기록 탭(lib/history-core.mjs 의 턴 묶기)에 넘길 이벤트
-function historyEvents(d) {
-  const t = turnStart(d);
-  if (t) return [{ type: 'turn', at: d.timestamp, prompt: t.prompt, from: t.from }];
-  if (d.type !== 'assistant' || d.isSidechain) return [];
-  const out = [];
-  for (const c of d.message?.content ?? []) {
-    if (c.type === 'tool_use') out.push({ type: 'tool' });
-    if (c.type === 'text' && c.text?.trim()) out.push({ type: 'reply', text: c.text });
-  }
-  return out;
-}
 const historyReader = createIncremental({
   name: 'history',
   max: 30,

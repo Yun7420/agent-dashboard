@@ -18,6 +18,7 @@ async function loadHistory(key, more = false) {
   const b = q ? base : more ? null : r; // 지금 탭은 검색과 상관없는 전체 기준
   if (b) promptLog = b.items;
   if (b) Object.assign(compact, { key, at: b.compactAt ?? null });
+  $('#log-list').dispatchEvent(new Event('histload')); // 옆 칸 「이 세션 요청」(27-requests.js)이 같은 기록으로 다시 그린다
   return true;
 }
 

@@ -71,7 +71,7 @@ function fakeAdapter(home) {
   return a;
 }
 
-test('묶음: 고른 세션의 프로젝트 하나만(저장소 뿌리 · 하위 폴더도 한 프로젝트 · 홈은 「~」) · 다른 프로젝트 묶음 · 저장분은 응답에 없음 · 「/」 명령은 한 묶음 · 잠긴 세션은 모을 때부터 빠짐 · 한 번만 계산', async () => {
+test('「자주」 줄 몫: 고른 세션의 프로젝트 하나만(저장소 뿌리 · 하위 폴더도 한 프로젝트 · 홈은 「~」) · 다른 프로젝트 묶음 · 저장분 · 「/」 명령은 응답에 없음 · 잠긴 세션은 모을 때부터 빠짐 · 한 번만 계산', async () => {
   const home = tmpDir('ad-phr-home-');
   const a = fakeAdapter(home);
   const api = createPhrasesApi({ demo: false, adapters: [a, { id: 'codex', scan: async () => [] }], isLocked: (s) => s.key === 'claude:secret' || s.title === '비밀 세션', hasLocks: () => true, file: path.join(home, 'phrases.json'), home });
@@ -79,8 +79,8 @@ test('묶음: 고른 세션의 프로젝트 하나만(저장소 뿌리 · 하위
   assert.equal(a.calls, 2, '잠긴 세션은 읽지도 않고, 동시에 두 번 물어도 세션마다 한 번');
   assert.deepEqual(r1.json, r2.json);
   assert.deepEqual([r1.json.root, r1.json.groups.map((g) => g.count)], [a.app, [4]], 'app 하위 폴더 요청도 app 묶음에');
-  assert.ok(Array.isArray(r1.json.wellFormed));
-  assert.deepEqual(r1.json.commands.map((g) => [g.text, g.count]), [['/compact', 2]], '두 프로젝트의 명령이 한 묶음');
+  assert.deepEqual(Object.keys(r1.json).sort(), ['groups', 'root', 'saved'], '「자주」 줄에 쓰는 것만');
+  assert.doesNotMatch(r1.text, /\/compact/, '「/」 명령은 넣지 않는다');
   assert.doesNotMatch(r1.text, /내일 일정|비밀 프로젝트|\/w\/secret/, '다른 프로젝트(홈) · 잠긴 세션 글은 없다');
   const h = await call(api, '/api/phrases?key=claude:home');
   assert.deepEqual([h.json.root, h.json.groups.map((g) => g.count)], ['~', [3]]);
@@ -95,12 +95,10 @@ test('묶음: 고른 세션의 프로젝트 하나만(저장소 뿌리 · 하위
   assert.equal((await save({ keys: ['claude:home'] })).at(-1).root, '~');
   assert.equal((await call(api, '/api/phrases/save', post({ text: '틀', kind: 'dev', keys: [], root: 7 }))).code, 400);
   const f = path.join(home, 'phrases.json');
-  fs.writeFileSync(f, JSON.stringify({ version: 1, saved: [{ id: 'o1', text: '옛 app', kind: 'daily', keys: ['claude:dev'] }, { id: 'o2', text: '옛 모름', kind: 'dev', keys: ['claude:gone'] }, { id: 'o3', text: '홈 것', kind: 'dev', keys: [], root: '~' }, { id: 'o4', text: '/model opus', kind: 'cmd', keys: [], root: '~' }] }));
-  assert.deepEqual((await call(api, '/api/phrases?key=claude:dev')).json.saved.map((x) => [x.text, x.root]), [['옛 app', a.app], ['옛 모름', null], ['/model opus', '~']], '예전 저장분은 세션으로 찾고 · 프로젝트 모름은 어디서나 · 다른 프로젝트 것은 빼고 · 명령은 어디서나');
+  fs.writeFileSync(f, JSON.stringify({ version: 1, saved: [{ id: 'o1', text: '옛 app', kind: 'daily', keys: ['claude:dev'] }, { id: 'o2', text: '옛 모름', kind: 'dev', keys: ['claude:gone'] }, { id: 'o3', text: '홈 것', kind: 'dev', keys: [], root: '~' }, { id: 'o5', text: '잠긴 세션 것', kind: 'dev', keys: ['claude:secret'], root: a.app }] }));
+  assert.deepEqual((await call(api, '/api/phrases?key=claude:dev')).json.saved.map((x) => [x.text, x.root]), [['옛 app', a.app]], '예전 저장분은 세션으로 찾고 · 이 프로젝트 것만(모름 · 다른 프로젝트 · 잠긴 세션 것은 빼고)');
   assert.equal((await call(api, '/api/phrases/remove', post({ id: 'o1', root: 3 }))).code, 400);
-  assert.deepEqual((await call(api, '/api/phrases/remove', post({ id: 'o1', root: a.app }))).json.saved.map((x) => x.id), ['o2', 'o4']);
-  // 점검의 「비슷했던 내 요청」 은 그 세션 프로젝트에서 이미 묶어 둔 예시만
-  assert.equal((await call(api, '/api/phrases/check', post({ text: 'x', key: '../x' }))).code, 400);
+  assert.deepEqual((await call(api, '/api/phrases/remove', post({ id: 'o1', root: a.app }))).json.saved, []);
 });
 
 test('저장: 파일 600 · 비밀 가림 · 값 검사 400 · 200개 넘으면 409 · 지우기 · 저장한 틀은 그 세션이 잠기면 숨김', async () => {
@@ -112,17 +110,17 @@ test('저장: 파일 600 · 비밀 가림 · 값 검사 400 · 200개 넘으면 
   assert.equal(ok.code, 200);
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /sk-ant/);
-  assert.match(ok.json.saved[0].text, /^\{file\} 테스트 돌려 줘 — 키 ••••$/);
+  const stored = () => JSON.parse(fs.readFileSync(file, 'utf8')).saved;
+  assert.match(stored()[0].text, /^\{file\} 테스트 돌려 줘 — 키 ••••$/);
+  assert.deepEqual(ok.json.saved, [], '프로젝트를 모르는 저장분은 「자주」 줄 몫이 아니라 응답에 없다');
   for (const bad of [{ text: '', kind: 'dev', keys: [] }, { text: '줄\u0007바꿈', kind: 'dev', keys: [] }, { text: '좋아', kind: 'x', keys: [] }, { text: '좋아', kind: 'dev', keys: ['../x'] }, { text: '좋아', kind: 'dev', keys: Array(21).fill('claude:a') }, '{깨진']) {
     assert.equal((await call(api, '/api/phrases/save', post(bad))).code, 400, JSON.stringify(bad));
   }
   assert.equal((await call(api, '/api/phrases/save', post({ text: 'x'.repeat(501), kind: 'dev', keys: [] }))).code, 400);
-  locked = new Set(['claude:a']);
-  assert.deepEqual((await call(api, '/api/phrases')).json.saved, [], '그 세션이 잠기면 저장한 틀도 숨김');
-  locked = new Set();
-  const id = (await call(api, '/api/phrases')).json.saved[0].id;
+  const id = stored()[0].id;
   assert.equal((await call(api, '/api/phrases/remove', post({ id: 'nope' }))).code, 404);
-  assert.deepEqual((await call(api, '/api/phrases/remove', post({ id }))).json.saved, []);
+  assert.equal((await call(api, '/api/phrases/remove', post({ id }))).code, 200);
+  assert.deepEqual(stored(), []);
   fs.writeFileSync(file, JSON.stringify({ version: 1, saved: Array.from({ length: 200 }, (_, i) => ({ id: `i${i}`, text: 't', kind: 'dev', keys: [] })) }));
   assert.equal((await call(api, '/api/phrases/save', post({ text: '하나 더', kind: 'dev', keys: [] }))).code, 409);
   fs.writeFileSync(file, '{깨진 파일');
@@ -156,7 +154,7 @@ test('점검 경로: 빠진 항목 · 흐린 말을 돌려주고, 글이 아니�
   const a = fakeAdapter(tmpDir('ad-phr-chk-'));
   const api = createPhrasesApi({ demo: false, adapters: [a], file: path.join(tmpDir('ad-phr-chk2-'), 'p.json') });
   const r = await call(api, '/api/phrases/check', post({ text: '이거 좀 고쳐 줘' }));
-  assert.deepEqual(r.json, { have: [], vague: ['이거', '좀'], similar: null });
+  assert.deepEqual(r.json, { have: [], vague: ['이거', '좀'] });
   assert.equal(a.calls, 0);
   for (const bad of [{ text: 1 }, { text: 'x'.repeat(20_001) }, '[]']) assert.equal((await call(api, '/api/phrases/check', post(bad))).code, 400);
 });
