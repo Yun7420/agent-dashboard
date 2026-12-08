@@ -108,8 +108,7 @@
 .phr-ex b { color: var(--text); font-weight: 600; }
 /* 실시간 점검 칩(입력 칸 아래 줄 왼쪽, 25-phrases.js): ✓ 있음 · ○ 없음 · 흐린 말. 넓으면 다섯 칩, 좁으면(12-narrow) 「✓ n/5」 한 칩 + 흐린 말 */
 .phr-live { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; margin-right: auto; }
-.phr-live[hidden] { display: none; }
 .phr-live .lc { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--border-strong); color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; cursor: help; }
-.phr-live .lc.ok { color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.phr-live .lc.ok { color: var(--on-status); background: var(--ok); border-color: var(--ok); font-weight: 600; } /* 검증된 항목은 초록 채움 + ✓ (색만으로 가르지 않게 글리프 그대로) — 테두리만이라 잘 안 보였다(12-08) */
 .phr-live .lc.warn { color: var(--working-text); border-color: color-mix(in srgb, var(--working) 45%, transparent); }
 .phr-live .lc.sum { display: none; }

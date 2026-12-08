@@ -6,7 +6,7 @@ import { loadFront } from './_helpers/vm.mjs';
 
 function load(init = {}) {
   const els = {};
-  const el = (sel) => (els[sel] ??= { sel, value: '', innerHTML: '', textContent: '', disabled: false, hidden: false, dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, on: {}, addEventListener(type, fn) { this.on[type] = fn; }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0, bottom: 0 }) });
+  const el = (sel) => (els[sel] ??= { sel, value: '', innerHTML: '', textContent: '', disabled: false, hidden: false, dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, on: {}, addEventListener(type, fn) { this.on[type] = fn; }, dispatchEvent(e) { this.on[e.type]?.(e); }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0, bottom: 0 }) });
   const stored = { ...init };
   const sent = [];
   const uploads = []; // 아직 끝나지 않은 업로드 { resolve }
@@ -14,6 +14,7 @@ function load(init = {}) {
   let urlN = 0;
   const { run } = loadFront(['00-md.js', '01-core.js', '09-attach.js'], {
     window: {},
+    Event: class { constructor(type) { this.type = type; } }, // 글을 비울 때 input 을 쏜다(점검 칩 등이 따라오게)
     document: { querySelector: el, hidden: true, addEventListener() {} },
     localStorage: { getItem: (k) => stored[k] ?? null, setItem: (k, v) => (stored[k] = v) },
     setInterval() {},

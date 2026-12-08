@@ -177,8 +177,8 @@
         <textarea id="msg" placeholder="Send a message" aria-label="Message · drop or paste files" aria-autocomplete="list" aria-controls="slash-pop"></textarea>
         <input type="file" id="file-input" multiple hidden />
         <div class="bar">
-          <!-- 쓰는 중인 요청 실시간 점검 칩(25-phrases.js) — 빠진 것만, 고쳐 쓰지 않음. 좁은 화면은 「✓ n/5」 한 칩 -->
-          <div id="phr-live" class="phr-live" role="group" aria-label="Checking your request — only what’s missing; it won’t rewrite it" hidden></div>
+          <!-- 쓰는 중인 요청 실시간 점검 칩(25-phrases.js) — 늘 다섯(빈 입력이면 ○), 빠진 것만 · 고쳐 쓰지 않음. 좁은 화면은 「✓ n/5」 한 칩 -->
+          <div id="phr-live" class="phr-live" role="group" aria-label="Checking your request — only what’s missing; it won’t rewrite it"></div>
           <div class="actions">
         <button type="button" id="phr-btn" class="icon-btn" title="My phrases" aria-label="My phrases" aria-expanded="false" aria-controls="phr-pop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m16 16 2 2 4-4"/></svg></button>
         <button type="button" id="attach" class="icon-btn" title="Attach files · images" aria-label="Attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>

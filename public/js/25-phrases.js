@@ -68,39 +68,40 @@ function phrInsert(text) {
   if (m) phrMsg.setSelectionRange(m.index, m.index + m[0].length);
 }
 
-// 실시간 점검: 치는 동안 0.35초 멈추면 한 번 · 묻는 중엔 하나만(끝나고 글이 바뀌었으면 한 번 더) · 같은 글이면 다시 묻지 않음. 짧으면(4자 미만) 칩을 숨긴다
-const live = { text: '', result: null, busy: false, again: false, timer: 0 };
+// 실시간 점검: 치는 동안 0.35초 멈추면 한 번 · 묻는 중엔 하나만(끝나고 글이 바뀌었으면 한 번 더) · 같은 글이면 다시 묻지 않음.
+// 칩 다섯은 늘 그 자리(빈 입력이면 ○ 다섯) — 답이 올 때까지 앞 결과를 그대로 둔다. 예전엔 「지금 글 = 물어본 글」일 때만 보여서, 치는 동안 답이 늘
+// 지난 글 몫이라 숨었다가 멈추면 나타났다(실사용 12-08 「나왔다 안 나왔다」, 실측: 낱말마다 멈추며 쳐도 끝날 때까지 10번 다 숨김). 못 물으면 앞 결과 그대로
+const LIVE_EMPTY = { have: [], vague: [], similar: null };
+const live = { text: '', result: LIVE_EMPTY, busy: false, again: false, timer: 0 };
 const liveCheck = () => { clearTimeout(live.timer); live.timer = setTimeout(liveRun, 350); };
 async function liveRun() {
   const text = phrMsg.value.trim();
+  if (text.length < 4) Object.assign(live, { text: '', result: LIVE_EMPTY }); // 짧으면 ○ 다섯(묻지 않음)
   if (text.length < 4 || text === live.text) return liveRender();
   if (live.busy) { live.again = true; return; }
   live.busy = true;
-  try { live.result = JSON.parse(await api('/api/phrases/check', { text })); live.text = text; } catch { live.result = null; live.text = ''; } // 못 물으면 칩 없이
+  try { live.result = JSON.parse(await api('/api/phrases/check', { text })); live.text = text; } catch { /* 앞 결과 그대로 */ }
   live.busy = false;
   if (live.again) { live.again = false; return liveRun(); }
   liveRender();
 }
 function liveRender() {
-  const r = phrMsg.value.trim().length >= 4 && phrMsg.value.trim() === live.text ? live.result : null;
-  const box = $('#phr-live');
-  box.hidden = !r;
-  if (r) {
-    const n = r.have.length;
-    const chips = PHR_CHECKS.map(([k, label, tip]) => `<span class="lc${r.have.includes(k) ? ' ok' : ''}" title="${t(label)} — ${t(tip)}">${r.have.includes(k) ? '✓' : '○'} ${t(label)}</span>`).join('');
-    const vague = r.vague.length ? `<span class="lc warn" title="${t('Vague words: {words} — try saying what they point to', { words: r.vague.map((w) => `「${esc(w)}」`).join(' ') })}">${t('Vague words {n}', { n: r.vague.length })}</span>` : '';
-    setHtml(box, `<span class="lc sum" title="${PHR_CHECKS.map(([k, label]) => `${r.have.includes(k) ? '✓' : '○'} ${t(label)}`).join(' · ')}">✓ ${n}/5</span>${chips}${vague}`);
-  }
+  const r = phrMsg.value.trim().length < 4 ? LIVE_EMPTY : live.result;
+  const n = r.have.length;
+  const chips = PHR_CHECKS.map(([k, label, tip]) => `<span class="lc${r.have.includes(k) ? ' ok' : ''}" title="${t(label)} — ${t(tip)}">${r.have.includes(k) ? '✓' : '○'} ${t(label)}</span>`).join('');
+  const vague = r.vague.length ? `<span class="lc warn" title="${t('Vague words: {words} — try saying what they point to', { words: r.vague.map((w) => `「${esc(w)}」`).join(' ') })}">${t('Vague words {n}', { n: r.vague.length })}</span>` : '';
+  setHtml($('#phr-live'), `<span class="lc sum${n ? ' ok' : ''}" title="${PHR_CHECKS.map(([k, label]) => `${r.have.includes(k) ? '✓' : '○'} ${t(label)}`).join(' · ')}">${n ? '✓' : '○'} ${n}/5</span>${chips}${vague}`); // 같은 글이면 다시 그리지 않음(setHtml)
   // 판 안에는 칩과 겹치지 않게 「비슷했던 내 요청」만
   const sim = $('#phr-check');
   if (!sim || phrPop.hidden) return;
-  sim.hidden = !r?.similar;
-  if (r?.similar) setHtml(sim, `<div class="phr-ex"><b>${t('A similar request of yours (not re-asked)')}</b><br>${esc(r.similar.text)}</div>`);
+  sim.hidden = !r.similar;
+  if (r.similar) setHtml(sim, `<div class="phr-ex"><b>${t('A similar request of yours (not re-asked)')}</b><br>${esc(r.similar.text)}</div>`);
 }
 
 phrBtn.addEventListener('click', () => phrOpen(phrPop.hidden));
 phrMsg.addEventListener('input', liveCheck);
 phrMsg.addEventListener('focus', liveCheck); // 세션을 바꾸면 임시 저장 글이 input 없이 바뀐다
+liveRender(); // 처음부터 ○ 다섯
 // 판 밖 누름이면 닫기 — 누른 단추가 판을 다시 그리며 떨어져 나가도(저장 · 탭) 안에서 누른 것으로: contains 대신 이벤트 길(composedPath)
 document.addEventListener('click', async (e) => {
   if (!phrPop.hidden && !e.composedPath().some((n) => n === phrPop || n === phrBtn)) phrOpen(false);

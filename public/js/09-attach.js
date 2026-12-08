@@ -44,7 +44,7 @@ function pruneDrafts(sessions) {
   if (!gone.length) return;
   for (const k of gone) { revoke(drafts.get(k) ?? []); drafts.delete(k); delete pref.drafts[k]; }
   savePref();
-  if (gone.includes(draftKey)) { $('#msg').value = ''; renderAttachments(); }
+  if (gone.includes(draftKey)) { $('#msg').value = ''; $('#msg').dispatchEvent(new Event('input')); renderAttachments(); } // input: 점검 칩 등 글을 따라가는 것도 비우게
 }
 
 // ---------- 첨부 ----------
@@ -124,7 +124,7 @@ async function sendMsg() {
     revoke(list.splice(0));
     delete pref.drafts[key];
     savePref();
-    if (draftKey === key) { $('#msg').value = ''; renderAttachments(); }
+    if (draftKey === key) { $('#msg').value = ''; $('#msg').dispatchEvent(new Event('input')); renderAttachments(); } // input: 점검 칩(25-phrases.js)도 ○ 다섯으로
     sentAt = Date.now(); // 보낸 뒤엔 패널 머리줄의 「전달됐어요 · 응답 기다리는 중」이 곧 확인 표시(08-now.js renderNow)
   } catch (err) { toast(err.message); }
   finally { updateSendState(); }

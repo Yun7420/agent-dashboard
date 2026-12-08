@@ -67,20 +67,26 @@ test('키: Esc 는 판만 닫고 퍼지지 않음(승인 거절 · 패널 닫기
   assert.equal(el('#msg').value, '{파일} 테스트 돌리고 원인만 알려 줘');
 });
 
-test('실시간 점검: 같은 글이면 다시 묻지 않고 · 4자 미만이면 묻지 않고 칩을 숨기며 · 묻는 중엔 하나만', async () => {
+test('실시간 점검: 같은 글이면 다시 묻지 않고 · 4자 미만이면 묻지 않고 ○ 다섯(숨기지 않음) · 묻는 중엔 하나만 · 글이 바뀌어도 답이 올 때까지 앞 결과 그대로(깜빡임)', async () => {
   run('apiFetch = async (p) => { __calls.push(p); return { ok: true, text: async () => JSON.stringify({ have: ["scope"], vague: ["좀"], similar: null }), headers: { get: () => "" } }; };');
   const checks = () => calls.filter((p) => p === '/api/phrases/check').length;
   calls.length = 0;
   el('#msg').value = '버튼 좀 고쳐 줘 — 화면만';
   await run('liveRun()');
   assert.equal(checks(), 1);
-  assert.equal(el('#phr-live').hidden, false);
-  assert.match(el('#phr-live').innerHTML, /✓ 1\/5[\s\S]*✓ 범위[\s\S]*흐린 말 1/);
+  assert.match(el('#phr-live').innerHTML, /class="lc sum ok"[^>]*>✓ 1\/5[\s\S]*class="lc ok"[^>]*>✓ 범위[\s\S]*흐린 말 1/);
+
   await run('liveRun()');
   assert.equal(checks(), 1, '같은 글이면 다시 묻지 않는다');
+  // 깜빡임(실사용 12-08): 치는 사이 글이 바뀌어도(아직 안 물음) 앞 결과를 그대로 둔다 — 예전엔 「지금 글 = 물어본 글」 이 아니면 숨겼다
+  el('#msg').value = '버튼 좀 고쳐 줘 — 화면만 그리고';
+  run('liveRender()');
+  assert.match(el('#phr-live').innerHTML, /✓ 범위/);
   el('#msg').value = '짧';
   await run('liveRun()');
-  assert.deepEqual([checks(), el('#phr-live').hidden], [1, true]);
+  assert.equal(checks(), 1);
+  assert.match(el('#phr-live').innerHTML, /○ 0\/5/);
+  assert.doesNotMatch(el('#phr-live').innerHTML, /class="lc ok"|✓ 범위/, '짧으면 ○ 다섯 — 칩은 그대로 자리에');
   // 묻는 중에 또 부르면 기다렸다가 끝난 뒤 한 번만 더
   let release;
   run('apiFetch = async (p) => { __calls.push(p); await new Promise((r) => (globalThis.__rel = r)); return { ok: true, text: async () => JSON.stringify({ have: [], vague: [], similar: null }), headers: { get: () => "" } }; };');

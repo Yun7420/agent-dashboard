@@ -86,3 +86,15 @@ test('checkPrompt: 빠진 항목 · 흐린 말(좀 · 이거 — 「좀더」 �
   assert.equal(checkPrompt('결과 화면 최고 기록이 음수일 때 이상해 고쳐 줘', ex).similar?.at, 1);
   assert.equal(checkPrompt(ex[0].text, ex).similar, null, '거의 같은 글은 예가 아니다');
 });
+
+// 점검 다섯 항목의 흔한 꼴(실사용 피드백 12-08: 「~맥락으로 · 배경은 · 완료는 ~라고 해 주세요」 가 빠졌다) — test/fixtures/phrase-checks.json
+test('checkPrompt 꼴 모음: 항목마다 흔한 꼴은 그 항목 ✓, 아무 항목도 없는 글은 다섯 모두 ○ · 사용자 시험 글은 다섯 모두 ✓', async () => {
+  const { checkPrompt } = await import('../lib/phrases.mjs');
+  const fx = JSON.parse((await import('node:fs')).readFileSync(new URL('./fixtures/phrase-checks.json', import.meta.url), 'utf8'));
+  const miss = [];
+  for (const k of ['purpose', 'context', 'format', 'scope', 'done']) for (const t of fx[k]) if (!checkPrompt(t).have.includes(k)) miss.push(`${k}: ${t}`);
+  assert.deepEqual(miss, []);
+  for (const t of fx.none) assert.deepEqual(checkPrompt(t).have, [], t);
+  const user = '안녕하세요. 저는 이런 목적이 있습니다. 이런 맥락으로 작업 부탁드립니다. 이런 형식으로 작업 부탁드립니다. 여기서부터 여기까지 작업 부탁드립니다. 완료는 이상태일 완료라고 해주세요.';
+  assert.deepEqual(checkPrompt(user).have, ['purpose', 'context', 'format', 'scope', 'done']);
+});
