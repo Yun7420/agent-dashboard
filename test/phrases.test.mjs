@@ -1,11 +1,19 @@
 // 「내 문장」 계산(lib/phrases.mjs): 짧은 대답 빼기 · 비밀 꼴 가리기 · 정규화 · 묶기(0.6) · 다시 시킴 · {빈칸} 틀 · 많을 때 최근 3,000개 — 모두 지어낸 글
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPhrase, maskSecrets, normalize, similarity, template, buildGroups, MASK } from '../lib/phrases.mjs';
+import { ownText, isInstruction, maskSecrets, normalize, similarity, template, buildGroups, MASK } from '../lib/phrases.mjs';
 
-test('isPhrase: 짧은 대답(네 · 진행 · 숫자 하나 · 4자 미만)은 빼고, 「/」 명령은 이름만 있어도 문장', () => {
-  for (const t of ['네', '진행해', 'ok', '1', 'ㅇㅇ', '좋아요!', '  ', '/']) assert.equal(isPhrase(t), false, t);
-  for (const t of ['/compact', '/model opus', '테스트 돌려 줘', 'run the tests']) assert.equal(isPhrase(t), true, t);
+test('ownText: 붙여 넣은 덩어리(닫는 꼬리가 없어도) · 셸 입출력 · 첨부 자리는 떼고 내가 친 말만', () => {
+  assert.equal(ownText('이거 봐 줘 <pasted_content id="a">남의 긴 글</pasted_content> 어때?'), '이거 봐 줘 어때?');
+  assert.equal(ownText('정리해 줘 <pasted_content id="b">닫는 꼬리 없이 끝까지'), '정리해 줘');
+  assert.equal(ownText('<bash-input>ls</bash-input><bash-stdout>a b</bash-stdout>'), '');
+  assert.equal(ownText('[Image #1] 버튼 겹침 고쳐 줘 첨부: /Users/me/.agent-dashboard/uploads/x.png'), '버튼 겹침 고쳐 줘');
+});
+
+// 지시문인가(2026-12-08 실사용 피드백: 목록에 「고생하셨습니다」 · 「넵 좋습니다」 · 「이렇게 나왔어」 · 붙여 넣은 덩어리만 보였다) — 모두 지어낸 글
+test('isInstruction: 부탁 · 명령 · 물음은 지시문, 인사 · 맞장구 · 보고 · 감탄 · 붙여 넣은 덩어리만인 글은 아님', () => {
+  for (const t of ['네', '고생하셨습니다', '넵 좋습니다', '이렇게 나왔어', '병합 완료했습니다.', '안녕하세요', '오 이거 대박인데?', '넵 진행해주세요', '<pasted_content id="1">남이 쓴 긴 지시문을 그대로 붙여 넣어 줘</pasted_content>', '이렇게 나오는데? 첨부: /Users/me/x.png', '이렇게 맞을까요?', '어떻게 하면 될까?', '이거 왜 이렇게 나와?', '/']) assert.equal(isInstruction(t), false, t);
+  for (const t of ['/compact', '/model opus', '테스트 돌려 줘', 'run the tests', '결과 화면 최고 기록이 왜 음수로 나와?', '로그인 아래 둘러보기 버튼을 두는 건 어때?', 'PR 128 리뷰해 주세요', '그럼 이제 할 게 없는 건가?', '컨트롤 K 를 누르면 접히는 게 보이면 좋겠어요', '프로젝트 화면을 캡처해 두는 게 좋을 것 같아요', '고생하셨어요, 오늘 바뀐 내용도 정리해서 올려 주세요']) assert.equal(isInstruction(t), true, t);
 });
 
 test('maskSecrets: 키 · 토큰 · 로그인 값 · JWT · 긴 16진 · 섞인 긴 덩어리는 가리고, 보통 글 · 긴 경로 · 긴 낱말은 그대로', () => {
@@ -47,6 +55,15 @@ test('buildGroups: 세 번 이상 쓴 비슷한 요청만 묶음(많은 순) · 
   assert.doesNotMatch(json, /sk-ant/);
   assert.ok(r.examples.every((e) => !e.text.startsWith('/')), '예시에 명령은 없다');
   assert.ok(!r.examples.some((e) => e.text === 'a.js 테스트 돌리고 실패하면 원인만 알려 줘'), '다시 시킨 요청은 예시가 아니다');
+});
+
+test('buildGroups: 잘 갖춘 내 요청 = 점검 항목 4개 이상 · 다시 시키지 않은 지시문(최근 순), 짧은 대답 · 붙여 넣은 덩어리는 묶음 · 예시 어디에도 없다', () => {
+  const good = '배포 전에 확인하려고 src/app/main.ts 를 바탕으로 표로 정리해 줘 — 화면은 건드리지 말고, 테스트 통과하면 알려 줘';
+  const r = buildGroups([S('claude:w', 'dev', ['고생하셨습니다', '넵 좋습니다', '넵 좋습니다', '넵 좋습니다', '<pasted_content id="p">남의 글 그대로</pasted_content>', good, '버튼 색 바꿔 줘'])]);
+  assert.deepEqual(r.wellFormed.map((x) => [x.text, x.key]), [[good, 'claude:w']]);
+  assert.deepEqual(r.groups, [], '맞장구 세 번은 묶음이 아니다');
+  assert.equal(r.total, 2);
+  assert.doesNotMatch(JSON.stringify(r), /남의 글|고생/);
 });
 
 test('buildGroups: 1만 개를 넘으면 최근 3,000개만 묶고(total 은 전체), 1만 개는 3초 안', () => {

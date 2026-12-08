@@ -145,5 +145,6 @@ const KO_PAGE = {
   "Lock": "잠그기",
   "Session name": "세션 이름",
   "Save": "저장",
-  "My phrases": "내 문장", // 입력 칸 「내 문장」 단추 · 판(25-phrases.js)
+  "My phrases": "내 문장",
+  "Checking your request — only what’s missing; it won’t rewrite it": "지금 쓰는 요청 점검 — 빠진 것만 보여요(고쳐 쓰지는 않아요)", // 입력 칸 점검 칩 묶음 이름 // 입력 칸 「내 문장」 단추 · 판(25-phrases.js)
 };

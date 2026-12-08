@@ -66,3 +66,32 @@ test('키: Esc 는 판만 닫고 퍼지지 않음(승인 거절 · 패널 닫기
   key('Enter', r1);
   assert.equal(el('#msg').value, '{파일} 테스트 돌리고 원인만 알려 줘');
 });
+
+test('실시간 점검: 같은 글이면 다시 묻지 않고 · 4자 미만이면 묻지 않고 칩을 숨기며 · 묻는 중엔 하나만', async () => {
+  run('apiFetch = async (p) => { __calls.push(p); return { ok: true, text: async () => JSON.stringify({ have: ["scope"], vague: ["좀"], similar: null }), headers: { get: () => "" } }; };');
+  const checks = () => calls.filter((p) => p === '/api/phrases/check').length;
+  calls.length = 0;
+  el('#msg').value = '버튼 좀 고쳐 줘 — 화면만';
+  await run('liveRun()');
+  assert.equal(checks(), 1);
+  assert.equal(el('#phr-live').hidden, false);
+  assert.match(el('#phr-live').innerHTML, /✓ 1\/5[\s\S]*✓ 범위[\s\S]*흐린 말 1/);
+  await run('liveRun()');
+  assert.equal(checks(), 1, '같은 글이면 다시 묻지 않는다');
+  el('#msg').value = '짧';
+  await run('liveRun()');
+  assert.deepEqual([checks(), el('#phr-live').hidden], [1, true]);
+  // 묻는 중에 또 부르면 기다렸다가 끝난 뒤 한 번만 더
+  let release;
+  run('apiFetch = async (p) => { __calls.push(p); await new Promise((r) => (globalThis.__rel = r)); return { ok: true, text: async () => JSON.stringify({ have: [], vague: [], similar: null }), headers: { get: () => "" } }; };');
+  el('#msg').value = '첫 번째 긴 요청 글';
+  const p1 = run('liveRun()');
+  el('#msg').value = '두 번째 긴 요청 글';
+  await run('liveRun()');
+  assert.equal(checks(), 2, '묻는 중엔 새로 보내지 않음');
+  release = ctx.__rel; release();
+  await new Promise((r) => setImmediate(r));
+  ctx.__rel?.();
+  await p1;
+  assert.equal(checks(), 3, '끝난 뒤 바뀐 글로 한 번 더');
+});

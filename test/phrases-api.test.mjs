@@ -72,6 +72,7 @@ test('묶음: 잠긴 세션 요청은 모을 때부터 빠지고(이름으로 �
   const [r1, r2] = await Promise.all([call(api, '/api/phrases'), call(api, '/api/phrases')]);
   assert.equal(a.calls, 2, '잠긴 세션은 읽지도 않고, 동시에 두 번 열어도 세션마다 한 번');
   assert.deepEqual(r1.json, r2.json);
+  assert.ok(Array.isArray(r1.json.wellFormed), '잘 갖춘 내 요청도 같이');
   assert.deepEqual(r1.json.groups.map((g) => [g.kind, g.count]).sort(), [['daily', 3], ['dev', 4]]);
   assert.doesNotMatch(r1.text, /비밀 프로젝트/);
   assert.ok(r1.json.groups.every((g) => !g.keys.includes('claude:secret')));

@@ -116,6 +116,8 @@ const KO_UI = {
   "Nothing here yet — requests you use 3 or more times show up here": "아직 없어요 — 세 번 이상 쓴 요청이 여기 보여요",
   "Vague words: {words} — try saying what they point to": "흐린 말 {words} — 가리키는 것 · 정도를 적어 보세요",
   "A similar request of yours (not re-asked)": "비슷했던 내 요청(다시 시키지 않음)",
-  "Checking your request — only what’s missing; it won’t rewrite it": "지금 쓰는 요청 점검 — 빠진 것만 보여요(고쳐 쓰지는 않아요)",
   "Saved to My phrases": "내 문장에 저장했어요",
+  "Save to My phrases": "내 문장에 저장",
+  "Well-formed request": "잘 갖춘 내 요청",
+  "Vague words {n}": "흐린 말 {n}",
 };
