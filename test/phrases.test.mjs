@@ -57,3 +57,15 @@ test('buildGroups: 1만 개를 넘으면 최근 3,000개만 묶고(total 은 전
   assert.equal(buildGroups(many(10_000)).used, 10_000);
   assert.ok(performance.now() - t0 < 3000, `${Math.round(performance.now() - t0)}ms`);
 });
+
+test('checkPrompt: 빠진 항목 · 흐린 말(좀 · 이거 — 「좀더」 같은 낱말 안은 아님) · 비슷했던 예(너무 다르거나 거의 같으면 없음)', async () => {
+  const { checkPrompt } = await import('../lib/phrases.mjs');
+  assert.deepEqual(checkPrompt('이거 좀 고쳐 줘'), { have: [], vague: ['이거', '좀'], similar: null });
+  const full = checkPrompt('배포 전에 확인하려고 src/app/main.ts 를 바탕으로 표로 정리해 줘 — 화면은 건드리지 말고, 테스트 통과하면 알려 줘');
+  assert.deepEqual(full.have, ['purpose', 'context', 'format', 'scope', 'done']);
+  assert.deepEqual(full.vague, []);
+  assert.deepEqual(checkPrompt('좀비 게임 만들어 줘').vague, [], '낱말 안의 「좀」 은 흐린 말이 아니다');
+  const ex = [{ text: '결과 화면 최고 기록이 음수에서 틀려요 — 테스트 추가해서 고치고 통과하면 알려 줘', at: 1 }, { text: '오늘 저녁 메뉴 추천해 줘', at: 2 }];
+  assert.equal(checkPrompt('결과 화면 최고 기록이 음수일 때 이상해 고쳐 줘', ex).similar?.at, 1);
+  assert.equal(checkPrompt(ex[0].text, ex).similar, null, '거의 같은 글은 예가 아니다');
+});

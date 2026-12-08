@@ -120,3 +120,12 @@ test('데모: 지어낸 묶음 · 저장은 메모리에만(파일 없음) / 영
   assert.doesNotMatch(src('lib/phrases-api.mjs'), /console\.|termLog|appendFile/, '「내 문장」 입구는 로그를 쓰지 않는다(오류는 friendly 의 짧은 문장만)');
   for (const f of ['lib/env-report.mjs', 'lib/env.mjs', 'lib/history-api.mjs']) assert.doesNotMatch(src(f), /phrases/, `${f} 는 내 문장을 모른다(점검 결과 복사 · 검색 · 오늘 한 일에 섞이지 않게)`);
 });
+
+test('점검 경로: 빠진 항목 · 흐린 말을 돌려주고, 글이 아니거나 너무 길면 400 · 점검 때문에 계산을 시작하지 않는다', async () => {
+  const a = fakeAdapter(tmpDir('ad-phr-chk-'));
+  const api = createPhrasesApi({ demo: false, adapters: [a], file: path.join(tmpDir('ad-phr-chk2-'), 'p.json') });
+  const r = await call(api, '/api/phrases/check', post({ text: '이거 좀 고쳐 줘' }));
+  assert.deepEqual(r.json, { have: [], vague: ['이거', '좀'], similar: null });
+  assert.equal(a.calls, 0);
+  for (const bad of [{ text: 1 }, { text: 'x'.repeat(20_001) }, '[]']) assert.equal((await call(api, '/api/phrases/check', post(bad))).code, 400);
+});

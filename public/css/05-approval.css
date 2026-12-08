@@ -72,3 +72,37 @@
 .sl-src { flex: none; font-size: var(--fs-xs); color: var(--faint); }
 .sl-desc { flex: 1 1 0; min-width: 0; font-size: var(--fs-sm); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--working-text); }
+/* 「내 문장」(25-phrases.js): 「/」 목록과 같은 자리 · 같은 판(.slash-pop) — 탭 · 줄(저장한 틀 · 자주 쓴 묶음) · 저장 편집 · 쓰는 중인 요청 점검 */
+#phr-btn { background: transparent; border-color: transparent; color: var(--dim); }
+#phr-btn:hover:not(:disabled), #phr-btn.on { color: var(--accent-text); background: var(--surface-2); }
+.phr-pop { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); max-height: min(70vh, 560px); }
+.phr-pop[hidden] { display: none; }
+.phr-top { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.phr-top .grow { flex: 1; }
+.phr-top small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--fs-xs); }
+.phr-list { display: flex; flex-direction: column; gap: var(--sp-1); overflow-y: auto; min-height: 0; }
+.phr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: 8px; outline: none; }
+.phr-row:hover, .phr-row:focus-visible { background: var(--surface-2); }
+.phr-row:focus-visible { box-shadow: inset 2px 0 0 var(--accent); }
+.phr-t { font-size: var(--fs-md); color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+.phr-m { grid-column: 1; font-size: var(--fs-xs); color: var(--faint); }
+.phr-row.saved .phr-m { color: var(--accent-text); }
+.phr-a { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: var(--sp-1); align-items: center; }
+.phr-a button { height: 28px; padding: 0 var(--sp-2); font-size: var(--fs-sm); white-space: nowrap; }
+.phr-pop .blank { display: inline-block; padding: 0 var(--sp-1); border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); font-size: var(--fs-sm); }
+.phr-edit { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: 8px; background: var(--surface-2); }
+.phr-edit label { font-size: var(--fs-xs); color: var(--dim); }
+.phr-edit textarea { width: 100%; min-height: 64px; resize: vertical; padding: var(--sp-2) var(--sp-3); border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-md); outline: none; }
+.phr-edit textarea:focus { border-color: var(--accent); }
+.phr-edit .row { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: flex-end; align-items: center; }
+.phr-edit .row small { flex: 1 1 12em; color: var(--faint); font-size: var(--fs-xs); }
+.phr-edit .row button { height: var(--ctl-h); white-space: nowrap; }
+.phr-check { border-top: 1px solid var(--border); padding-top: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.phr-check[hidden] { display: none; }
+.phr-check h4 { margin: 0; font-size: var(--fs-sm); color: var(--dim); font-weight: 600; }
+.phr-items { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+.phr-items span { display: inline-flex; align-items: center; gap: var(--sp-1); height: 24px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--border-strong); color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; }
+.phr-items span.ok { color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.phr-note { margin: 0; font-size: var(--fs-xs); color: var(--faint); line-height: 1.6; display: flex; align-items: center; gap: var(--sp-2); }
+.phr-ex { padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); color: var(--dim); font-size: var(--fs-sm); line-height: 1.55; overflow-wrap: anywhere; }
+.phr-ex b { color: var(--text); font-weight: 600; }

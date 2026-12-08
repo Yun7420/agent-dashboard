@@ -145,4 +145,5 @@ const KO_PAGE = {
   "Lock": "잠그기",
   "Session name": "세션 이름",
   "Save": "저장",
+  "My phrases": "내 문장", // 입력 칸 「내 문장」 단추 · 판(25-phrases.js)
 };
