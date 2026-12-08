@@ -60,7 +60,7 @@ test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 · 
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /class="list-tabs seg" role="tablist"/);
   assert.match(html, /class="tabs seg" role="tablist"/);
-  assert.equal((html.match(/<button type="button" class="tab[" ][^>]*role="tab"/g) || []).length, 4);
+  assert.equal((html.match(/<button type="button" class="tab[" ][^>]*role="tab"/g) || []).length, 5); // 목록 둘 · 패널 셋(지금 · 기록 · 내 문장)
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
   assert.match(base, /\.tab:is\(\.on, \[aria-selected="true"\]\) \{ background: var\(--surface-3\)/);
 });

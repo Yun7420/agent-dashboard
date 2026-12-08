@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { createPhrasesApi } from '../lib/phrases-api.mjs';
+import { demoPhrases } from '../lib/demo-phrases.mjs';
 import { EN_PHRASES } from '../lib/i18n-en-phrases.mjs';
 import { tr } from '../lib/i18n.mjs';
 import { myPrompts } from '../adapters/claude/mine.mjs';
@@ -49,15 +50,20 @@ test('내 요청 읽기: 사람 요청만(다른 세션 메시지 · 요약 · �
 });
 
 // 가짜 어댑터: 세션 셋(일상 = 홈 폴더 · 개발 · 잠긴 세션) — myPrompts 를 몇 번 불렀는지 센다
+// 프로젝트 = 요청을 친 때 폴더의 저장소 뿌리(.git) — app 저장소 안 하위 폴더에서 친 요청도 app 하나로, 홈은 「~」
 function fakeAdapter(home) {
-  const texts = (w) => ['a', 'b', 'c', 'd'].map((x, i) => ({ at: Date.now() - (5 - i) * 60_000, text: `${x}.js 테스트 돌리고 실패하면 원인만 알려 줘 ${w}` }));
+  const app = path.join(home, 'w', 'app');
+  fs.mkdirSync(path.join(app, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(app, 'src'), { recursive: true });
+  const texts = (w) => ['a', 'b', 'c', 'd'].map((x, i) => ({ at: Date.now() - (5 - i) * 60_000, text: `${x}.js 테스트 돌리고 실패하면 원인만 알려 줘 ${w}`, ...(i % 2 ? { cwd: path.join(app, 'src') } : {}) }));
+  const cmd = (at) => ({ at, text: '/compact' });
   const sessions = {
-    dev: { cwd: '/w/app', items: texts('') },
-    home: { cwd: home, items: ['오전', '오후', '저녁'].map((w, i) => ({ at: Date.now() - i * 1000, text: `내일 일정을 시간순으로 정리해서 표로 보여 줘 — ${w}` })) },
+    dev: { cwd: app, items: [...texts(''), cmd(Date.now() - 50_000)] },
+    home: { cwd: home, items: [...['오전', '오후', '저녁'].map((w, i) => ({ at: Date.now() - i * 1000, text: `내일 일정을 시간순으로 정리해서 표로 보여 줘 — ${w}` })), cmd(Date.now())] },
     secret: { cwd: '/w/secret', items: ['x', 'y', 'z'].map((w) => ({ at: Date.now(), text: `비밀 프로젝트 배포 순서 정리해 줘 ${w}` })) },
   };
   const a = {
-    id: 'claude', calls: 0,
+    id: 'claude', calls: 0, app,
     scan: async () => Object.keys(sessions).map((id) => ({ id, file: `/f/${id}`, size: 100, mtimeMs: Date.now() })),
     describe: async (s) => ({ title: s.id === 'secret' ? '비밀 세션' : s.id }),
     myPrompts: async (s) => { a.calls++; await new Promise((r) => setTimeout(r, 5)); return sessions[s.id]; },
@@ -65,19 +71,28 @@ function fakeAdapter(home) {
   return a;
 }
 
-test('묶음: 잠긴 세션 요청은 모을 때부터 빠지고(이름으로 잠겨도) · 홈 폴더 세션은 일상 · 두 번 열어도 한 번만 계산 · 그대로면 앞 결과', async () => {
+test('묶음: 프로젝트별(저장소 뿌리 · 하위 폴더도 한 프로젝트 · 홈은 「~」 · 최근 순) · 「/」 명령은 프로젝트를 가리지 않고 한 묶음 · 잠긴 세션 요청은 모을 때부터 빠짐 · 한 번만 계산', async () => {
   const home = tmpDir('ad-phr-home-');
   const a = fakeAdapter(home);
   const api = createPhrasesApi({ demo: false, adapters: [a, { id: 'codex', scan: async () => [] }], isLocked: (s) => s.key === 'claude:secret' || s.title === '비밀 세션', hasLocks: () => true, file: path.join(home, 'phrases.json'), home });
   const [r1, r2] = await Promise.all([call(api, '/api/phrases'), call(api, '/api/phrases')]);
   assert.equal(a.calls, 2, '잠긴 세션은 읽지도 않고, 동시에 두 번 열어도 세션마다 한 번');
   assert.deepEqual(r1.json, r2.json);
-  assert.ok(Array.isArray(r1.json.wellFormed), '잘 갖춘 내 요청도 같이');
-  assert.deepEqual(r1.json.groups.map((g) => [g.kind, g.count]).sort(), [['daily', 3], ['dev', 4]]);
-  assert.doesNotMatch(r1.text, /비밀 프로젝트/);
-  assert.ok(r1.json.groups.every((g) => !g.keys.includes('claude:secret')));
+  assert.deepEqual(r1.json.projects.map((p) => [p.root, p.groups.map((g) => g.count)]), [['~', [3]], [a.app, [4]]], '홈(가장 최근) → app, app 하위 폴더 요청도 app 묶음에');
+  assert.ok(r1.json.projects.every((p) => Array.isArray(p.wellFormed)), '잘 갖춘 내 요청도 프로젝트마다');
+  assert.deepEqual(r1.json.commands.map((g) => [g.text, g.count]), [['/compact', 2]], '두 프로젝트의 명령이 한 묶음');
+  assert.doesNotMatch(r1.text, /비밀 프로젝트|\/w\/secret/);
   const first = await api.compute();
   assert.equal(await api.compute(), first, '기록 크기 · 잠긴 세션이 그대로면 다시 묶지 않는다');
+  // 저장한 틀의 프로젝트: 보낸 이름이 계산한 목록에 있으면 그것 · 없거나 모르는 이름이면 그 세션의 마지막 프로젝트 · 예전 저장분(프로젝트 없음)도 세션으로 찾고, 못 찾으면 null(화면은 모든 프로젝트)
+  const save = async (b) => (await call(api, '/api/phrases/save', post({ text: '틀', kind: 'dev', ...b }))).json.saved.at(-1).root;
+  assert.equal(await save({ keys: ['claude:home'], root: a.app }), a.app);
+  assert.equal(await save({ keys: ['claude:dev'], root: '/etc' }), a.app, '목록에 없는 이름은 받지 않는다');
+  assert.equal(await save({ keys: ['claude:home'] }), '~');
+  assert.equal((await call(api, '/api/phrases/save', post({ text: '틀', kind: 'dev', keys: [], root: 7 }))).code, 400);
+  const f = path.join(home, 'phrases.json');
+  fs.writeFileSync(f, JSON.stringify({ version: 1, saved: [{ id: 'o1', text: '옛', kind: 'daily', keys: ['claude:dev'] }, { id: 'o2', text: '옛', kind: 'dev', keys: ['claude:gone'] }] }));
+  assert.deepEqual((await call(api, '/api/phrases')).json.saved.map((x) => x.root), [a.app, null]);
 });
 
 test('저장: 파일 600 · 비밀 가림 · 값 검사 400 · 200개 넘으면 409 · 지우기 · 저장한 틀은 그 세션이 잠기면 숨김', async () => {
@@ -111,10 +126,15 @@ test('저장: 파일 600 · 비밀 가림 · 값 검사 400 · 200개 넘으면 
 test('데모: 지어낸 묶음 · 저장은 메모리에만(파일 없음) / 영어 문구 / 로그 · 점검 결과 복사에 글이 섞이지 않는다', async () => {
   const dir = tmpDir('ad-phr-demo-');
   const file = path.join(dir, 'phrases.json');
-  const api = createPhrasesApi({ demo: true, demoPhrases: () => ({ groups: [{ id: 'g1', kind: 'dev', count: 3, reask: 0, text: '데모 문장', template: null, keys: [], lastAt: 1 }], examples: [], saved: [] }), adapters: [], file, home: dir });
-  assert.equal((await call(api, '/api/phrases')).json.groups[0].text, '데모 문장');
-  assert.equal((await call(api, '/api/phrases/save', post({ text: '데모 저장', kind: 'dev', keys: [] }))).code, 200);
-  assert.equal((await call(api, '/api/phrases')).json.saved[0].text, '데모 저장');
+  const api = createPhrasesApi({ demo: true, demoPhrases: () => ({ projects: [{ root: '~/work/p', total: 3, lastAt: 1, wellFormed: [], groups: [{ id: 'g1', kind: 'dev', count: 3, reask: 0, text: '데모 문장', template: null, keys: [], lastAt: 1 }] }], commands: [], examples: [], saved: [] }), adapters: [], file, home: dir });
+  assert.equal((await call(api, '/api/phrases')).json.projects[0].groups[0].text, '데모 문장');
+  assert.equal((await call(api, '/api/phrases/save', post({ text: '데모 저장', kind: 'dev', keys: [], root: '~/work/p' }))).code, 200);
+  assert.deepEqual([(await call(api, '/api/phrases')).json.saved[0].text, (await call(api, '/api/phrases')).json.saved[0].root], ['데모 저장', '~/work/p']);
+  // 실제 데모 자료(lib/demo-phrases.mjs): 데모 세션 폴더와 같은 프로젝트 · 두 언어 같은 모양
+  const ko = demoPhrases('ko'), en = demoPhrases('en');
+  assert.deepEqual(ko.projects.map((p) => p.root), ['~/work/project2', '~/work/project1', '~']);
+  assert.deepEqual(en.projects.map((p) => p.groups.length), ko.projects.map((p) => p.groups.length));
+  assert.match(JSON.stringify(en), /^[\x00-\x7f·—’]*$/, '영어 판에 한글 없음');
   assert.equal(fs.existsSync(file), false);
   for (const ko of Object.keys(EN_PHRASES)) assert.equal(tr(ko, 'en'), EN_PHRASES[ko]);
   const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');

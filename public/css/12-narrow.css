@@ -84,3 +84,4 @@
 @media (max-width: 600px) { .rl-row { grid-template-columns: minmax(0, 1fr); } .rl-a { grid-row: auto; grid-column: 1; justify-content: flex-start; } } /* 「읽는 규칙」 앱 단추는 줄 아래로 — 옆에 두면 경로가 세 글자씩 꺾였다 */
 @container phrbar (max-width: 460px) { .phr-live .lc:not(.sum):not(.warn) { display: none; } .phr-live .lc.sum { display: inline-flex; } } /* 입력 칸 아래 줄이 좁으면 점검 칩은 「✓ n/5」 하나 + 흐린 말(단추와 겹치지 않게) */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
+@container phrstrip (max-width: 460px) { .phr-strip button[data-strip="2"] { display: none; } .phr-strip button { max-width: 40%; } } /* 「자주」 줄: 좁으면 둘(25-phrases.js) */

@@ -25,7 +25,7 @@ test('끝났고 다시 열 수 있으면 「끝난 세션」 + 켜진 「다시 
   assert.equal(note({ tool: 'codex' }), '');
   assert.match(note({ status: 'ended', reopen: true, id: '"><img>' }), /data-reopen="&quot;&gt;&lt;img&gt;"/);
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /<form id="composer">\s*<div class="box">\s*<!--[^>]*-->\s*<div id="view-note" class="view-note" hidden><\/div>/); // 같은 상자 안(테두리 · 둥글기 · 여백 그대로)
+  assert.match(html, /<form id="composer">\s*(?:<!--[^>]*-->\s*<div id="phr-strip"[^>]*><\/div>\s*)?<div class="box">\s*<!--[^>]*-->\s*<div id="view-note" class="view-note" hidden><\/div>/); // 같은 상자 안(테두리 · 둥글기 · 여백 그대로)
   const css = fs.readFileSync(new URL('../public/css/05-approval.css', import.meta.url), 'utf8');
   assert.match(css, /#composer\.viewing \.box > :not\(#view-note\) \{ display: none; \}/);
   assert.match(css, /\.view-note \{[^}]*min-height: 92px;/); // 입력 칸 60 + 단추 줄 32

@@ -1,6 +1,6 @@
 /* 승인 창: 허락할 내용 카드 · 선택지 단추 · 입력 칸 단추 */
 /* 승인 창이 떠 있으면 승인과 입력창이 먼저 보이게, 최근 답변·검색은 잠깐 접는다 */
-#drawer.approving #log-view { display: none; }
+#drawer.approving #log-view, #drawer.approving #phr-view { display: none; }
 /* 승인 중엔 승인 창이 남는 높이를 다 채우고(화면 내용은 그 안에서 스크롤), 입력창은 바닥에 그대로 */
 #drawer.approving #approval { flex: 1 1 auto; max-height: none; min-height: 0; display: flex; flex-direction: column; margin-top: var(--sp-3); }
 #drawer.approving #approval pre { flex: 1 1 auto; max-height: none; min-height: 80px; }
@@ -72,15 +72,17 @@
 .sl-src { flex: none; font-size: var(--fs-xs); color: var(--faint); }
 .sl-desc { flex: 1 1 0; min-width: 0; font-size: var(--fs-sm); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--working-text); }
-/* 「내 문장」(25-phrases.js): 「/」 목록과 같은 자리 · 같은 판(.slash-pop) — 탭 · 줄(저장한 틀 · 자주 쓴 묶음) · 저장 편집 · 쓰는 중인 요청 점검 */
-#phr-btn { background: transparent; border-color: transparent; color: var(--dim); }
-#phr-btn:hover:not(:disabled), #phr-btn.on { color: var(--accent-text); background: var(--surface-2); }
-.phr-pop { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); max-height: min(70vh, 560px); }
-.phr-pop[hidden] { display: none; }
+/* 「내 문장」 탭(25-phrases.js): 프로젝트 탭 줄 · 줄(저장한 틀 · 잘 갖춘 · 자주 쓴 묶음) · 저장 편집 · 비슷했던 내 요청 / 입력 칸 위 「자주」 줄 */
+.phr-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); overflow: hidden; }
+.phr-view[hidden] { display: none; }
 .phr-top { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.phr-top .grow { flex: 1; }
-.phr-top small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--fs-xs); }
-.phr-list { display: flex; flex-direction: column; gap: var(--sp-1); overflow-y: auto; min-height: 0; }
+.phr-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); min-width: 0; }
+.phr-tabs .tab { height: 28px; padding: 0 var(--sp-3); border-radius: 999px; background: transparent; border-color: var(--border-strong); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
+.phr-tabs .tab[aria-selected="true"] { background: var(--surface-3); border-color: var(--surface-3); color: var(--text); font-weight: 600; }
+.phr-tabs .tab small { color: var(--faint); font-weight: 400; font-size: var(--fs-xs); }
+.phr-more { flex: none; height: 28px; max-width: 12em; font-size: var(--fs-sm); }
+.phr-list { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); overflow-y: auto; min-height: 0; }
+.phr-foot { margin: 0; color: var(--faint); font-size: var(--fs-xs); }
 .phr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: 8px; outline: none; }
 .phr-row:hover, .phr-row:focus-visible { background: var(--surface-2); }
 .phr-row:focus-visible { box-shadow: inset 2px 0 0 var(--accent); }
@@ -89,7 +91,7 @@
 .phr-row.saved .phr-m { color: var(--accent-text); }
 .phr-a { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: var(--sp-1); align-items: center; }
 .phr-a button { height: 28px; padding: 0 var(--sp-2); font-size: var(--fs-sm); white-space: nowrap; }
-.phr-pop .blank { display: inline-block; padding: 0 var(--sp-1); border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); font-size: var(--fs-sm); }
+.phr-view .blank, .phr-strip .blank { display: inline-block; padding: 0 var(--sp-1); border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); font-size: var(--fs-sm); }
 .phr-edit { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: 8px; background: var(--surface-2); }
 .phr-edit label { font-size: var(--fs-xs); color: var(--dim); }
 .phr-edit textarea { width: 100%; min-height: 64px; resize: vertical; padding: var(--sp-2) var(--sp-3); border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-md); outline: none; }
@@ -97,15 +99,16 @@
 .phr-edit .row { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: flex-end; align-items: center; }
 .phr-edit .row small { flex: 1 1 12em; color: var(--faint); font-size: var(--fs-xs); }
 .phr-edit .row button { height: var(--ctl-h); white-space: nowrap; }
-.phr-check { border-top: 1px solid var(--border); padding-top: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
 .phr-check[hidden] { display: none; }
-.phr-check h4 { margin: 0; font-size: var(--fs-sm); color: var(--dim); font-weight: 600; }
-.phr-items { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
-.phr-items span { display: inline-flex; align-items: center; gap: var(--sp-1); height: 24px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--border-strong); color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; }
-.phr-items span.ok { color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .phr-note { margin: 0; font-size: var(--fs-xs); color: var(--faint); line-height: 1.6; display: flex; align-items: center; gap: var(--sp-2); }
 .phr-ex { padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); color: var(--dim); font-size: var(--fs-sm); line-height: 1.55; overflow-wrap: anywhere; }
 .phr-ex b { color: var(--text); font-weight: 600; }
+.phr-strip { display: flex; gap: var(--sp-2); align-items: center; padding: 0 0 var(--sp-2); min-width: 0; overflow: hidden; container: phrstrip / inline-size; }
+.phr-strip[hidden], #composer.viewing .phr-strip { display: none; } /* 보낼 수 없는 세션(끝남 · tmux 밖)엔 넣을 곳이 없다 */
+.phr-strip small { flex: none; color: var(--faint); font-size: var(--fs-xs); }
+.phr-strip button { flex: 0 1 auto; min-width: 0; max-width: 34%; height: 28px; padding: 0 var(--sp-3); border-radius: 999px; background: var(--surface-2); border-color: var(--border-strong); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phr-strip button:hover { color: var(--text); }
+.phr-strip .more { flex: none; max-width: none; margin-left: auto; background: transparent; border-color: transparent; color: var(--accent-text); }
 /* 실시간 점검 칩(입력 칸 아래 줄 왼쪽, 25-phrases.js): ✓ 있음 · ○ 없음 · 흐린 말. 넓으면 다섯 칩, 좁으면(12-narrow) 「✓ n/5」 한 칩 + 흐린 말 */
 .phr-live { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; margin-right: auto; }
 .phr-live .lc { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--border-strong); color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; cursor: help; }
