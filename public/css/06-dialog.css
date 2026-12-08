@@ -35,3 +35,18 @@ dialog label.check input { width: 16px; height: 16px; flex: none; accent-color: 
 #login-needed[hidden] { display: none; }
 #sp-model { width: 100%; } /* 새 작업 창의 모델 칸은 입력 칸들과 같은 폭(예전 index.html 인라인) */
 #cl-body { color: var(--dim); font-size: var(--fs-sm); line-height: 1.7; } /* 세션 종료 확인 창 본문 */
+/* 「이 세션이 읽는 규칙」 창(26-rules.js): 요약 한 줄 · 켤 때 / 열면서 두 덩어리 · 줄마다 경로 + 종류 칩 · 어림 토큰 · 고친 날 · 같이 읽는 세션 · 앱 단추 */
+#rules-dlg .rl-sub { margin: calc(-1 * var(--sp-2)) 0 var(--sp-3); color: var(--faint); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+#rules-dlg h4 { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-sm); color: var(--dim); font-weight: 600; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: baseline; }
+#rules-dlg h4 small { color: var(--faint); font-weight: 400; font-size: var(--fs-xs); }
+.rl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); }
+.rl-row + .rl-row { border-top: 1px solid var(--border); }
+.rl-p { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; font-family: var(--mono); font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.rl-k { font-family: var(--sans); font-size: var(--fs-xs); padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--border-strong); color: var(--dim); }
+.rl-m { grid-column: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-xs); color: var(--faint); }
+.rl-m .old { color: var(--working-text); }
+.rl-m .chg { color: var(--waiting-text); }
+.rl-a { grid-row: 1 / span 2; grid-column: 2; align-self: center; display: flex; flex-wrap: wrap; gap: var(--sp-1); justify-content: flex-end; }
+.rl-a button { height: 28px; padding: 0 var(--sp-2); font-size: var(--fs-sm); white-space: nowrap; }
+.rl-sum { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); font-size: var(--fs-sm); color: var(--dim); }
+.rl-note { margin: var(--sp-3) 0 0; color: var(--faint); font-size: var(--fs-xs); line-height: 1.6; display: flex; gap: var(--sp-2); align-items: center; }

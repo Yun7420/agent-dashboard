@@ -31,6 +31,8 @@ before(async () => {
 after(() => srv?.stop());
 
 const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
+// 「읽는 규칙」 에디터로 열기만 POST(본문은 번호 · 앱) — 나머지는 GET
+const hit = (auth, p) => (p.startsWith('/api/rules/open') ? post(auth, p, { i: 0, app: 'finder' }) : get(auth, p));
 const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['open-terminal', { key: KEY, app: 'terminal' }], ['first-prompt-ack', { key: KEY }]];
 
 test('잠그기: 비밀번호를 정해 잠그면 잠근 브라우저도 바로 잠긴 화면 · 파일은 600 · 비밀번호 원문 없음', async () => {
@@ -51,7 +53,7 @@ async function assertLocked(auth) {
   for (const k of ['lastPrompt', 'lastText', 'lastTool', 'waitingFor', 'pendingTool', 'changesSig', 'context', 'currentDir']) assert.ok(s[k] == null || s[k] === '', `${k}: ${json(s[k])}`);
   assert.deepEqual(s.subagents, []);
   for (const l of ev.links ?? []) if (l.from === KEY || l.to === KEY) assert.equal(l.lastText, '');
-  for (const p of KEYED) assert.equal((await get(auth, p)).status, 423, p);
+  for (const p of KEYED) assert.equal((await hit(auth, p)).status, 423, p);
   for (const [c, body] of CMDS) assert.equal((await post(auth, `/api/cmd/${c}`, body)).status, 423, c);
   assert.equal((await post(auth, '/api/cmd/open-dir', { dir: s.cwd, app: 'finder' })).status, 423); // 잠긴 세션이 있는 폴더
   assert.equal((await post(auth, '/api/share/start', { key: KEY, mode: 'pin', minutes: 15 })).status, 404); // 공유 경로는 없어졌다(2026-12-02)
@@ -75,7 +77,7 @@ test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세�
   assert.equal((await post(A, '/api/lock/unlock', { password: PW })).status, 400); // key 없이는 거절
   assert.equal((await post(A, '/api/lock/unlock', { key: KEY, password: PW })).status, 200);
   assert.ok(JSON.parse((await get(A, '/api/lock')).text).open[KEY] > Date.now()); // 이 브라우저가 푼 세션 · 만료
-  for (const p of KEYED) assert.equal((await get(A, p)).status, 200, p);
+  for (const p of KEYED) assert.equal((await hit(A, p)).status, 200, p);
   assert.equal((await post(A, '/api/cmd/send', { key: KEY, text: 'hi' })).status, 200);
   const full = JSON.parse((await get(A, `/api/lock/session?key=${KEY}`)).text);
   assert.ok(full.lastPrompt && full.locked === true);
@@ -100,7 +102,7 @@ test('빼기는 비밀번호 확인 뒤: 틀리면 그대로 · 맞으면 풀림
 });
 
 test('막는 key 경로 목록 · 영어 문구', () => {
-  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands']);
+  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands', '/api/rules', '/api/rules/open']);
   assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
 });
 

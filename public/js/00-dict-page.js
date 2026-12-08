@@ -147,4 +147,8 @@ const KO_PAGE = {
   "Save": "저장",
   "My phrases": "내 문장",
   "Checking your request — only what’s missing; it won’t rewrite it": "지금 쓰는 요청 점검 — 빠진 것만 보여요(고쳐 쓰지는 않아요)", // 입력 칸 점검 칩 묶음 이름 // 입력 칸 「내 문장」 단추 · 판(25-phrases.js)
+  // 「읽는 규칙」 창(index.html)
+  "Rules it reads": "읽는 규칙",
+  "Rules this session reads": "이 세션이 읽는 규칙",
+  "A list Claude Code wrote in its record (an estimate from the documented rules if there is none yet). Tokens are estimated from characters — for exact numbers run /context in that session. View only; opening works only for files in this list.": "Claude Code 가 기록에 남긴 목록이에요(아직 없으면 공식 문서 규칙으로 어림). 토큰은 글자 수로 어림 — 정확한 값은 그 세션에서 /context. 보기만 해요(고치기 · 지우기 없음), 열기는 이 목록에 있는 파일만.",
 };

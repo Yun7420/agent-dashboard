@@ -9,6 +9,7 @@ const issues = { records: new Set(), sessions: new Set() };
 let lastBad = new Map(); // 세션 파일 → 지난번에 본 문제(watchSessionFiles)
 const note = (kind, text) => { if (issues[kind].size < MAX) issues[kind].add(text); };
 
+export const noteRecordIssue = (text) => note('records', text); // 다른 조각이 읽은 기록 줄의 모양 문제(adapters/claude/rules.mjs)
 export const formatIssues = () => ({ records: [...issues.records], sessions: [...issues.sessions] });
 export const clearFormatIssues = () => { issues.records.clear(); issues.sessions.clear(); lastBad = new Map(); }; // 시험용
 

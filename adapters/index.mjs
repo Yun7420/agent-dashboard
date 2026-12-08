@@ -32,6 +32,7 @@
 //   daySummary(s, fromMs, toMs)  오늘 한 일 { prompts, files, commands, commits, firstAt, lastAt, tokens, subTokens, filesTracked? }
 //                              — 고친 파일을 못 세는 도구는 filesTracked: false(화면이 「지원 안 함」), 없는 토큰 갈래는 null
 //   formatIssues() → { records: [], sessions?: [] }   기록 · 세션 파일 형식 이상(환경 점검 「기록 형식」 줄)
+//   rules(s) → Promise<{ files: [{ path, type, chars }] | null, nested: [], at }>   「읽는 규칙」 — 도구가 기록에 남긴 읽은 규칙 파일(lib/rules-api.mjs). 없으면 문서 규칙으로 어림
 //   myPrompts(s) → Promise<{ cwd, items: [{ at(ms), text }] }>   「내 문장」 — 내가 친 요청만(다른 세션 메시지 · 요약 · 알림 빼고, lib/phrases-api.mjs)
 //
 // 지금 Codex 는 오늘 한 일(고친 파일 빼고) · 기록 형식은 있고, 자동 요약 시각 · 세션 간 메시지 · 공식 상태 · 「내 문장」이 없다(README 「지원 환경과 한계」)
