@@ -119,6 +119,7 @@ const KO_UI = {
   "Projects": "프로젝트",
   "Home": "홈",
   "Often": "자주",
+  "Widen the panel to see the list": "패널을 넓히면 목록이 보여요",
   "All": "모두",
   "Vague words: {words} — try saying what they point to": "흐린 말 {words} — 가리키는 것 · 정도를 적어 보세요",
   "A similar request of yours (not re-asked)": "비슷했던 내 요청(다시 시키지 않음)",

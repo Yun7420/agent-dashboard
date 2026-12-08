@@ -3,7 +3,8 @@
 // 계산 · 점검 규칙은 서버(lib/phrases.mjs — 화면 js 에 한글 규칙을 두지 않으려고 /api/phrases/check) — 여기는 보여 주기만.
 // 「넣기」는 입력 칸에 넣고 첫 {빈칸}을 골라 둘 뿐 보내지 않는다(보내기는 사용자가). 점검은 빠진 것만 보여 주고 고쳐 쓰지 않는다 — 효과를 주장하는 문구도 두지 않는다(ROADMAP 0단계 실측).
 // 키보드(탭 안): 프로젝트 탭 ← → · 줄 ↑↓ · Enter 넣기 · Esc 고치기 취소, 아니면 입력 칸으로
-const phr = { data: null, error: '', proj: null, edit: null, at: 0, loading: null };
+const phr = { data: null, error: '', proj: null, edit: null, at: 0, loading: null, side: false }; // side: 패널 안 목록이 펴져 있나(27-phrases-side.js)
+const phrOnRender = []; // 뒤 파일(27-phrases-side.js)이 같이 그릴 것을 건다
 const phrView = $('#phr-view'), phrStrip = $('#phr-strip'), phrMsg = $('#msg');
 const PHR_TABS_MAX = 5; // 탭 줄에 보일 프로젝트(지금 프로젝트 + 최근 순) — 나머지는 「다른 프로젝트」 고르기로(실측 57개 · 요청 있는 프로젝트가 잘게 나뉨)
 const PHR_STRIP_MAX = 3, PHR_STALE = 60_000; // 입력 칸 위 줄은 셋까지(좁으면 12-narrow 가 줄임) · 세션을 바꿀 때 이만큼 지났으면 다시 묻기
@@ -47,6 +48,7 @@ function phrRowHtml(r, i) {
 }
 function phrRender() {
   phrStripRender();
+  phrOnRender.forEach((f) => f());
   if (phrView.hidden) return;
   const { shown, rest } = phrTabs();
   if (!shown.includes(phr.proj) && !rest.includes(phr.proj)) phr.proj = shown[0];
@@ -64,7 +66,7 @@ function phrRender() {
 function phrStripRender() {
   const cur = phrCurrent();
   const items = cur ? phrRows(cur).filter((r) => (r.saved && r.saved.root === cur) || r.group).slice(0, PHR_STRIP_MAX) : [];
-  phrStrip.hidden = !items.length;
+  phrStrip.hidden = !items.length || phr.side; // 패널 안 목록이 펴져 있으면 숨김
   setHtml(phrStrip, items.length ? `<small>${t('Often')}</small>${items.map((r, i) => `<button type="button" data-strip="${i}" title="${esc(r.text)}">${phrHtml(r.text)}</button>`).join('')}<button type="button" class="more" data-strip="all">${t('All')} ›</button>` : '');
 }
 

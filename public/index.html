@@ -112,6 +112,7 @@
           <button type="button" class="tab" data-tab="phr" id="tab-phr" role="tab" aria-selected="false" aria-controls="phr-view" tabindex="-1">My phrases</button>
         </div>
         <span class="grow"></span>
+        <button type="button" class="ghost icon-btn sm" id="phr-side-btn" title="My phrases list" aria-label="My phrases list" aria-pressed="false" aria-controls="phr-side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M18 9h0M18 13h0"/></svg></button>
         <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
           <option value="" disabled>Model</option>
         </select>
@@ -166,6 +167,8 @@
     </div>
     <!-- 「내 문장」 탭(25-phrases.js): 프로젝트 탭 → 저장한 틀 · 잘 갖춘 내 요청 · 이 프로젝트에서 자주 -->
     <div id="phr-view" class="phr-view" role="tabpanel" aria-labelledby="tab-phr" hidden></div>
+    <!-- 「내 문장」 패널 안 오른쪽 목록(27-phrases-side.js): 넓은 화면에서 ≣ 로 펴고 접음 — 좁은 화면은 위 탭 -->
+    <aside id="phr-side" class="phr-side" aria-label="My phrases list" hidden></aside>
     <div id="approval" hidden>
       <h3>⚠ Approval request — check what you allow before you press</h3>
       <div id="approve-card" hidden></div>
@@ -381,5 +384,6 @@
 <script src="/js/24-rename.js"></script>
 <script src="/js/25-phrases.js"></script>
 <script src="/js/26-rules.js"></script>
+<script src="/js/27-phrases-side.js"></script>
 </body>
 </html>
