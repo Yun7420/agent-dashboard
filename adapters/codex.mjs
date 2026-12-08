@@ -21,7 +21,7 @@ function historyEvent(d) {
   const p = d.payload ?? {};
   if (d.type === 'event_msg' && p.type === 'user_message') return { type: 'turn', at: d.timestamp, prompt: p.message };
   if (d.type === 'event_msg' && p.type === 'agent_message' && p.message?.trim()) return { type: 'reply', text: p.message }; // 도구 사이 설명(commentary) + 마지막 답(final_answer)
-  if (d.type === 'response_item' && p.type === 'function_call') return { type: 'tool', at: d.timestamp, ...(p.name === 'shell' || p.name === 'exec_command' ? { kind: 'cmd' } : {}) }; // 고친 파일 · 실패는 기록에서 못 읽음(옆 칸에 안 보임)
+  if (d.type === 'response_item' && p.type === 'function_call') return { type: 'tool', at: d.timestamp }; // 고친 파일은 기록에서 못 읽음(옆 칸에 안 보임)
   return null;
 }
 

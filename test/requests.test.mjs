@@ -1,5 +1,5 @@
 // 옆 칸 「이 세션 요청」(public/js/27-requests.js, 브라우저 없이 node:vm): 최근 순 카드 · 상태(맨 위만 세션 상태 · 중단 줄은 빼고 앞 요청에 ✕) ·
-// 보조 줄(걸린 시간 · 파일 · 명령(실패)) · 기록 탭이 받은 것(promptLog)만 씀 · 처음 30 + 더 보기 · 카드 누르면 기록 탭 · 기본 닫힘 · 자리 잡기 / 겹쳐 띄우기 · 좁은 화면은 탭 · Esc
+// 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일) · 기록 탭이 받은 것(promptLog)만 씀 · 처음 30 + 더 보기 · 카드 누르면 기록 탭 · 기본 닫힘 · 자리 잡기 / 겹쳐 띄우기 · 좁은 화면은 탭 · Esc
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
@@ -17,16 +17,16 @@ const calls = [];
 const g = browserStub({ document: { querySelector: el, addEventListener() {}, hidden: true }, Event: class { constructor(type) { this.type = type; } }, setTimeout: () => 0, clearTimeout() {}, innerWidth: 1368, window: { addEventListener() {} } });
 const { run, ctx } = loadFront(['00-md.js', '01-core.js', '27-requests.js'].map((f) => f), { ...g, hist: { key: null, q: '', items: [], total: 0 }, compact: { key: null }, asideW: () => 296, setTab: (t) => { ctx.drawerTab = t; ctx.__tab = t; }, fetchHistory: async (key, o) => { calls.push(['fetch', key, o.offset]); return { items: ctx.__more ?? [], nextOffset: null }; }, loadHistory: async () => true, renderHistory: () => {} });
 const iso = (min) => new Date(Date.parse('2026-12-08T01:00:00Z') + min * 60_000).toISOString();
-const turn = (n, prompt, startMin, endMin, s = {}) => ({ n, at: iso(startMin), end: iso(endMin), prompt, tools: 3, reply: '', edits: s.edits ?? 0, cmds: s.cmds ?? 0, fails: s.fails ?? 0, from: s.from ?? null });
+const turn = (n, prompt, startMin, endMin, s = {}) => ({ n, at: iso(startMin), end: iso(endMin), prompt, tools: 3, reply: '', edits: s.edits ?? 0, from: s.from ?? null });
 // 기록 탭 첫 묶음(최신이 위): 지금 턴 · 중단 줄 · 중단된 요청 · 끝난 요청
 ctx.__log = [
-  turn(4, 'v0.3 범위 정리해서 PR 올려 줘', 30, 32, { edits: 3, cmds: 3, fails: 1, from: { kind: 'peer', name: 'Planner' } }),
+  turn(4, 'v0.3 범위 정리해서 PR 올려 줘', 30, 32, { edits: 3, from: { kind: 'peer', name: 'Planner' } }),
   turn(3, '[Request interrupted by user]', 20, 20),
-  turn(2, '애니메이션 전부 다시 만들어 줘', 19, 19.5, { cmds: 1 }),
-  turn(1, '맵 범위 계산 고쳐 줘\n두 번째 줄', 0, 6.5, { edits: 2, cmds: 5 }),
+  turn(2, '애니메이션 전부 다시 만들어 줘', 19, 19.5),
+  turn(1, '맵 범위 계산 고쳐 줘\n두 번째 줄', 0, 6.5, { edits: 2 }),
 ];
 run(`state = { home: '/Users/me', sessions: [{ key: 'claude:a', status: 'working', cwd: '/w/a' }] }; selected = 'claude:a'; promptLog = __log; compact.key = 'claude:a'; hist.key = 'claude:a'; hist.total = 4;`);
-const side = el('#req-side'), cards = () => [...side.innerHTML.matchAll(/class="rq-card (\w+)" data-req-n="(\d+)"[^>]*>(?:<span class="ask-who">([^<]*)<\/span>)?<span class="rq-t">([^<]*)<\/span><span class="rq-m">(.*?)<\/span><\/button>/g)].map((m) => ({ cls: m[1], n: m[2], who: m[3] ?? null, text: m[4], meta: m[5].replace(/<[^>]+>/g, '') }));
+const side = el('#req-side'), cards = () => [...side.innerHTML.matchAll(/class="rq-card (\w+)" data-req-n="(\d+)"[^>]*><span class="rq-t">([^<]*)<\/span><span class="rq-m">(.*?)<\/span><\/button>/g)].map((m) => ({ cls: m[1], n: m[2], text: m[3], meta: m[4].replace(/<[^>]+>/g, '') }));
 
 test('기본 닫힘 · 열면 기억 · 1368 이면 패널 오른쪽 여백에 자리 · 조직도가 160 보다 좁아지면 겹쳐 띄움 · 좁은 화면은 칸 없음 · 폭 220~420', () => {
   run('sideLayout()');
@@ -44,15 +44,14 @@ test('기본 닫힘 · 열면 기억 · 1368 이면 패널 오른쪽 여백에 �
   run('delete pref.reqSideW; sideLayout()');
 });
 
-test('카드: 최근 순 · 맨 위만 세션 상태(작업 중 ▶) · 중단 줄은 빼고 앞 요청에 ✕ · 끝난 것 ✓ · 보조 줄(걸린 시간 · 파일 · 명령(실패)) · 「↙ 보낸 세션」 · 요청 첫 줄만', () => {
+test('카드: 모두 같은 꼴(글 + 보조 한 줄, 이름표 줄 없음) · 최근 순 · 맨 위만 세션 상태(작업 중 ▶) · 중단 줄은 빼고 앞 요청에 ✕ · 끝난 것 ✓ · 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일 — 명령 · 실패 없음) · 요청 첫 줄만', () => {
   run('reqRender()');
   const c = cards();
   assert.deepEqual(c.map((x) => [x.cls, x.n]), [['cur', '4'], ['x', '2'], ['done', '1']]);
-  assert.equal(c[0].who, '↙ Planner');
-  assert.match(c[0].meta, /^▶ /);
-  assert.match(c[0].meta, /파일 3 · 명령 3 \(실패 1\)/);
-  assert.match(c[1].meta, /^✕ 중단 · 0:30 · 명령 1$/);
-  assert.match(c[2].meta, /^✓ 끝남 · 6:30 · 파일 2 · 명령 5$/);
+  assert.match(c[0].meta, /^▶ 작업 중 · [\d:]+ · ↙ Planner · 파일 3$/, '보낸 세션은 보조 줄 안에');
+  assert.match(c[1].meta, /^✕ 중단 · 0:30$/);
+  assert.match(c[2].meta, /^✓ 끝남 · 6:30 · 파일 2$/);
+  assert.doesNotMatch(side.innerHTML, /ask-who|명령|실패|최근 순/, '이름표 줄 · 명령 · 실패 · 「최근 순」 없음');
   assert.equal(c[2].text, '맵 범위 계산 고쳐 줘', '여러 줄 요청은 첫 줄만');
   assert.doesNotMatch(side.innerHTML, /Request interrupted/);
   run("state.sessions[0].status = 'waiting'; reqRender()");
@@ -64,12 +63,12 @@ test('카드: 최근 순 · 맨 위만 세션 상태(작업 중 ▶) · 중단 �
 test('데이터: 기록 탭이 받은 것(promptLog)만 — 다른 세션 몫이면 그리지 않음 · 처음 30개 + 더 보기는 같은 /api/history 나눠 받기 · 카드 누르면 기록 탭', async () => {
   run("compact.key = 'claude:other'; reqRender()");
   assert.equal(cards().length, 0, '다른 세션의 promptLog 는 쓰지 않는다');
-  run(`compact.key = 'claude:a'; promptLog = Array.from({ length: 80 }, (_, i) => ({ n: 80 - i, at: '${iso(0)}', end: '${iso(1)}', prompt: '요청 ' + (80 - i), edits: 0, cmds: 0, fails: 0 })); req.shown = 30; reqRender()`);
+  run(`compact.key = 'claude:a'; promptLog = Array.from({ length: 80 }, (_, i) => ({ n: 80 - i, at: '${iso(0)}', end: '${iso(1)}', prompt: '요청 ' + (80 - i), edits: 0 })); req.shown = 30; reqRender()`);
   assert.equal(cards().length, 30);
   side.on.click.forEach((f) => f({ target: { closest: (q) => (q === '[data-req-more]' ? {} : null) } }));
   assert.equal(cards().length, 60, '받아 둔 80개 안에서는 더 묻지 않는다');
   calls.length = 0;
-  ctx.__more = [{ n: 0, at: iso(0), end: iso(1), prompt: '더 오래된 요청', edits: 0, cmds: 0, fails: 0 }];
+  ctx.__more = [{ n: 0, at: iso(0), end: iso(1), prompt: '더 오래된 요청', edits: 0 }];
   run('req.shown = 80'); await run('reqMore()');
   assert.deepEqual(calls, [['fetch', 'claude:a', 80]], '그다음은 기록 탭과 같은 나눠 받기(offset 80)');
   side.on.click.forEach((f) => f({ target: { closest: (q) => (q === '[data-req-n]' ? { dataset: { reqN: '5' } } : null) } }));

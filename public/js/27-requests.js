@@ -1,5 +1,6 @@
 // 「이 세션 요청」 옆 칸(Cursor 옆 패널 꼴 — 사용자 12-08): 세션 패널 오른쪽 넷째 칸 — 자기 머리 · 닫기 · 왼쪽 가장자리 끌어 폭. 좁은 화면(860 이하)은 패널 「요청」 탭.
-// 내 요청을 최근 순(지금 턴이 맨 위)으로 카드 한 장씩: 요청 글(두 줄 말줄임) + 보조 줄(상태 · 걸린 시간 · 고친 파일 · 명령(실패)).
+// 내 요청을 최근 순(지금 턴이 맨 위)으로 카드 한 장씩 — 모든 카드 같은 꼴 · 같은 높이: 요청 글(늘 두 줄 자리 · 두 줄 말줄임) + 보조 한 줄(상태 · 걸린 시간 · ↙ 보낸 세션 · 고친 파일).
+// 명령 · 실패 수는 넣지 않는다(지금 탭에 있음 — 사용자 12-08).
 // 데이터는 기록 탭이 이미 받은 것(06-history.js promptLog — 고른 세션의 최근 80개, 검색어와 무관) + 「더 보기」 는 같은 /api/history 나눠 받기. 새로 전체를 읽지 않는다.
 // 상태: 맨 위는 세션 상태(작업 중 ▶ · 승인 필요 ⏸ · 백그라운드 ▶), 그 아래는 ✓ 끝남, 다음 줄이 중단(Esc)이면 ✕ 중단(그 중단 줄은 목록에서 뺌). 카드를 누르면 기록 탭의 그 요청으로.
 // 자리: 패널 오른쪽 여백(padding) — 조직도 폭을 재는 곳(07-center · 03-graph)이 저절로 비킨다. 조직도가 REQ_GRAPH_MIN 보다 좁아지면 겹쳐 띄운다(.over).
@@ -46,12 +47,12 @@ function reqItems() {
   return { items: out, s };
 }
 const reqDur = (h, now) => { const sec = Math.max(0, Math.round(((now ?? Date.parse(h.end ?? h.at)) - Date.parse(h.at)) / 1000)); const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = String(sec % 60).padStart(2, '0'); return hh ? `${hh}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`; };
-// 상태 · 보조 줄(한 줄): 맨 위 카드는 세션 상태, 나머지는 끝남 / 중단
+// 상태 · 보조 줄(한 줄 · 넘치면 말줄임): 맨 위 카드는 세션 상태, 나머지는 끝남 / 중단
 function reqMeta(h, top, s) {
   const st = h.stopped ? ['x', '✕', t('Stopped')] : top && ['working', 'background'].includes(s?.status) ? ['cur', '▶', t('Working')] : top && s?.status === 'waiting' ? ['wait', '⏸', t('Needs approval')] : ['done', '✓', t('Done')];
   const parts = [reqDur(h, st[0] === 'cur' || st[0] === 'wait' ? Date.now() : null)];
+  if (h.from) parts.push(esc(`↙ ${h.from.name}`)); // 보낸 세션은 따로 줄 없이 여기(카드 높이를 같게)
   if (h.edits) parts.push(t('files {n}', { n: h.edits }));
-  if (h.cmds) parts.push(t('commands {n}', { n: h.cmds }) + (h.fails ? ` <span class="err">${t('(failed {n})', { n: h.fails })}</span>` : ''));
   return { cls: st[0], html: `<b class="st">${st[1]} ${st[2]}</b> · ${parts.join(' · ')}` };
 }
 function reqHtml() {
@@ -60,12 +61,12 @@ function reqHtml() {
   if (!items.length) return `<p class="rq-note">${hist.key === selected ? t('No prompts yet') : t('Reading log…')}</p>`;
   const cards = items.slice(0, req.shown).map((h, i) => {
     const m = reqMeta(h, i === 0, s);
-    return `<button type="button" class="rq-card ${m.cls}" data-req-n="${h.n}" title="${esc(h.prompt.slice(0, 300))}">${h.from ? askWho(h.from) : ''}<span class="rq-t">${esc(h.prompt.split('\n')[0])}</span><span class="rq-m">${m.html}</span></button>`;
+    return `<button type="button" class="rq-card ${m.cls}" data-req-n="${h.n}" title="${esc(h.prompt.slice(0, 300))}"><span class="rq-t">${esc(h.prompt.split('\n')[0])}</span><span class="rq-m">${m.html}</span></button>`;
   }).join('');
   const hasMore = items.length > req.shown || (req.key === selected && req.extra.length ? req.next != null : promptLog.length >= 80); // 80 = 기록 탭 첫 묶음(06-history.js)
   const more = hasMore ? `<button type="button" class="ghost rq-more" data-req-more>${t('Show {n} more', { n: REQ_STEP })}</button>` : '';
   const top = reqMeta(items[0], true, s).cls;
-  return `<section class="ps-sec"><div class="chg-h">${t('{n} requests', { n: promptLog.length < 80 || !(hist.key === selected && !hist.q) ? items.length : hist.total })}${top === 'cur' ? ` · ${t('1 working')}` : top === 'wait' ? ` · ${t('Needs approval')}` : ''}<span class="sum">${t('Newest first')}</span></div><div class="ps-list">${cards}</div>${more}</section>`;
+  return `<section class="ps-sec"><div class="chg-h">${t('{n} requests', { n: promptLog.length < 80 || !(hist.key === selected && !hist.q) ? items.length : hist.total })}${top === 'cur' ? ` · ${t('1 working')}` : top === 'wait' ? ` · ${t('Needs approval')}` : ''}</div><div class="ps-list">${cards}</div>${more}</section>`;
 }
 function reqRender() {
   const body = reqHtml();

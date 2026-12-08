@@ -183,15 +183,13 @@
 .ps-b, #req-view { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
 .ps-sec { display: flex; flex-direction: column; gap: var(--sp-2); }
 .ps-list { display: flex; flex-direction: column; gap: var(--sp-2); }
-.ps-sec .chg-h .sum { font-family: inherit; font-weight: 400; color: var(--faint); }
 .rq-card { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); } /* 판 모양은 .chg-file 과 같은 값(all: unset 이 지워서 다시) */
 .rq-card:hover { border-color: var(--border-strong); }
 .rq-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rq-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 한 줄 말줄임 — 이름표 · 보조 줄 */
-.rq-card .ask-who { margin: 0; }
-.rq-t { font-size: var(--fs-md); color: var(--text); line-height: 1.5; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* 두 줄 말줄임 · 낱말 중간에서 줄 바꾸지 않음 */
+.rq-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 한 줄 말줄임 — 보조 줄 */
+.rq-t { font-size: var(--fs-md); color: var(--text); line-height: 1.5; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 3em; } /* 늘 두 줄 자리(한 줄이어도 — 카드 높이를 같게) · 두 줄 말줄임 · 낱말 중간에서 줄 바꾸지 않음 */
 .rq-card:is(.done, .x) .rq-t { color: var(--dim); }
 .rq-m { font-size: var(--fs-xs); color: var(--faint); } .rq-m .st { font-weight: 600; }
-.rq-card.cur .st { color: var(--working-text); } .rq-card.wait .st, .rq-m .err { color: var(--waiting-text); }
+.rq-card.cur .st { color: var(--working-text); } .rq-card.wait .st { color: var(--waiting-text); }
 .rq-more { align-self: flex-start; }
 .rq-note { margin: 0; font-size: var(--fs-xs); color: var(--faint); } #req-side-btn.on { color: var(--accent-text); background: var(--surface-2); }
