@@ -32,7 +32,7 @@
 
 ```
  ┌─────────────── 브라우저 (public/) ───────────────┐
- │ index.html + css/00~12 + js/00-dict ~ 25-phrases.js│
+ │ index.html + css/00~12 + js/00-dict ~ 26-rules.js  │
  └───────┬──────────────────────────────▲───────────┘
          │ ① fetch /api/… (쿠키 + 머리글) │ ② SSE /events (2초마다 바뀐 상태)
          ▼                              │
@@ -85,6 +85,7 @@
 | `adapters/claude/live.mjs` | 떠 있는 세션 공식 목록(`createLiveSessions` — `~/.claude/sessions/<PID>.json`, 옛 버전은 `claude agents --json`) · 모르는 상태 값(`unknownStatuses`) |
 | `adapters/claude/day.mjs` | 오늘 한 일(`daySummary`): 요청 수 · 고친 파일 · 명령 수 · 커밋 · 토큰 |
 | `adapters/claude/mine.mjs` | 「내 문장」 몫 내 요청 읽기(`myPrompts` — promptText 기준, 다른 세션 메시지 · 요약 · 알림 · 중단 · 도구 결과 빼고 새 줄만, 요청마다 그때 폴더) |
+| `adapters/claude/rules.mjs` | 「읽는 규칙」 몫 기록 읽기(`readRules`): 마지막 `instructions`(끝에서 1MB 씩 거꾸로, 64MB 까지) + 그 뒤 `nested_memory`, 그다음은 새 줄만 · 내용 없이 글자 수만, 모양이 다르면 환경 점검 「기록 형식」 |
 | `adapters/codex.mjs` | Codex 기록의 줄 해석: `scan` · `describe` · `history` 만 있어요(그래서 Codex 는 일부 기능만) |
 
 ### lib — 상태 만들기 (2초 틱)
@@ -108,6 +109,8 @@
 | `lib/command-risk.mjs` | 명령 위험 판정(`commandRisks`): 낱말 단위 — 이름 정리(`/bin/rm` · `\rm` · `"rm"`), 앞에 붙는 명령(sudo · env · xargs …) 건너뛰기, `sh -c` · `eval` 안까지, 다른 삭제(find -delete) · git(push --force · clean -f · checkout .) · 디스크 · 내려받아 실행 · 보이지 않는 글자. 글 길이에 비례, 20만 자 넘으면 앞부분만 |
 | `lib/phrases.mjs` | 「내 문장」 계산(규칙 · 계산만, AI 없음): 짧은 대답 빼기(`isPhrase`) · 비밀 꼴 가리기(`maskSecrets`) · 3그램 묶기 0.6 · 다시 시킴 · {빈칸} 틀(`buildGroups` · `template` — 1만 개 넘으면 최근 3,000개) · 쓰는 중인 요청 점검(`checkPrompt` — 빠진 항목 · 흐린 말 · 비슷했던 내 요청, 효과는 주장하지 않음) |
 | `lib/phrases-api.mjs` | 「내 문장」 경로 `/api/phrases` · `save` · `remove` · `check`: 판을 열 때만 계산(동시에 열어도 한 번 · 요청 수가 그대로면 앞 결과), 잠긴 세션 요청은 모을 때부터 빼고 저장한 틀은 그 세션이 잠기면 숨김, 저장 `~/.agent-dashboard/phrases.json`(600 · writeAtomic · 비밀 가림) |
+| `lib/rules.mjs` | 「읽는 규칙」 항목: 기록 목록 → 종류 · 켤 때/열면서 · 토큰 어림(글자 ÷ 3) · 고친 날 · 읽은 뒤 바뀜(고친 때 > 기록 시각) · 없어짐(`ruleItems`), 기록 없는 세션은 공식 문서 규칙으로 어림(`estimateRules` — 홈에서 멈춤 · @가져오기 4단계 · paths 규칙 빼기 · AGENTS.md 는 CLAUDE.md 없을 때) |
+| `lib/rules-api.mjs` | 「읽는 규칙」 경로 `/api/rules` · `/api/rules/open`(둘 다 lock gate): 열 때만 · 내용 없이 · 같이 읽는 세션(잠긴 · 끝난 세션 이름 빼고), 열기는 { key, 번호 } → 서버가 목록에서 다시 찾아 진짜 경로가 홈 안(또는 관리 정책 파일)인 보통 파일만 · 앱은 표에 있는 것만 · 다른 도구는 unsupported |
 | `lib/usage.mjs` | 토큰 수 세기(`usageOf` · `addUsage`) |
 | `lib/status.mjs` | 상태줄 다리가 세션마다 남기는 파일 정리(`pruneStatusFiles`) |
 
@@ -240,7 +243,8 @@
 | `21-slash.js` | 채팅 입력 칸 「/」 자동 완성(맨 앞 「/글자」일 때 목록 · ↑↓ · Enter/Tab 넣기 · Esc 닫기, 목록 밖 명령도 그대로 보낼 수 있음) |
 | `23-lock.js` | 세션 잠금 화면: 잠그기 창 · 패널 잠금 화면(비밀번호 · 남은 시도) · 풀린 동안 남은 시간 + 「지금 잠그기」 · 설정의 「잠긴 세션」 목록 |
 | `24-rename.js` | 세션 정보 창 이름 바꾸기: 저장하면 `/api/cmd/rename`(서버가 `/rename` 을 보냄) · 읽기 전용 이유 · 저장 전 주의 · 「바꾸는 중」 |
-| `25-phrases.js` | 「내 문장」 판(입력 칸 단추): 일상 · 개발 · 명령 탭 · 저장한 틀 · 자주 쓴 묶음 · 저장 편집 · 넣기(입력 칸에만, 첫 {빈칸} 골라 둠 — 보내지 않음) · 쓰는 중인 요청 점검(서버 `/api/phrases/check`) · ↑↓ · Enter · Esc |
+| `25-phrases.js` | 「내 문장」 판(입력 칸 단추): 일상 · 개발 · 명령 탭 · 저장한 틀 → 잘 갖춘 내 요청 → 자주 쓴 지시문 · 저장 편집 · 넣기(입력 칸에만, 첫 {빈칸} 골라 둠 — 보내지 않음) · 입력 칸 아래 실시간 점검 칩(서버 `/api/phrases/check`, 0.35초 · 묻는 중 하나 · 같은 글 안 물음) · 내 말풍선 ☆ 저장 · ↑↓ · Enter · Esc |
+| `26-rules.js` | 「읽는 규칙」 창(⋯ 메뉴): 켤 때 · 열면서 두 덩어리 · 요약 · 줄마다 종류 · 토큰 어림 · 고친 날 · 읽은 뒤 바뀜 · 같이 읽는 세션 · 앱 단추(번호만 보냄) |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
