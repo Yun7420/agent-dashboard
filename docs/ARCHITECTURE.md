@@ -32,7 +32,7 @@
 
 ```
  ┌─────────────── 브라우저 (public/) ───────────────┐
- │ index.html + css/00~12 + js/00-dict ~ 24-rename.js │
+ │ index.html + css/00~12 + js/00-dict ~ 25-phrases.js│
  └───────┬──────────────────────────────▲───────────┘
          │ ① fetch /api/… (쿠키 + 머리글) │ ② SSE /events (2초마다 바뀐 상태)
          ▼                              │
@@ -84,6 +84,7 @@
 | `adapters/claude/changes.mjs` | 이번 턴에 고친 파일 · 실행한 명령(`collectChange` · `attachResult`) · 결과 없는 도구 호출(`trackPending` · `pendingToolOf`) |
 | `adapters/claude/live.mjs` | 떠 있는 세션 공식 목록(`createLiveSessions` — `~/.claude/sessions/<PID>.json`, 옛 버전은 `claude agents --json`) · 모르는 상태 값(`unknownStatuses`) |
 | `adapters/claude/day.mjs` | 오늘 한 일(`daySummary`): 요청 수 · 고친 파일 · 명령 수 · 커밋 · 토큰 |
+| `adapters/claude/mine.mjs` | 「내 문장」 몫 내 요청 읽기(`myPrompts` — promptText 기준, 다른 세션 메시지 · 요약 · 알림 · 중단 · 도구 결과 빼고 새 줄만, 요청마다 그때 폴더) |
 | `adapters/codex.mjs` | Codex 기록의 줄 해석: `scan` · `describe` · `history` 만 있어요(그래서 Codex 는 일부 기능만) |
 
 ### lib — 상태 만들기 (2초 틱)
@@ -105,6 +106,8 @@
 | `lib/dialog.mjs` | 화면 맨 아래를 보고 선택창인지(`hasDialog` · `detectDialog`), 선택지와 커서 위치(`parseOptions`), 승인 단추로 쓸 커서 묶음(`dialogOptions` · `cursorRun` — 화면 `05-approval.js:approvalChoices` 와 같은 규칙). 입력칸(가로줄 + `> `)보다 위는 답변이라 보지 않고, 줄마다 앞 500자만 본다 |
 | `lib/approval.mjs` | 승인 창 맨 위 「허락할 내용」 카드: 종류 · 내용 · 위험 이유(`summarizeTool` · `fileRisks`). 위험은 자르기 전 전체 명령으로 판정한 값(기록 · 화면에서 읽을 때 붙임)을 쓴다 |
 | `lib/command-risk.mjs` | 명령 위험 판정(`commandRisks`): 낱말 단위 — 이름 정리(`/bin/rm` · `\rm` · `"rm"`), 앞에 붙는 명령(sudo · env · xargs …) 건너뛰기, `sh -c` · `eval` 안까지, 다른 삭제(find -delete) · git(push --force · clean -f · checkout .) · 디스크 · 내려받아 실행 · 보이지 않는 글자. 글 길이에 비례, 20만 자 넘으면 앞부분만 |
+| `lib/phrases.mjs` | 「내 문장」 계산(규칙 · 계산만, AI 없음): 짧은 대답 빼기(`isPhrase`) · 비밀 꼴 가리기(`maskSecrets`) · 3그램 묶기 0.6 · 다시 시킴 · {빈칸} 틀(`buildGroups` · `template` — 1만 개 넘으면 최근 3,000개) · 쓰는 중인 요청 점검(`checkPrompt` — 빠진 항목 · 흐린 말 · 비슷했던 내 요청, 효과는 주장하지 않음) |
+| `lib/phrases-api.mjs` | 「내 문장」 경로 `/api/phrases` · `save` · `remove` · `check`: 판을 열 때만 계산(동시에 열어도 한 번 · 요청 수가 그대로면 앞 결과), 잠긴 세션 요청은 모을 때부터 빼고 저장한 틀은 그 세션이 잠기면 숨김, 저장 `~/.agent-dashboard/phrases.json`(600 · writeAtomic · 비밀 가림) |
 | `lib/usage.mjs` | 토큰 수 세기(`usageOf` · `addUsage`) |
 | `lib/status.mjs` | 상태줄 다리가 세션마다 남기는 파일 정리(`pruneStatusFiles`) |
 
@@ -127,7 +130,7 @@
 | `lib/body.mjs` | 요청 본문 읽기(`readBody` · 실패하면 응답까지 하는 `jsonBody`) · 첨부 저장(`saveUpload`) · 실패 응답(`bodyFail`). 너무 큼 413 · 끊김 499 · 디스크 오류 500 을 구분 |
 | `lib/uploads.mjs` | 첨부 폴더 · 25MB 상한 · 14일 지난 첨부 지우기(`pruneUploads`) |
 | `lib/respond.mjs` | 응답 모양(`sendText` · `sendJson`), 시스템 오류를 한국어 문장으로(`friendly`) |
-| `lib/i18n.mjs` · `lib/i18n-en.mjs` · `lib/i18n-en-lock.mjs` | 서버 문구의 언어: 원문은 한국어, 내보낼 때 영어 사전으로(`tr`). 화면 요청은 `X-Dashboard-Lang`(SSE 는 `?lang=`), 브라우저가 바로 연 주소는 Accept-Language, 터미널 · macOS 알림 · 상태줄은 `lib/lang-pref.mjs`(화면 설정에서 고른 값 `~/.agent-dashboard/settings.json` 의 lang, 600 · `/api/lang` → 없으면 `LANG`). ko 만 한국어, 그 밖은 영어 |
+| `lib/i18n.mjs` · `lib/i18n-en.mjs` · `lib/i18n-en-lock.mjs` · `lib/i18n-en-phrases.mjs` | 서버 문구의 언어: 원문은 한국어, 내보낼 때 영어 사전으로(`tr`). 화면 요청은 `X-Dashboard-Lang`(SSE 는 `?lang=`), 브라우저가 바로 연 주소는 Accept-Language, 터미널 · macOS 알림 · 상태줄은 `lib/lang-pref.mjs`(화면 설정에서 고른 값 `~/.agent-dashboard/settings.json` 의 lang, 600 · `/api/lang` → 없으면 `LANG`). ko 만 한국어, 그 밖은 영어 |
 | `lib/validate.mjs` | 요청 값 검사(`isObject` · `validDate` · `KEY_RE`) |
 | `lib/paging.mjs` | 기록을 80개씩 나눠 보내기(`pageHistory`) |
 
@@ -237,6 +240,7 @@
 | `21-slash.js` | 채팅 입력 칸 「/」 자동 완성(맨 앞 「/글자」일 때 목록 · ↑↓ · Enter/Tab 넣기 · Esc 닫기, 목록 밖 명령도 그대로 보낼 수 있음) |
 | `23-lock.js` | 세션 잠금 화면: 잠그기 창 · 패널 잠금 화면(비밀번호 · 남은 시도) · 풀린 동안 남은 시간 + 「지금 잠그기」 · 설정의 「잠긴 세션」 목록 |
 | `24-rename.js` | 세션 정보 창 이름 바꾸기: 저장하면 `/api/cmd/rename`(서버가 `/rename` 을 보냄) · 읽기 전용 이유 · 저장 전 주의 · 「바꾸는 중」 |
+| `25-phrases.js` | 「내 문장」 판(입력 칸 단추): 일상 · 개발 · 명령 탭 · 저장한 틀 · 자주 쓴 묶음 · 저장 편집 · 넣기(입력 칸에만, 첫 {빈칸} 골라 둠 — 보내지 않음) · 쓰는 중인 요청 점검(서버 `/api/phrases/check`) · ↑↓ · Enter · Esc |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
