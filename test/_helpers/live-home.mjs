@@ -41,7 +41,8 @@ export function createLiveHome({ port, prefix = 'ad-testsrv-', ...opts }) {
   for (const s of sessions) {
     const proj = path.join(HOME, '.claude', 'projects', s.cwd.replace(/[^a-zA-Z0-9]/g, '-'));
     fs.mkdirSync(proj, { recursive: true });
-    fs.writeFileSync(path.join(proj, `${s.id}.jsonl`), line({ type: 'user', cwd: s.cwd, timestamp: at, message: { role: 'user', content: s.prompt ?? '요청' } }));
+    // 요청 + 끝난 답(턴이 닫힘) — 답이 없으면 기록은 「턴 열림」이라, 공식 상태가 대기여도 1분 동안 작업 중으로 보인다(lib/state.mjs LIVE_LAG_MS)
+    fs.writeFileSync(path.join(proj, `${s.id}.jsonl`), line({ type: 'user', cwd: s.cwd, timestamp: at, message: { role: 'user', content: s.prompt ?? '요청' } }) + line({ type: 'assistant', cwd: s.cwd, timestamp: at, message: { id: `m-${s.id}`, model: 'claude-x', role: 'assistant', content: [{ type: 'text', text: '답' }], stop_reason: 'end_turn' } }));
     if (!s.pid) continue;
     fs.writeFileSync(path.join(HOME, '.claude', 'sessions', `${s.pid}.json`), JSON.stringify({ pid: s.pid, sessionId: s.id, status: s.status, kind: 'interactive' }));
     if (s.pane) panes.push(`${s.pane}\t${s.pid}\t${s.tmuxSession}\n`);

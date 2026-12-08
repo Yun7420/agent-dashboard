@@ -66,7 +66,9 @@ function applyLine(st, d) {
   if (d.type === 'ai-title') st.aiTitle = d.aiTitle;
   if (d.timestamp) st.lastAt = d.timestamp;
   const t = turnStart(d);
-  if (t) {
+  // 중단(Esc) 줄은 요청이 아니라 턴 끝 — 작업 중으로 남으면 공식 상태(대기)와 엇갈렸다(lib/state.mjs). 마지막 요청은 그대로
+  if (t?.prompt.startsWith('[Request interrupted')) st.turnState = 'idle';
+  else if (t) {
     st.lastPrompt = t.prompt;
     st.lastPromptAt = d.timestamp;
     st.lastPromptFrom = t.from; // 다른 세션이 보낸 메시지로 시작한 턴이면 { kind: 'peer', name }

@@ -90,3 +90,23 @@ test('자동 요약 시각: 응답이 아주 많아도(같은 응답 두 줄) �
   const file = makeSession(lines);
   assert.equal(await claude.lastCompact(scanned(file)), Date.parse(lines[1 + 3000 * 2].timestamp));
 });
+
+// 마지막 줄이 64KB 보다 긴데 아직 쓰는 중이면(도구 결과 · api-request-blob 줄은 1MB 넘기도 — 실측 12-08) 예전엔 끝 64KB 에 줄바꿈이 없어
+// 그 앞의 다 쓴 줄까지 하나도 못 읽었다 — 끝에서 거꾸로 줄바꿈을 찾는다. 모두 지어낸 글
+test('마지막 줄이 64KB 보다 길고 아직 쓰는 중이어도 그 앞의 다 쓴 줄까지 읽는다 · 그 줄이 끝나면 이어서', async () => {
+  const file = makeSession([user('긴 작업 시작해 줘'), said('w0', '알겠어요')]);
+  assert.equal((await claude.describe(scanned(file))).turnState, 'idle');
+  const toolUse = { type: 'assistant', timestamp: ts(), message: { id: 'w1', model: 'claude-x', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test' } }], stop_reason: 'tool_use' } };
+  fs.appendFileSync(file, `${JSON.stringify(toolUse)}\n${JSON.stringify({ type: 'api-request-blob', blob: 'x'.repeat(200_000) })}`); // 다 쓴 줄 + 쓰는 중인 200KB 줄
+  const x = await claude.describe(scanned(file));
+  assert.deepEqual([x.turnState, x.lastAt, x.lastTool], ['working', toolUse.timestamp, 'Bash'], '다 쓴 tool_use 줄은 읽었다');
+  fs.appendFileSync(file, `\n${JSON.stringify(said('w2', '끝났어요'))}\n`);
+  assert.equal((await claude.describe(scanned(file))).turnState, 'idle', '그 줄이 끝나면 이어서 읽는다');
+});
+
+test('중단(Esc) 줄은 턴 끝 — 작업 중으로 남지 않는다', async () => {
+  const file = makeSession([user('긴 작업 해 줘'), { type: 'assistant', timestamp: ts(), message: { id: 'i1', model: 'claude-x', content: [{ type: 'tool_use', id: 't9', name: 'Bash', input: {} }], stop_reason: 'tool_use' } }]);
+  assert.equal((await claude.describe(scanned(file))).turnState, 'working');
+  fs.appendFileSync(file, jsonl([{ type: 'user', timestamp: ts(), message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user for tool use]' }] } }]));
+  assert.equal((await claude.describe(scanned(file))).turnState, 'idle');
+});

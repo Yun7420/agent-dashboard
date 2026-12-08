@@ -120,6 +120,20 @@ test('세션 상태: 공식 상태가 우선, 기록이 8초 안에 바뀌었거
   assert.equal(by.gone.tmux, null);
 });
 
+test('공식 상태가 「대기」여도 기록이 턴이 열린 채 1분 안에 쓰였으면 작업 중 · 턴이 닫혔거나 1분 넘게 조용하면 공식 상태 그대로(실사용 0.1.29)', async () => {
+  const records = ['busyrec', 'closed', 'quiet', 'wait'].map((id) => rec(id, { cwdKey: null }));
+  const describe = {
+    busyrec: { title: 'B', cwd: '/w/a', lastAt: ago(2000), turnState: 'working' },
+    closed: { title: 'C', cwd: '/w/a', lastAt: ago(2000), turnState: 'idle' },
+    quiet: { title: 'Q', cwd: '/w/a', lastAt: ago(2 * 60_000), turnState: 'working' },
+    wait: { title: 'W', cwd: '/w/a', lastAt: ago(2000), turnState: 'working' },
+  };
+  const procs = records.map((r, i) => proc(i + 1, { resumeId: r.id }));
+  const live = [['busyrec', 'idle'], ['closed', 'idle'], ['quiet', 'idle'], ['wait', 'waiting']].map(([id, status], i) => ({ pid: i + 1, sessionId: id, status }));
+  const by = Object.fromEntries((await builder({ records, describe, procs, live }).run()).map((s) => [s.id, s.status]));
+  assert.deepEqual(by, { busyrec: 'working', closed: 'idle', quiet: 'idle', wait: 'waiting' });
+});
+
 test('대화 창 크기 추정: 20만 넘음 · 기본 모델이 같은 계열의 [1m] 이면 1M, 아니면 20만(추정 표시)', async () => {
   const ctx = async (model, used, defaultModel) => {
     const { run } = builder({ records: [rec('a')], describe: { a: { title: 'a', cwd: '/w/a', lastAt: ago(0), model, contextUsed: used } }, defaultModel });
