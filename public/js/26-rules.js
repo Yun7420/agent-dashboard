@@ -44,7 +44,7 @@ $('#rules-body').addEventListener('click', async (e) => {
   try { await api(`/api/rules/open?key=${encodeURIComponent(rulesKey)}`, { i: Number(b.dataset.ruleOpen), app: b.dataset.app }); } catch (err) { toast(err.message); }
 });
 
-// 조직도 「규칙 보기」(상태 칩 줄 끝 단추 · 기본 끔 · pref.rulesMap 기억): 칸 아래 테두리에 꼬리표 — Claude Code 칸은 내 규칙, 폴더 칸은 그 폴더 안 규칙 파일
+// 조직도 「규칙 보기」(상태 칩 줄 끝 단추 · 기본 켬 · pref.rulesMap 기억): 칸 아래 테두리에 꼬리표 — Claude Code 칸은 내 규칙, 폴더 칸은 그 폴더 안 규칙 파일
 // (+ 「위 n」 폴더 밖 · 위 폴더 파일), 세션 칸은 기억(읽은 뒤 바뀌면 경고색). 꼬리표를 누르면 위의 「읽는 규칙」 창. 위 파일을 같이 읽는 폴더는
 // 폴더 칸에 올리거나 초점이 갔을 때만 점선으로 잇는다(늘 그리면 도구 → 폴더 선과 엇갈림 — 시안 실측). 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
 const RMAP_AGE = 30_000; // 세션들이 그대로면 이만큼 앞 결과
@@ -104,6 +104,7 @@ function rmapLines(dir) {
     $('#viewport').prepend(l);
   }
 }
+pref.rulesMap ??= true; // 기본 켬(사용자 12-08 「조직도에 아직 반영되지 않았네요」 — 기본 끔 · 그림만인 단추라 못 찾음)
 function rmapSync() { const b = $('#rules-toggle'); b.setAttribute('aria-pressed', String(Boolean(pref.rulesMap))); b.classList.toggle('on', Boolean(pref.rulesMap)); rmapDecorate(); }
 $('#rules-toggle').addEventListener('click', () => { pref.rulesMap = !pref.rulesMap; savePref(); rmapSync(); });
 // 조직도를 다시 그리면(03-graph.js setHtml — 같은 글이면 그대로) 꼬리표를 다시 붙인다. 꼬리표는 칸 안이라 이 감시(바로 아래 자식만)에 안 걸리고,

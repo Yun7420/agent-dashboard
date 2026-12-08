@@ -115,21 +115,30 @@
 .phr-live .lc.ok { color: var(--on-status); background: var(--ok); border-color: var(--ok); font-weight: 600; } /* 검증된 항목은 초록 채움 + ✓ (색만으로 가르지 않게 글리프 그대로) — 테두리만이라 잘 안 보였다(12-08) */
 .phr-live .lc.warn { color: var(--working-text); border-color: color-mix(in srgb, var(--working) 45%, transparent); }
 .phr-live .lc.sum { display: none; }
-/* 「내 문장」 패널 안 오른쪽 목록(27-phrases-side.js): 대화 · 기록 · 승인 칸만 목록 폭만큼 비키고, 입력 칸은 전체 폭. 위 · 아래 자리는 js 가 머리 · 입력 칸 높이로 */
-#tab-phr { display: none; } /* 넓은 화면은 목록 — 탭은 좁은 화면만(12-narrow) */
-#drawer.side > :is(#now-view, #log-view, #phr-view, #approval, .lock-bar) { margin-right: var(--side-w); }
-#drawer { --side-w: 190px; }
-.phr-side { position: absolute; right: 0; width: var(--side-w); display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); }
+/* 「내 문장」 옆 칸(27-phrases-side.js): 세션 패널 오른쪽 여백(padding)에 넷째 칸 — 패널 사각형이 그만큼 넓어져 조직도가 저절로 비킨다.
+   조직도가 너무 좁아질 때는 여백 없이 패널 왼쪽 바깥(조직도 위)에 겹쳐 띄운다(.over) */
+#tab-phr { display: none; } /* 넓은 화면은 옆 칸 — 탭은 좁은 화면만(12-narrow) */
+#drawer.side-dock { box-sizing: content-box; padding-right: var(--side-w); }
+.phr-side { position: absolute; top: 0; bottom: 0; right: 0; width: var(--side-w, 280px); display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); z-index: var(--z-raised); }
+.phr-side.over { position: fixed; right: auto; bottom: auto; z-index: var(--z-pop); border-right: 1px solid var(--border); box-shadow: var(--shadow-panel); } /* 자리는 27-phrases-side.js 가(패널 왼쪽 바깥) */
 .phr-side[hidden] { display: none; }
-.ps-h { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2); border-bottom: 1px solid var(--border); }
-.ps-h select { flex: 1; min-width: 0; height: 28px; font-size: var(--fs-sm); }
-.ps-b { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-1) var(--sp-2) var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
-.ps-b h5 { margin: var(--sp-2) 0 2px; font-size: var(--fs-2xs); color: var(--faint); font-weight: 600; }
-.ps-r { display: flex; align-items: flex-start; gap: 2px; border-radius: 6px; }
+.phr-side .head-top h2 { max-width: none; } /* 머리 · 제목은 세션 패널 머리(#drawer .head)와 같은 규칙 — 이름 칸 34% 상한만 뗀다 */
+.ps-grip { position: absolute; top: 0; bottom: 0; left: -3px; width: 6px; cursor: col-resize; outline: none; z-index: var(--z-raised); }
+.ps-grip:hover, .ps-grip:focus-visible { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+/* 한 세로줄(왼쪽 끝 = 오른쪽 끝 = 칸 안쪽 여백 --sp-4) · 간격 셋: 구역 사이 --sp-4 > 항목 사이 --sp-2 > 항목 안 줄 사이 --sp-1 */
+.ps-b { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
+.ps-proj { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ps-proj .seg { width: 100%; height: auto; flex-wrap: wrap; } /* 칩이 칸보다 많으면 다음 줄로(줄이면 모두 「proje…」 가 됐다) — 오른쪽 끝을 넘지 않게 */
+.ps-proj .seg .tab { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-proj select { width: 100%; height: 28px; font-size: var(--fs-sm); }
+.ps-sec { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ps-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ps-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; margin: 0 calc(-1 * var(--sp-2)); padding: 2px var(--sp-2); border-radius: 6px; } /* 바탕 강조만 바깥으로 — 글은 구역 이름과 같은 x */
 .ps-r:hover, .ps-r:focus-within { background: var(--surface-2); }
-.ps-t { all: unset; flex: 1; min-width: 0; padding: 0 var(--sp-2); margin: var(--sp-1) 0; /* 위 · 아래 여백을 padding 으로 두면 두 줄 자르기 아래로 셋째 줄이 반쯤 보인다 */ font-size: var(--fs-sm); color: var(--text); line-height: 1.4; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; border-radius: 6px; }
-.ps-t:focus-visible { box-shadow: inset 2px 0 0 var(--accent); }
-.ps-r .icon-btn { flex: none; opacity: 0; }
+.ps-t { all: unset; grid-column: 1; min-width: 0; font-size: var(--fs-md); color: var(--text); line-height: 1.5; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; border-radius: 4px; } /* 긴 글은 두 줄 말줄임 하나로 */
+.ps-t:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.ps-r .icon-btn { grid-column: 2; grid-row: 1; opacity: 0; }
 .ps-r:hover .icon-btn, .ps-r:focus-within .icon-btn { opacity: 1; }
-.phr-side .blank { padding: 0 var(--sp-1); border-radius: 4px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); font-size: var(--fs-xs); }
+.ps-r .phr-m { grid-column: 1; }
+.phr-side .blank { padding: 0 var(--sp-1); border-radius: 4px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); font-size: var(--fs-sm); }
 #phr-side-btn.on { color: var(--accent-text); background: var(--surface-2); }
