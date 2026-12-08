@@ -1,5 +1,5 @@
 // 「내 문장」 옆 칸(public/js/27-phrases-side.js, 브라우저 없이 node:vm): 기본 닫힘 · 열면 기억 · 조직도 자리가 되면 패널 오른쪽 여백에 자리 잡고, 모자라면 겹쳐 띄움 ·
-// 좁은 화면은 칸 없음(탭) · 열면 입력 칸 위 「자주」 줄 숨김 · 폭 220~420 · 프로젝트 칩 차례 · 누르면 넣기만(보내지 않음) · Esc 는 입력 칸으로
+// 좁은 화면은 칸 없음(탭) · 열면 입력 칸 위 「자주」 줄 숨김 · 폭 220~420 · 고른 세션 프로젝트 몫만 · 누르면 넣기만(보내지 않음) · Esc 는 입력 칸으로
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
@@ -16,14 +16,12 @@ const calls = [];
 const g = browserStub({ document: { querySelector: el, addEventListener() {}, hidden: true }, Event: class { constructor(type) { this.type = type; } }, setTimeout: () => 0, clearTimeout() {}, innerWidth: 1368, window: { addEventListener() {} } });
 const { run, ctx } = loadFront(['00-md.js', '01-core.js', '25-phrases.js', '27-phrases-side.js'], g);
 ctx.__calls = calls;
-run('apiFetch = async (p) => { __calls.push(p); return { ok: true, text: async () => "{}", headers: { get: () => "" } }; }; toast = () => {}; setTab = (t) => { drawerTab = t; }; asideW = () => 296;');
-ctx.__data = {
+run('apiFetch = async (p) => { __calls.push(p); return { ok: true, text: async () => JSON.stringify(__data), headers: { get: () => "" } }; }; toast = () => {}; setTab = (t) => { drawerTab = t; }; asideW = () => 296;');
+ctx.__data = { // 서버가 고른 세션 프로젝트 몫만(lib/phrases-api.mjs)
+  root: '~/w/a',
   saved: [{ id: 's1', kind: 'dev', root: '~/w/a', text: '{파일} 고치고 테스트 돌려 줘', keys: [] }],
-  projects: [
-    { root: '~/w/b', groups: [{ id: 'gb', kind: 'dev', count: 3, reask: 0, text: '다른 요청', keys: [] }], wellFormed: [] },
-    { root: '~/w/a', groups: [{ id: 'g1', kind: 'dev', count: 4, reask: 0, text: '자주 쓴 요청 정리해 줘', keys: ['claude:a'] }], wellFormed: [] },
-  ],
-  commands: [], examples: [],
+  groups: [{ id: 'g1', kind: 'dev', count: 4, reask: 0, text: '자주 쓴 요청 정리해 줘', keys: ['claude:a'] }],
+  wellFormed: [], commands: [{ id: 'c1', kind: 'cmd', count: 3, reask: 0, text: '/compact', keys: [] }],
 };
 run(`state = { home: '/Users/me', sessions: [{ key: 'claude:a', cwd: '/Users/me/w/a' }] }; selected = 'claude:a'; phr.data = __data;`);
 const side = el('#phr-side'), strip = el('#phr-strip');
@@ -33,13 +31,13 @@ test('기본 닫힘(저장값 없음) — 「자주」 줄은 보임', () => {
   assert.deepEqual([side.hidden, run('phr.side'), strip.hidden], [true, false, false]);
 });
 
-test('열면 기억 · 1368 이면 패널 오른쪽 여백에 자리(조직도가 비킴) · 「자주」 줄 숨김 · 프로젝트 칩은 이 세션 프로젝트 먼저 · 줄 차례', () => {
+test('열면 기억 · 1368 이면 패널 오른쪽 여백에 자리(조직도가 비킴) · 「자주」 줄 숨김 · 프로젝트 고르기 없이 줄 차례 · 「명령」 은 접힌 구역', () => {
   el('#phr-side-btn').on.click.forEach((f) => f());
   assert.equal(run('pref.phrSide'), true);
   assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over'), strip.hidden], [false, true, false, true]);
-  assert.deepEqual([...side.innerHTML.matchAll(/data-side-proj="([^"]+)"/g)].map((m) => m[1]), ['~/w/a', '~/w/b', 'cmd'], '프로젝트 칩: 이 세션 프로젝트 → 다른 프로젝트 → 명령');
-  assert.match(side.innerHTML, /aria-selected="true"[^>]*data-side-proj="~\/w\/a" title="~\/w\/a · 이 세션">a</);
-  assert.deepEqual([...side.innerHTML.matchAll(/class="ps-t" data-side="(\d)" title="([^"]+)"/g)].map((m) => m[2]), ['{파일} 고치고 테스트 돌려 줘', '자주 쓴 요청 정리해 줘']);
+  assert.doesNotMatch(side.innerHTML, /data-side-proj|role="tablist"/, '프로젝트 고르기 없음 — 고른 세션 프로젝트 몫만');
+  assert.match(side.innerHTML, /<details class="phr-cmd ps-sec"><summary class="chg-h">명령 1<\/summary>/, '「명령」 은 맨 아래 접힌 구역');
+  assert.deepEqual([...side.innerHTML.matchAll(/class="ps-t" data-side="(\d)" title="([^"]+)"/g)].map((m) => m[2]), ['{파일} 고치고 테스트 돌려 줘', '자주 쓴 요청 정리해 줘', '/compact']);
 });
 
 test('조직도가 160 보다 좁아지면 자리를 잡지 않고 겹쳐 띄움 · 다시 넓어지면 자리 · 좁은 화면(860 이하)은 칸 없음 · 폭은 220~420', () => {

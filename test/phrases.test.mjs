@@ -1,7 +1,7 @@
 // 「내 문장」 계산(lib/phrases.mjs): 짧은 대답 빼기 · 비밀 꼴 가리기 · 정규화 · 묶기(0.6) · 다시 시킴 · {빈칸} 틀 · 많을 때 최근 3,000개 — 모두 지어낸 글
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ownText, isInstruction, maskSecrets, normalize, similarity, template, buildGroups, buildProjects, MASK } from '../lib/phrases.mjs';
+import { ownText, isInstruction, maskSecrets, normalize, similarity, template, buildGroups, splitProjects, projectGroups, commandGroups, MASK } from '../lib/phrases.mjs';
 
 test('ownText: 붙여 넣은 덩어리(닫는 꼬리가 없어도) · 셸 입출력 · 첨부 자리는 떼고 내가 친 말만', () => {
   assert.equal(ownText('이거 봐 줘 <pasted_content id="a">남의 긴 글</pasted_content> 어때?'), '이거 봐 줘 어때?');
@@ -99,15 +99,16 @@ test('checkPrompt 꼴 모음: 항목마다 흔한 꼴은 그 항목 ✓, 아무 
   assert.deepEqual(checkPrompt(user).have, ['purpose', 'context', 'format', 'scope', 'done']);
 });
 
-test('buildProjects: 요청마다 친 때 폴더의 프로젝트로(한 세션이 옮겨 가도) · 두 번이면 묶음(0.5) · 명령은 한 묶음 · 요청 없는 프로젝트 · 폴더 모름은 빠짐 · 최근 순', () => {
+test('splitProjects: 요청마다 친 때 폴더의 프로젝트로(한 세션이 옮겨 가도) · 명령은 한 덩어리 · 폴더 모름은 빠짐 / projectGroups 는 두 번이면 묶음(0.5) · commandGroups 는 프로젝트를 가리지 않음', () => {
   const at = (i) => 1_000 + i * 60_000;
   const it = (i, text, cwd) => ({ at: at(i), text, cwd });
-  const r = buildProjects([
+  const { byRoot, commands } = splitProjects([
     { key: 'claude:a', items: [it(0, 'a.js 테스트 돌리고 원인만 알려 줘', '/w/x'), it(1, 'b.js 테스트 돌리고 원인만 알려 줘', '/w/x/sub'), it(2, '/compact', '/w/x'), it(3, '회의록 요약해 줘 — 결론 먼저', '/w/y'), it(4, '아무 폴더 없는 요청을 정리해 줘', null)] },
     { key: 'claude:b', items: [it(5, '/compact', '/w/y'), it(6, '회의록 요약해 줘 — 결론 먼저 짧게', '/w/y')] },
   ], { rootOf: (cwd) => (cwd ? cwd.split('/').slice(0, 3).join('/') : null) });
-  assert.deepEqual(r.projects.map((p) => [p.root, p.groups.map((g) => g.count)]), [['/w/y', [2]], ['/w/x', [2]]], '최근 순 · 하위 폴더도 같은 프로젝트 · 두 번이면 묶음');
-  assert.deepEqual(r.projects[0].groups[0].keys.sort(), ['claude:a', 'claude:b']);
-  assert.deepEqual(r.commands.map((g) => [g.text, g.count]), [['/compact', 2]], '프로젝트가 달라도 명령은 한 묶음');
-  assert.equal(r.total, 6, '폴더 모름은 빠짐');
+  assert.deepEqual([...byRoot.keys()].sort(), ['/w/x', '/w/y'], '하위 폴더도 같은 프로젝트 · 폴더 모름은 빠짐');
+  assert.deepEqual(projectGroups(byRoot.get('/w/x')).groups.map((g) => g.count), [2], '두 번이면 묶음');
+  assert.deepEqual(projectGroups(byRoot.get('/w/y')).groups[0].keys.sort(), ['claude:a', 'claude:b']);
+  assert.deepEqual(commandGroups(commands).map((g) => [g.text, g.count]), [['/compact', 2]], '프로젝트가 달라도 명령은 한 묶음');
+  assert.deepEqual(projectGroups(undefined).groups, [], '요청 없는 프로젝트');
 });

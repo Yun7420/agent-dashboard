@@ -72,15 +72,9 @@
 .sl-src { flex: none; font-size: var(--fs-xs); color: var(--faint); }
 .sl-desc { flex: 1 1 0; min-width: 0; font-size: var(--fs-sm); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--working-text); }
-/* 「내 문장」 탭(25-phrases.js): 프로젝트 탭 줄 · 줄(저장한 틀 · 잘 갖춘 · 자주 쓴 묶음) · 저장 편집 · 비슷했던 내 요청 / 입력 칸 위 「자주」 줄 */
+/* 「내 문장」 탭(25-phrases.js — 좁은 화면): 줄(저장한 틀 · 잘 갖춘 · 자주 쓴 묶음) · 접힌 「명령」 · 저장 편집 · 비슷했던 내 요청 / 입력 칸 위 「자주」 줄 */
 .phr-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); overflow: hidden; }
 .phr-view[hidden] { display: none; }
-.phr-top { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.phr-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); min-width: 0; }
-.phr-tabs .tab { height: 28px; padding: 0 var(--sp-3); border-radius: 999px; background: transparent; border-color: var(--border-strong); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
-.phr-tabs .tab[aria-selected="true"] { background: var(--surface-3); border-color: var(--surface-3); color: var(--text); font-weight: 600; }
-.phr-tabs .tab small { color: var(--faint); font-weight: 400; font-size: var(--fs-xs); }
-.phr-more { flex: none; height: 28px; max-width: 12em; font-size: var(--fs-sm); }
 .phr-list { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); overflow-y: auto; min-height: 0; }
 .phr-foot { margin: 0; color: var(--faint); font-size: var(--fs-xs); }
 .phr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: 8px; outline: none; }
@@ -100,6 +94,9 @@
 .phr-edit .row small { flex: 1 1 12em; color: var(--faint); font-size: var(--fs-xs); }
 .phr-edit .row button { height: var(--ctl-h); white-space: nowrap; }
 .phr-check[hidden] { display: none; }
+.phr-cmd { display: flex; flex-direction: column; gap: var(--sp-2); } /* 「명령」 구역(접힌 채 — 25 · 27 공용), 소제목은 .chg-h */
+.phr-list > .phr-cmd { margin-top: var(--sp-3); }
+.phr-cmd > summary { display: list-item; list-style-position: inside; cursor: pointer; } /* 「실행한 명령」(.chg-cmds) 처럼 기본 ▸ 표시 — 안쪽에 둬서 왼쪽 끝 x 그대로 */
 .phr-note { margin: 0; font-size: var(--fs-xs); color: var(--faint); line-height: 1.6; display: flex; align-items: center; gap: var(--sp-2); }
 .phr-ex { padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); color: var(--dim); font-size: var(--fs-sm); line-height: 1.55; overflow-wrap: anywhere; }
 .phr-ex b { color: var(--text); font-weight: 600; }
@@ -127,10 +124,6 @@
 .ps-grip:hover, .ps-grip:focus-visible { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 /* 한 세로줄(왼쪽 끝 = 오른쪽 끝 = 칸 안쪽 여백 --sp-4) · 간격 셋: 구역 사이 --sp-4 > 항목 사이 --sp-2 > 항목 안 줄 사이 --sp-1 */
 .ps-b { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
-.ps-proj { display: flex; flex-direction: column; gap: var(--sp-2); }
-.ps-proj .seg { width: 100%; height: auto; flex-wrap: wrap; } /* 칩이 칸보다 많으면 다음 줄로(줄이면 모두 「proje…」 가 됐다) — 오른쪽 끝을 넘지 않게 */
-.ps-proj .seg .tab { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ps-proj select { width: 100%; height: 28px; font-size: var(--fs-sm); }
 .ps-sec { display: flex; flex-direction: column; gap: var(--sp-2); }
 .ps-list { display: flex; flex-direction: column; gap: var(--sp-2); }
 .ps-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; margin: 0 calc(-1 * var(--sp-2)); padding: 2px var(--sp-2); border-radius: 6px; } /* 바탕 강조만 바깥으로 — 글은 구역 이름과 같은 x */
