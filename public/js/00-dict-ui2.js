@@ -154,6 +154,9 @@ const KO_UI2 = {
   "Sessions that message this one by name (SendMessage) may lose the connection": "다른 세션이 이 이름으로 연락(SendMessage)하고 있으면 끊길 수 있어요",
   // 「읽는 규칙」(26-rules.js)
   "Auto memory": "기억",
+  "Auto memory · changed": "기억 · 바뀜",
+  "up {n}": "위 {n}",
+  "My rules {n} · ~{tok}": "내 규칙 {n} · ~{tok}",
   "Policy": "관리 정책",
   "Subfolder": "하위 폴더",
   "gone": "없어짐",

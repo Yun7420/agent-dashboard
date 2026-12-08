@@ -76,3 +76,11 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 #dir-menu .dm-path { font-size: var(--fs-xs); color: var(--faint); padding: var(--sp-1) var(--sp-2) var(--sp-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dir-menu button { text-align: left; margin-top: var(--sp-1); }
 .node.proj:hover rect { stroke: var(--accent); }
+/* 조직도 「규칙 보기」 꼬리표(26-rules.js): 칸 아래 테두리에 걸침 — 폴더 칸 점선 · 그림자를 물려받지 않게 .node.group 보다 구체적으로 */
+.node .rb rect, .node.group .rb rect, .node.proj:hover .rb rect { fill: var(--surface); stroke: var(--border-strong); stroke-dasharray: none; filter: none; }
+.node .rb text { fill: var(--dim); font-size: var(--fs-2xs); font-weight: 500; }
+.node .rb { cursor: pointer; outline: none; }
+.node .rb:hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
+.node .rb.chg rect, .node.group .rb.chg rect { stroke: var(--working); } .node .rb.chg text { fill: var(--working-text); }
+.rl-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }
+.rules-toggle.on { color: var(--accent-text); background: var(--surface-2); }

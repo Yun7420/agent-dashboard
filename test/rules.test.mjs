@@ -112,3 +112,41 @@ test('입구: 기록 목록(내용 없이) · 같이 읽는 세션(잠긴 · 끝
   assert.equal(opened.length, 1);
   assert.equal((await call(api, '/api/rules?key=claude:a', post({}))).code, 404, 'GET 경로에 POST 는 없는 주소');
 });
+
+test('묶음 /api/rules/map: 끝난 · 잠긴 세션은 빼고 계산(그 key · 그 세션만 읽는 파일이 한 글자도 없음 — 이름으로 잠근 것도) · 풀면 나옴 · 나 파일은 한 번 · 폴더 안 / 밖 · 기억 바뀜 · 내용 없음', async () => {
+  const home = tmpDir('ad-rules-map-');
+  const w = (p, text = '규칙 본문 비밀') => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); return p; };
+  const user = w(path.join(home, '.claude', 'CLAUDE.md')), up = w(path.join(home, 'work', 'CLAUDE.md'));
+  const appA = w(path.join(home, 'work', 'a', 'CLAUDE.md')), secretOnly = w(path.join(home, 'work', 'hidden-proj', 'CLAUDE.md'));
+  const mem = w(path.join(home, '.claude', 'projects', 'x', 'memory', 'MEMORY.md'));
+  const f = (p, type, chars = 30) => ({ path: p, type, chars });
+  const recs = {
+    a: { files: [f(user, 'User'), f(up, 'Project'), f(appA, 'Project', 300), f(mem, 'AutoMem')], nested: [], at: 0 },
+    s: { files: [f(user, 'User'), f(up, 'Project'), f(secretOnly, 'Project')], nested: [], at: 0 },
+    n: { files: [f(user, 'User'), f(secretOnly, 'Project')], nested: [], at: 0 },
+    e: { files: [f(secretOnly, 'Project')], nested: [], at: 0 },
+  };
+  const adapter = { id: 'claude', scan: async () => Object.keys(recs).map((id) => ({ id })), rules: async (s) => recs[s.id] };
+  const sessions = [
+    { key: 'claude:a', title: 'A', tool: 'claude', status: 'idle', cwd: path.join(home, 'work', 'a') },
+    { key: 'claude:s', title: 'S', tool: 'claude', status: 'idle', cwd: path.join(home, 'work', 'hidden-proj') },
+    { key: 'claude:n', title: '이름으로 잠근 세션', tool: 'claude', status: 'idle', cwd: path.join(home, 'work', 'hidden-proj') },
+    { key: 'claude:e', title: 'E', tool: 'claude', status: 'ended', cwd: path.join(home, 'work', 'hidden-proj') },
+  ];
+  let locked = new Set(['claude:s']);
+  let clock = 0;
+  const api = createRulesApi({ demo: false, adapters: [adapter], sessions: () => sessions, isLocked: (s) => locked.has(s.key) || s.title === '이름으로 잠근 세션', openFile: async () => {}, home, claudeDir: path.join(home, '.claude'), now: () => clock });
+  const r = await call(api, '/api/rules/map');
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.json.sessions.map((x) => x.key), ['claude:a'], '끝난 세션 · 잠긴 세션(key · 이름) 빠짐');
+  assert.doesNotMatch(r.text, /claude:s|claude:n|claude:e|hidden-proj|이름으로|규칙 본문/, '잠긴 세션 몫 · 파일 내용은 한 글자도 없다');
+  assert.equal(r.json.user.length, 1);
+  const a = r.json.sessions[0];
+  assert.deepEqual([a.own.map((x) => x.tokens), a.up.length, a.memory], [[100], 1, { tokens: 10, changed: false }], '폴더 안은 own(토큰 어림) · 위 폴더는 up · 기억');
+  locked = new Set();
+  clock += 20_000; // 앞 결과 간직 시간(10초)이 지나고, 세션 묶음도 달라졌다
+  const open = await call(api, '/api/rules/map?');
+  assert.deepEqual(open.json.sessions.map((x) => x.key), ['claude:a', 'claude:s'], '풀면 나옴(이름으로 잠근 것은 그대로 빠짐)');
+  assert.match(open.text, /hidden-proj/);
+  assert.equal((await call(api, '/api/rules/map', post({}))).code, 404, 'GET 만');
+});

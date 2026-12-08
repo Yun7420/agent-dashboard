@@ -87,6 +87,8 @@
     <button type="button" data-st="working" title="Open a working session"><span class="dot-s working"></span><span class="sl">Working</span><b id="n-working">0</b></button>
     <button type="button" data-st="idle" title="Open an idle session"><span class="dot-s idle"></span><span class="sl">Idle</span><b id="n-idle">0</b></button>
     <button type="button" data-st="ended" title="Show ended sessions"><span class="dot-s ended"></span><span class="sl">Ended</span><b id="n-ended">0</b></button>
+    <!-- 조직도 「규칙 보기」(26-rules.js): 칸마다 읽는 규칙 꼬리표 켜기 · 끄기(기본 끔 · 기억) — 글자 없이 그림만(상태 칩 이름이 줄어들지 않게) -->
+    <button type="button" id="rules-toggle" class="rules-toggle" aria-pressed="false" aria-label="Rules" title="Show the rules each session reads on the chart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg></button>
   </div>
   <div class="kinds" id="kinds" aria-label="Agent kinds"></div>
   <!-- 범례 Claude Code 항목에 마우스를 올리면: 창마다 남은 양 · 초기화 시각 + 「사용 한도 보기」 스위치(11-usage.js) -->

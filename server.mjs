@@ -75,7 +75,7 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
 // 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림
 const phrases = createPhrasesApi({ demo: DEMO, demoPhrases: demo.demoPhrases, adapters, isLocked: (s) => lock.isLocked(s), hasLocks: () => lock.hasLocks() }); // 「내 문장」 — 잠긴 세션 요청은 모을 때부터 뺌
-const rules = createRulesApi({ demo: DEMO, demoRules: demo.demoRules, adapters, sessions: () => feed.latest()?.sessions ?? [], isLocked: (s) => lock.isLocked(s), openFile }); // 「읽는 규칙」 — 경로는 lock gate(KEYED_PATHS)
+const rules = createRulesApi({ demo: DEMO, demoRules: demo.demoRules, demoRulesMap: demo.demoRulesMap, adapters, sessions: () => feed.latest()?.sessions ?? [], isLocked: (s) => lock.isLocked(s), openFile }); // 「읽는 규칙」 — 경로는 lock gate(KEYED_PATHS)
 const lock = createLockApi({ cookieName: auth.cookieName, findSession, sessions: () => feed.latest()?.sessions ?? [], titleOf: (k) => history.titleOf(k) });
 const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: (s, req) => (req ? lock.deniedFor(req)(s) : lock.isLocked(s)) }); // 검색 · 오늘 한 일: 이 브라우저가 그 세션을 풀었으면 보임
 
