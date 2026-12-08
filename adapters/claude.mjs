@@ -15,6 +15,7 @@ import { collectChange, attachResult, trackPending } from './claude/changes.mjs'
 import { createLiveSessions } from './claude/live.mjs';
 import { daySummary } from './claude/day.mjs';
 import { newRecordCount, watchRecordLine, formatIssues } from './claude/format.mjs';
+import { myPrompts } from './claude/mine.mjs';
 export { unknownStatuses } from './claude/live.mjs'; // 환경 점검 「세션 상태 값」 줄(server.mjs → lib/env.mjs)
 
 // 기본 계정 + 설정한 다른 계정 폴더(DASHBOARD_CLAUDE_DIRS, lib/accounts.mjs). 세션 ID 는 UUID 라 계정이 달라도 열쇠(claude:<ID>)가 겹치지 않는다
@@ -290,5 +291,6 @@ export default {
 
   // 하루 동안 한 일(adapters/claude/day.mjs)
   daySummary,
+  myPrompts, // 「내 문장」 — 내가 친 요청만(adapters/claude/mine.mjs)
   formatIssues, // 환경 점검 「기록 형식」 · 「세션 파일 형식」 줄(adapters/claude/format.mjs)
 };

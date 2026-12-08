@@ -38,6 +38,7 @@ import { createNotifyApi } from './lib/notify-api.mjs';
 import { createLiveFeed } from './lib/live-feed.mjs';
 import { startHousekeeping } from './lib/housekeeping.mjs';
 import { createHistoryApi } from './lib/history-api.mjs';
+import { createPhrasesApi } from './lib/phrases-api.mjs';
 import { createCommandsRoute } from './lib/slash-commands.mjs';
 import { createUsageBridge, STATUS_DIR } from './lib/usage-bridge.mjs';
 import * as demo from './lib/demo.mjs';
@@ -72,6 +73,7 @@ const { buildState, projectName, dialogIssues } = createStateBuilder({
 
 // ---------- 프롬프트 기록 · 검색 · 오늘 한 일 (lib/history-api.mjs) ----------
 // 세션 잠금(lib/lock-api.mjs · session-lock.mjs): 잠긴 세션에 닿는 길을 이 서버에서 막는다 — SSE 판 · key 경로 · 명령 · 검색 · 알림
+const phrases = createPhrasesApi({ demo: DEMO, demoPhrases: demo.demoPhrases, adapters, isLocked: (s) => lock.isLocked(s), hasLocks: () => lock.hasLocks() }); // 「내 문장」 — 잠긴 세션 요청은 모을 때부터 뺌
 const lock = createLockApi({ cookieName: auth.cookieName, findSession, sessions: () => feed.latest()?.sessions ?? [], titleOf: (k) => history.titleOf(k) });
 const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, sessions: () => feed.latest()?.sessions ?? [], projectName, hidden: (s, req) => (req ? lock.deniedFor(req)(s) : lock.isLocked(s)) }); // 검색 · 오늘 한 일: 이 브라우저가 그 세션을 풀었으면 보임
 
@@ -191,6 +193,7 @@ const ROUTES = [
   { path: '/api/search', handler: history.getSearch },
   { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
   { path: '/api/pane', handler: getPane },
+  { prefix: '/api/phrases', handler: phrases.route }, // 「내 문장」: 묶음 · 저장한 틀(lib/phrases-api.mjs)
   { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
