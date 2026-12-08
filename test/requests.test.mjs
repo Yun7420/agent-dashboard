@@ -82,3 +82,11 @@ test('Esc 는 퍼지지 않고 입력 칸으로 · 닫기 단추는 기억을 �
   side.on.click.forEach((f) => f({ target: { closest: (q) => (q === '[data-side-fold]' ? {} : null) } }));
   assert.deepEqual([run('pref.reqSide'), side.hidden], [false, true]);
 });
+
+test('카드 모양(css): 요청 글 · 보조 줄 모두 한 줄 말줄임 — 두 줄 자리 · 두 줄 말줄임 없음(사용자 12-08 「한 줄 … 으로」)', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../public/css/04-drawer.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rq-card > \* \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
+  const rqT = css.match(/^\.rq-t \{[^}]*\}/m)[0];
+  assert.doesNotMatch(rqT, /line-clamp|white-space: normal|[{;]\s*height:/, '요청 글은 한 줄(줄바꿈 · 두 줄 자리 없음)');
+});

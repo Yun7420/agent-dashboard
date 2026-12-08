@@ -187,7 +187,7 @@
 .rq-card:hover { border-color: var(--border-strong); }
 .rq-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rq-card > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 한 줄 말줄임 — 보조 줄 */
-.rq-t { font-size: var(--fs-md); color: var(--text); line-height: 1.5; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 3em; } /* 늘 두 줄 자리(한 줄이어도 — 카드 높이를 같게) · 두 줄 말줄임 · 낱말 중간에서 줄 바꾸지 않음 */
+.rq-t { font-size: var(--fs-md); color: var(--text); line-height: 1.5; } /* 요청 글도 한 줄 말줄임(위 .rq-card > * — 사용자 12-08 「한 줄 … 으로」) */
 .rq-card:is(.done, .x) .rq-t { color: var(--dim); }
 .rq-m { font-size: var(--fs-xs); color: var(--faint); } .rq-m .st { font-weight: 600; }
 .rq-card.cur .st { color: var(--working-text); } .rq-card.wait .st { color: var(--waiting-text); }
