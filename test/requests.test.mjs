@@ -58,6 +58,9 @@ test('카드: 모두 같은 꼴(글 + 보조 한 줄, 이름표 줄 없음) · �
   assert.equal(cards()[0].cls, 'wait', '승인 필요면 ⏸ — 맨 위만');
   run("state.sessions[0].status = 'idle'; reqRender()");
   assert.equal(cards()[0].cls, 'done');
+  run("state.sessions[0].status = 'background'; reqRender()");
+  assert.equal(cards()[0].cls, 'done', '백그라운드 명령만 도는 중 = 턴 끝남(✓) — 턴 중엔 공식 상태가 busy');
+  assert.doesNotMatch(side.innerHTML, /하는 중/, '머리 「하는 중 1」 없음');
 });
 
 test('데이터: 기록 탭이 받은 것(promptLog)만 — 다른 세션 몫이면 그리지 않음 · 처음 30개 + 더 보기는 같은 /api/history 나눠 받기 · 카드 누르면 기록 탭', async () => {

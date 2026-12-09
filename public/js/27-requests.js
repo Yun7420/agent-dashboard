@@ -48,9 +48,10 @@ function reqItems() {
   return { items: out, s };
 }
 const reqDur = (h, now) => { const sec = Math.max(0, Math.round(((now ?? Date.parse(h.end ?? h.at)) - Date.parse(h.at)) / 1000)); const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = String(sec % 60).padStart(2, '0'); return hh ? `${hh}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`; };
-// 상태 · 보조 줄(한 줄 · 넘치면 말줄임): 맨 위 카드는 세션 상태, 나머지는 끝남 / 중단
+// 상태 · 보조 줄(한 줄 · 넘치면 말줄임): 맨 위 카드는 세션 상태, 나머지는 끝남 / 중단.
+// background(백그라운드 명령만 도는 중)는 턴이 끝난 것 — 턴 중엔 명령이 돌아도 공식 상태가 busy(실측 12-09), 답 뒤 묻는 중에 ▶ 로 남았다
 function reqMeta(h, top, s) {
-  const st = h.stopped ? ['x', '✕', t('Stopped')] : top && ['working', 'background'].includes(s?.status) ? ['cur', '▶', t('Working')] : top && s?.status === 'waiting' ? ['wait', '⏸', t('Needs approval')] : ['done', '✓', t('Done')];
+  const st = h.stopped ? ['x', '✕', t('Stopped')] : top && s?.status === 'working' ? ['cur', '▶', t('Working')] : top && s?.status === 'waiting' ? ['wait', '⏸', t('Needs approval')] : ['done', '✓', t('Done')];
   const parts = [reqDur(h, st[0] === 'cur' || st[0] === 'wait' ? Date.now() : null)];
   if (h.from) parts.push(esc(`↙ ${h.from.name}`)); // 보낸 세션은 따로 줄 없이 여기(카드 높이를 같게)
   if (h.edits) parts.push(t('files {n}', { n: h.edits }));
