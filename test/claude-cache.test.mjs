@@ -110,3 +110,22 @@ test('중단(Esc) 줄은 턴 끝 — 작업 중으로 남지 않는다', async (
   fs.appendFileSync(file, jsonl([{ type: 'user', timestamp: ts(), message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user for tool use]' }] } }]));
   assert.equal((await claude.describe(scanned(file))).turnState, 'idle');
 });
+
+test('/compact(로컬 명령) 턴은 결과 줄로 끝 · 압축 앞 도구 호출은 넘어오지 않음 — 실제 기록 줄 순서(경계 → 요약 → 명령 → 결과 → 첨부)', async () => {
+  const file = makeSession([user('목록 화면 고쳐 줘'), { type: 'assistant', timestamp: ts(), message: { id: 'c1', model: 'claude-x', content: [{ type: 'tool_use', id: 'tc1', name: 'Bash', input: { command: 'npm run dev' } }], stop_reason: 'tool_use' } }]);
+  assert.equal((await claude.describe(scanned(file))).pendingTool?.name, 'Bash');
+  const at = ts();
+  fs.appendFileSync(file, jsonl([
+    { type: 'system', subtype: 'compact_boundary', timestamp: at, content: 'Conversation compacted' },
+    { type: 'user', timestamp: at, isCompactSummary: true, isVisibleInTranscriptOnly: true, message: { role: 'user', content: 'This session is being continued from a previous conversation. 요약 글' } },
+    { type: 'user', timestamp: ts(), isMeta: true, message: { role: 'user', content: '<local-command-caveat>Caveat: 지어낸 안내</local-command-caveat>' } },
+    { type: 'user', timestamp: ts(), message: { role: 'user', content: '<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args></command-args>' } },
+    { type: 'user', timestamp: ts(), message: { role: 'user', content: '<local-command-stdout>Compacted</local-command-stdout>' } },
+    { type: 'attachment', timestamp: ts(), attachment: { type: 'file' } },
+    { type: 'attachment', timestamp: ts(), attachment: { type: 'environment' } },
+  ]));
+  const d = await claude.describe(scanned(file));
+  assert.equal(d.lastPrompt, '/compact');
+  assert.equal(d.turnState, 'idle', '결과 줄 = 턴 끝(공식 대기를 1분 보정이 덮지 않게)');
+  assert.equal(d.pendingTool, null, '압축 앞 Bash 가 넘어오지 않음');
+});

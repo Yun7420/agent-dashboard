@@ -61,14 +61,23 @@ const newDescribeState = () => ({
   lastText: null, lastTool: null, turnState: 'idle', lastAt: null, model: null, contextUsed: null,
   changes: { edits: [], commands: [] }, pending: new Map(),
 });
+// 로컬 명령(/compact · /model …)의 결과 줄 — 모델이 답하지 않는 명령이라 이 줄이 그 턴의 끝이다.
+// 예전엔 명령 줄이 턴을 열고 닫는 줄이 없어 작업 중으로 남아, 공식 상태가 대기여도 1분 보정(lib/state.mjs LIVE_LAG_MS)이 작업 중으로 덮었다(실사용 0.1.33 /compact)
+const localDone = (d) => {
+  if (d.type !== 'user' || d.isSidechain) return false;
+  const c = d.message?.content, text = typeof c === 'string' ? c : Array.isArray(c) ? (c.find((x) => x.type === 'text')?.text ?? '') : '';
+  return text.trimStart().startsWith('<local-command-stdout>');
+};
 function applyLine(st, d) {
+  // 압축 경계: 그 앞 도구 호출은 끝났거나 버려진 것 — 승인 카드 · 작업 중 도구로 넘어오지 않게
+  if (d.type === 'system' && d.subtype === 'compact_boundary') st.pending.clear();
   trackPending(d, st.pending);
   if (d.cwd) st.currentDir = d.cwd;
   if (d.type === 'ai-title') st.aiTitle = d.aiTitle;
   if (d.timestamp) st.lastAt = d.timestamp;
   const t = turnStart(d);
   // 중단(Esc) 줄은 요청이 아니라 턴 끝 — 작업 중으로 남으면 공식 상태(대기)와 엇갈렸다(lib/state.mjs). 마지막 요청은 그대로
-  if (t?.prompt.startsWith('[Request interrupted')) st.turnState = 'idle';
+  if (t?.prompt.startsWith('[Request interrupted') || localDone(d)) st.turnState = 'idle';
   else if (t) {
     st.lastPrompt = t.prompt;
     st.lastPromptAt = d.timestamp;
