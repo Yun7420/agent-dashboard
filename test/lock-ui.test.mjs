@@ -31,6 +31,19 @@ test('끼우기: 이 브라우저가 푼 세션만 전체 상태로, 해제가 �
   assert.equal(run(`sealed({ key: 'x' })`), false);
 });
 
+test('끼우기: 풀린 세션을 고르지 않아 전체 상태가 멈춰도 상태 · 시각 · 부하는 SSE 값(옮긴 뒤 「대기 · 2분 전」에 멈추던 것) · 내용 · tmux 는 전체 상태', () => {
+  const full = { ...LOCKED, status: 'idle', lastAt: '2026-12-09T08:28:00Z', lastPrompt: '내용', tmux: { target: '%1' }, subagents: [{ id: 'x' }], unlockedView: true };
+  run(`lockOpen.until.set('claude:s', Date.now() + 60000); lockOpen.full.set('claude:s', ${JSON.stringify(full)});`);
+  const live = { ...LOCKED, status: 'working', lastAt: '2026-12-09T08:30:20Z', load: { cpu: 40 }, tmux: { locked: true }, subagents: [] };
+  const s = JSON.parse(run(`JSON.stringify(lockOverlay({ sessions: [${JSON.stringify(live)}] }).sessions[0])`));
+  assert.deepEqual([s.status, s.lastAt, s.load.cpu], ['working', '2026-12-09T08:30:20Z', 40]);
+  assert.deepEqual([s.lastPrompt, s.tmux.target, s.subagents.length, s.unlockedView], ['내용', '%1', 1, true]);
+  // 고른 세션: 새로 받은 전체 상태를 이미 끼운 상태에 다시 끼워도(pullUnlocked) 새 내용 · SSE 상태
+  run(`state = { sessions: [${JSON.stringify(s)}] }; lockOpen.full.set('claude:s', ${JSON.stringify({ ...full, lastPrompt: '새 내용' })}); lockOverlay(state);`);
+  assert.deepEqual([run('state.sessions[0].lastPrompt'), run('state.sessions[0].status')], ['새 내용', 'working']);
+  run("lockOpen.until.clear(); lockClear(); lockOpen.shut.clear();");
+});
+
 test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요면 「잠금을 풀어 주세요」 · 종료 · 터미널 숨김 / 풀리면 남은 분 · 「지금 잠그기」', () => {
   run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; renderLock();`);
   assert.equal(els['#drawer'].classList.contains('sealed'), true);

@@ -12,14 +12,17 @@ const sealedKey = (key) => sealed(state?.sessions?.find((s) => s.key === key));
 // 카드 · 노드 이름 앞 자물쇠 — 이 브라우저가 푼 세션은 열린 자물쇠
 const lockMark = (s) => (s?.locked ? (s.unlockedView ? LOCK_OPEN_ICON : LOCK_ICON) : '');
 
-// SSE 로 받은 상태에, 이 브라우저가 푼 세션의 전체 상태를 끼운다(그 세션의 해제가 끝났으면 그 세션만 되돌린다)
+// SSE 로 받은 상태에, 이 브라우저가 푼 세션의 전체 상태를 끼운다(그 세션의 해제가 끝났으면 그 세션만 되돌린다).
+// 전체 상태는 고른 세션만 2초마다 새로 받는다(23-lock.js pullUnlocked) — 다른 세션으로 옮기면 멈춘 채라, 잠긴 판에도 오는 상태 · 시각 · 부하는
+// SSE 값을 쓴다. 예전엔 받아 둔 전체 상태가 통째로 덮어 옮긴 뒤 그 세션 줄이 「대기 · 2분 전」에 멈췄다(실사용 0.1.33). tmux · subagents 는 잠긴 판이 비워 보내니 전체 상태 몫
 function lockOverlay(st) {
   if (!st) return st;
   for (const k of [...lockOpen.full.keys()]) if (!lockLive(k)) lockClear(st, k);
   st.sessions = st.sessions.map((s) => {
     if (!s.locked || !lockOpen.full.has(s.key)) return s;
     if (!s.unlockedView) lockOpen.shut.set(s.key, s); // 다시 잠글 때 돌려놓을 잠긴 판
-    return lockOpen.full.get(s.key);
+    const { tmux, subagents, ...live } = (s.unlockedView ? lockOpen.shut.get(s.key) : s) ?? {}; // 이미 끼운 상태를 다시 끼울 땐(pullUnlocked) 마지막 잠긴 판의 값
+    return { ...lockOpen.full.get(s.key), ...live, unlockedView: true };
   });
   return st;
 }
