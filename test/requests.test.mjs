@@ -75,6 +75,19 @@ test('데이터: 기록 탭이 받은 것(promptLog)만 — 다른 세션 몫이
   assert.equal(ctx.__tab, 'log', '카드를 누르면 기록 탭');
 });
 
+test('잠긴 세션(#drawer.sealed)이면 칸 자리 · 겹쳐 띄우기 없음(열림 기억은 그대로) · 풀리면 다시 · 머리 단추도 잠금 규칙에(08-lock.css)', async () => {
+  run('pref.reqSide = true; sideLayout()');
+  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock')], [false, true]);
+  el('#drawer').classList.add('sealed'); run('sideLayout()');
+  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over'), run('pref.reqSide')], [true, false, false, true], '잠기면 패널 여백(칸 자리)도 없다');
+  mainW = 1280; run('sideLayout()');
+  assert.equal(side.classList.contains('over'), false, '좁아도 겹쳐 띄우지 않는다');
+  mainW = 1368; el('#drawer').classList.remove('sealed'); run('sideLayout()');
+  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock')], [false, true], '풀리면 기억대로');
+  const fs = await import('node:fs');
+  assert.match(fs.readFileSync(new URL('../public/css/08-lock.css', import.meta.url), 'utf8'), /#drawer\.sealed #req-side-btn[^{]*\{ visibility: hidden; \}/);
+});
+
 test('Esc 는 퍼지지 않고 입력 칸으로 · 닫기 단추는 기억을 끔', () => {
   let stopped = 0; const before = el('#msg').focused;
   side.on.keydown.forEach((f) => f({ key: 'Escape', target: side, stopPropagation() { stopped++; }, preventDefault() {} }));

@@ -12,9 +12,10 @@ const req = { open: false, shown: REQ_FIRST, extra: [], key: null, next: null, l
 const sideW = () => Math.min(SIDE_MAX, Math.max(SIDE_MIN, pref.reqSideW || SIDE_DEFAULT));
 const INTERRUPT = '[Request interrupted';
 
-// 열림 = 기억한 값 && 넓은 화면. 자리 잡기(패널 오른쪽 여백) vs 겹쳐 띄우기(조직도가 너무 좁아질 때)
+// 열림 = 기억한 값 && 넓은 화면 && 잠긴 세션이 아님. 자리 잡기(패널 오른쪽 여백) vs 겹쳐 띄우기(조직도가 너무 좁아질 때)
+// 잠긴 동안(#drawer.sealed — 23-lock.js)은 자리 · 겹쳐 띄우기 모두 없음 — 예전엔 칸만 css 로 숨고 패널 여백이 빈 채 남았다(실사용 0.1.32). 풀리면 기억한 대로
 function sideLayout() {
-  const open = Boolean(pref.reqSide) && innerWidth > REQ_NARROW, w = sideW(), changed = open !== req.open;
+  const open = Boolean(pref.reqSide) && innerWidth > REQ_NARROW && !drawerEl.classList.contains('sealed'), w = sideW(), changed = open !== req.open;
   const bodyW = drawerEl.getBoundingClientRect().width - (drawerEl.classList.contains('side-dock') ? parseFloat(drawerEl.style.getPropertyValue('--side-w')) || 0 : 0);
   const over = open && $('main').clientWidth - asideW() - bodyW - w < REQ_GRAPH_MIN;
   req.open = open;
@@ -131,5 +132,7 @@ $('#log-list').addEventListener('histload', reqRender);
 if (typeof MutationObserver === 'function') new MutationObserver(reqRender).observe($('#d-dot'), { attributes: true, attributeFilter: ['class'] });
 document.querySelector('.tabs').addEventListener('tabchange', () => { if (req.key !== selected) Object.assign(req, { key: selected, extra: [], next: null, shown: REQ_FIRST }); reqRender(); });
 window.addEventListener('resize', sideLayout);
+// 잠김 · 풀림(세션을 옮겨 오거나 · 10분이 지나 다시 잠기거나 · 「지금 잠그기」 — 모두 #drawer 의 sealed class)이면 다시 맞춤. side-dock 같은 값 다시 넣기는 바뀜이 아니라 돌지 않는다
+if (typeof MutationObserver === 'function') new MutationObserver(sideLayout).observe(drawerEl, { attributes: true, attributeFilter: ['class'] });
 if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => sideLayout()); ro.observe($('main')); ro.observe(drawerEl); } // 판 폭을 끌 때도
 sideLayout();

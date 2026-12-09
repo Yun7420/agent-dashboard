@@ -73,7 +73,9 @@ function rmapDecorate() {
   document.querySelectorAll('#viewport .rb, #viewport .rl-line').forEach((x) => x.remove());
   if (!pref.rulesMap || !state) return;
   if (!rmap.data || rmapSig() !== rmap.sig || Date.now() - rmap.at > RMAP_AGE) { if (!rmap.loading) rmapLoad(); if (!rmap.data) return; }
-  const by = new Map(rmap.data.sessions.map((x) => [x.key, x]));
+  // 이 브라우저에서 잠긴 채인 세션은 꼬리표에서 뺀다(서버도 잠긴 세션을 빼고 주지만 — 풀림이 끝난 직후 · 데모 자료에서도 겹으로)
+  const shut = new Set((state.sessions ?? []).filter((x) => sealed(x)).map((x) => x.key));
+  const by = new Map(rmap.data.sessions.filter((x) => !shut.has(x.key)).map((x) => [x.key, x]));
   const nodes = [...document.querySelectorAll('#viewport g.node')];
   const under = (g) => nodes.filter((x) => x.dataset.key && x.dataset.path.startsWith(`${g.dataset.path}.`) && by.has(x.dataset.key)).map((x) => by.get(x.dataset.key));
   for (const g of nodes) {

@@ -3,7 +3,7 @@
 .lock-ic.open { color: var(--accent-text); } /* 이 브라우저가 푼 세션(세션마다 따로) */
 /* 잠긴 채면 패널 머리만 남기고 내용 칸은 모두 잠금 화면으로(서버도 내용을 주지 않는다) */
 #drawer.sealed > :not(.head):not(#lock-screen) { display: none !important; }
-#drawer.sealed .head .tabs, #drawer.sealed #d-model { visibility: hidden; }
+#drawer.sealed .head .tabs, #drawer.sealed #d-model, #drawer.sealed #req-side-btn { visibility: hidden; } /* 세션 내용에 닿는 머리 단추 — 「이 세션 요청」 칸 단추도(칸 자리는 27-requests.js 가 뺌) */
 /* 카드는 패널 세로 가운데(살짝 위) · 바탕 면 없이 얇은 테두리만 — 진한 면이 무겁고 위에 붙어 아래가 비었다(2026-12-02 사용자) */
 .lock-screen { width: min(340px, calc(100% - var(--sp-6))); margin: auto; position: relative; top: -5vh; padding: var(--sp-5); border-radius: var(--radius); background: none; border: 1px solid var(--border); text-align: center; }
 .lock-screen[hidden], .lock-bar[hidden] { display: none; }
