@@ -14,7 +14,7 @@ const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}
 const markup = [read('', 'index.html'), ...fs.readdirSync(dir('js')).map((f) => read('js', f))].join('\n');
 const btnClasses = new Set([...markup.matchAll(/<button[^>]*class="([^"$]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
 // 다른 규칙에서 nowrap 을 물려받는 단추(같은 줄에 적지 않아도 되는 까닭)
-const INHERITS = { '#app-menu .mi': '.menu-pop button', '#more-menu .mi': '.menu-pop button', '.appr-count': 'header > *, .h-side > *', '.status-chips button': '.status-chips, .kinds, .zoom-btns' };
+const INHERITS = { '#app-menu .mi': '.menu-pop button', '#more-menu .mi': '.menu-pop button', '.appr-count': 'header > *, .h-side > *', '.status-chips button': '.status-chips, .kinds' };
 
 test('높이가 정해진 글자 단추는 모두 nowrap — 좁은 패널에서 글자가 꺾이지 않게(아이콘만 있는 정사각 단추는 뺀다)', () => {
   const hits = [];

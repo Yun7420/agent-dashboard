@@ -5,14 +5,11 @@ main { --dw: 0px; } /* 오른쪽 패널 폭(07-center.js 가 채움) — 확대 
 /* 보조 단추는 테두리만 */
 button:not(.primary):not(.ghost):not(.tab):not(.danger):not(.drawer-handle):not(.edge-tab) { background: transparent; }
 
-/* 조직도 위 세 무리(지도 앱처럼): 왼쪽 위 상태 칩 · 왼쪽 아래 범례 + 한도 · 오른쪽 아래 + − ⌖. 모두 보이는 칸(--aw · --dw) 안에서 판과 같은 --slide 로 움직인다.
+/* 조직도 위 세 무리(지도 앱처럼): 왼쪽 위 상태 칩 · 왼쪽 아래 범례 + 한도(오른쪽 아래 + − ⌖ 단추는 12-11 에 뺌 — 키 · 휠 · 핀치). 모두 보이는 칸(--aw · --dw) 안에서 판과 같은 --slide 로 움직인다.
    높이 · 모서리 · 반투명 면은 같게. 자리가 모자라면 범례부터 짧게, 그다음 상태 칩을 점 + 숫자로(.short — 13-controls.js) — 숨기지는 않는다 */
-.status-chips, .kinds, .zoom-btns { position: absolute; z-index: var(--z-float); display: flex; padding: 2px; border-radius: var(--radius); background: var(--float-bg); box-shadow: var(--shadow); backdrop-filter: var(--float-blur); white-space: nowrap; }
+.status-chips, .kinds { position: absolute; z-index: var(--z-float); display: flex; padding: 2px; border-radius: var(--radius); background: var(--float-bg); box-shadow: var(--shadow); backdrop-filter: var(--float-blur); white-space: nowrap; }
 .status-chips { top: var(--sp-4); left: calc(var(--aw) + var(--sp-4)); transition: left var(--slide), visibility var(--slide); }
 .kinds { bottom: var(--sp-4); left: calc(var(--aw) + var(--sp-4)); font-size: var(--fs-md); color: var(--dim); transition: left var(--slide), visibility var(--slide); }
-.zoom-btns { bottom: var(--sp-4); right: calc(var(--dw) + var(--sp-4)); flex-direction: column; overflow: hidden; transition: right var(--slide), visibility var(--slide); }
-.zoom-btns button { width: 32px; height: 32px; padding: 0; border: none; border-radius: 0; font-size: 16px; line-height: 1; }
-.zoom-btns button + button { border-top: 1px solid var(--border); }
 #graph.hl .node:not(.on), #graph.hl .edge:not(.on), #graph.hl .dot:not(.on) { opacity: .28; }
 #graph .node, #graph .edge, #graph .dot { transition: opacity .2s; }
 #graph .node.on rect { stroke: var(--accent); }
@@ -21,7 +18,7 @@ button:not(.primary):not(.ghost):not(.tab):not(.danger):not(.drawer-handle):not(
 .node.bump rect { animation: bump 1.2s ease-out; }
 @keyframes bump { 0% { filter: drop-shadow(0 0 0 var(--accent)); } 30% { filter: drop-shadow(0 0 8px var(--deco-line)); } 100% { filter: none; } }
 
-main:has(#drawer.dragging) :is(.zoom-btns, .drawer-handle) { transition: none; } /* 폭을 끄는 동안엔 손을 바로 따라오게 */
+main:has(#drawer.dragging) .drawer-handle { transition: none; } /* 폭을 끄는 동안엔 손을 바로 따라오게 */
 .kinds:empty { display: none; }
 .kind { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-2); }
 /* Claude Code 항목 안의 사용 한도 「· 5시간 26% 남음 · 주간 15% 남음」 — 낮으면 숫자 색만(leftLevel). 꺼져 있으면 작은 스위치 */
@@ -45,7 +42,7 @@ button.k-use:hover:not(:disabled) { background: var(--surface-2); border-color: 
 .kinds.short .us { display: inline; }
 .kinds.short .kind { gap: 0; padding: 0 var(--sp-1); }
 .kinds.gone { display: none; } /* 짧은 꼴도 확대 단추 옆에 안 들어가는 폭 — 조각만 남기지 않고 숨김(13-controls.js floatSync) */
-main:is(.floats-off, .side-over) :is(.status-chips, .kinds, .zoom-btns) { visibility: hidden; } /* 보이는 칸 200px 미만 = 조직도 대신 패널을 넓게 보는 중 — 판이 다 미끄러진 뒤 숨김(13-controls.js) */
+main:is(.floats-off, .side-over) :is(.status-chips, .kinds) { visibility: hidden; } /* 보이는 칸 200px 미만 = 조직도 대신 패널을 넓게 보는 중 — 판이 다 미끄러진 뒤 숨김(13-controls.js) */
 /* 종류 표식: 머리글자 + --kind-<id> 색(02-kinds.js 가 --k 로 넣음) */
 .kmark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--sp-2); border-radius: 50%; font: 700 var(--fs-xs)/1 var(--sans); vertical-align: 1px; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
 .km circle { fill: color-mix(in srgb, var(--k) 18%, var(--surface-2)); stroke: none; }

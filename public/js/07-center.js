@@ -1,7 +1,7 @@
-// 가운데 칸: 조직도 · 상태 칩 · 범례 · 확대 단추만. 대화 창은 조직도 노드 물 채우기(02-water.js), 정확한 숫자는 ⓘ 세션 정보(06-history.js 의 ctxText)
+// 가운데 칸: 조직도 · 상태 칩 · 범례만. 대화 창은 조직도 노드 물 채우기(02-water.js), 정확한 숫자는 ⓘ 세션 정보(06-history.js 의 ctxText)
 // 예전 탭 「구조 / 대화 창」 · 바탕 그래프 · 큰 % 는 없앴다. agent-deck 에 남은 centerView 는 읽지 않는다(남아 있어도 오류 없음)
 
-// 가운데 칸 위의 것(확대 단추 · 폭 손잡이)은 오른쪽 패널 왼쪽까지만 — 패널 폭을 --dw 로(좁은 창은 패널이 화면을 덮으니 0).
+// 가운데 칸 위의 것(폭 손잡이)은 오른쪽 패널 왼쪽까지만 — 패널 폭을 --dw 로(좁은 창은 패널이 화면을 덮으니 0).
 // 판이 열리거나 넓어져 고른 노드를 가리면 그 노드만 보이는 칸으로 옮긴다(끄는 중엔 손을 놓은 뒤 14-collapse.js 가)
 const dwSync = () => {
   $('main').style.setProperty('--dw', `${$('#drawer').classList.contains('open') && innerWidth > 860 ? $('#drawer').getBoundingClientRect().width : 0}px`);
@@ -10,7 +10,7 @@ const dwSync = () => {
 new ResizeObserver(dwSync).observe($('#drawer'));
 new MutationObserver(dwSync).observe($('#drawer'), { attributes: true, attributeFilter: ['class'] });
 
-// ---------- 조직도: + − ⌖ · 가려진 노드 옮기기 · 마우스 올린 노드 강조 · 상태가 바뀐 노드 한 번 빛남 ----------
+// ---------- 조직도: 확대 · 제자리(키 + − 0 — 20-keys.js, 단추는 12-11 사용자 결정으로 뺌 · 휠 · 핀치는 그대로) · 가려진 노드 옮기기 · 마우스 올린 노드 강조 · 상태가 바뀐 노드 한 번 빛남 ----------
 // 옮기기는 0.22초 미끄러지듯(판과 같은 시간) — 그동안만 rAF, 동작 줄이기면 바로
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let glideId = 0;
@@ -39,7 +39,7 @@ function revealSel() {
   const dy = sy < T + M ? T + M - sy : sy + sh > T + height - M ? T + height - M - sy - sh : 0;
   if (dx || dy) glideTo(view.x + dx, view.y + dy);
 }
-// ⌖ 제자리로: 고른 세션이 있으면 그 노드를 보이는 칸 가운데 · 배율 1, 없으면 전체 맞춤(더블클릭과 같음)
+// 제자리로(키 0): 고른 세션이 있으면 그 노드를 보이는 칸 가운데 · 배율 1, 없으면 전체 맞춤(더블클릭과 같음)
 function recenter() {
   const g = selNode();
   if (!g) { view.init = false; renderGraph(); return; }
@@ -51,9 +51,6 @@ const zoomBy = (f) => {
   const k = Math.min(3, Math.max(0.2, view.k * f));
   glideTo(cx - (cx - view.x) * (k / view.k), cy - (cy - view.y) * (k / view.k), k);
 };
-$('#zoom-in').addEventListener('click', () => zoomBy(1.2));
-$('#zoom-out').addEventListener('click', () => zoomBy(1 / 1.2));
-$('#zoom-home').addEventListener('click', recenter);
 for (const ev of ['pointerdown', 'wheel']) $('#graph').addEventListener(ev, () => glideId++, { capture: true, passive: true }); // 손으로 움직이면 미끄러짐은 멈춘다
 // 노드에 마우스를 올리면 그 노드의 위(부모들) · 아래(자식들) 줄기만 또렷하게(data-path 는 03-graph.js)
 $('#graph').addEventListener('pointerover', (e) => {

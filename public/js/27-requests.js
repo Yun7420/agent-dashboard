@@ -26,7 +26,7 @@ function sideLayout() {
   // 패널 사각형은 미끄러지는 중엔 화면 밖이라, 움직이지 않는 main 오른쪽 끝 − 패널 폭(offsetWidth)으로 잰다
   const m = $('main').getBoundingClientRect();
   Object.assign(reqSide.style, over ? { left: `${m.right - drawerEl.offsetWidth - w}px`, top: `${m.top}px`, height: `${m.height}px` } : { left: '', top: '', height: '' });
-  $('main').classList.toggle('side-over', over); // 겹쳐 띄우면 조직도 위 뜬 것(상태 칩 · 확대 · 범례)을 숨김 — 칸 위로 겹쳐 보였다(11-center.css)
+  $('main').classList.toggle('side-over', over); // 겹쳐 띄우면 조직도 위 뜬 것(상태 칩 · 범례)을 숨김 — 칸 위로 겹쳐 보였다(11-center.css)
   reqSide.hidden = !open;
   reqSideBtn.setAttribute('aria-pressed', String(open));
   reqSideBtn.classList.toggle('on', open);

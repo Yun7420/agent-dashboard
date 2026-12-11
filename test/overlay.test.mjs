@@ -1,5 +1,5 @@
 // 판 배치: 조직도는 화면 전체 바탕, 목록 · 패널은 위에 뜬 판. 판을 열고 닫거나 폭 · 접기를 바꿔도 조직도 배율 · 위치는 그대로,
-// 고른 노드가 판에 가려졌을 때만 배율 그대로 보이는 칸으로(07-center.js 의 revealSel), ⌖ 제자리로 · + − · 키 + - 0
+// 고른 노드가 판에 가려졌을 때만 배율 그대로 보이는 칸으로(07-center.js 의 revealSel), 제자리로 · 확대 · 키 + - 0(+ − ⌖ 단추는 12-11 에 뺌)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, readFront } from './_helpers/vm.mjs';
@@ -46,19 +46,19 @@ test('고른 노드가 패널에 가려지면 배율 그대로 가장 조금만 
   assert.equal(run('view.x'), 296 + 24 - 500);
 });
 
-test('⌖ 제자리로: 고른 노드를 보이는 칸 가운데 · 배율 1, 고름이 없으면 전체 맞춤', () => {
+test('제자리로(키 0): 고른 노드를 보이는 칸 가운데 · 배율 1, 고름이 없으면 전체 맞춤', () => {
   const { run, on } = load({ nodes: [['a', 1000, 300]] });
   run("selected = 'a'; view.k = 0.6");
-  on['#zoom-home'].click();
+  run('recenter()');
   assert.deepEqual(view(run), [296 + 604 / 2 - 1085, 400 - 327, 1]);
   run('selected = null; renderGraph = () => (globalThis.__fit = view.init)');
-  on['#zoom-home'].click();
+  run('recenter()');
   assert.equal(run('globalThis.__fit'), false);
 });
 
-test('+ − 는 보이는 칸 가운데를 기준으로, 키 + · = · - · 0 도 같은 일(입력 중이 아닐 때)', () => {
+test('확대는 보이는 칸 가운데를 기준으로, 키 + · = · - · 0 도 같은 일(입력 중이 아닐 때)', () => {
   const { run, on, keydown } = load({ keys: true });
-  on['#zoom-in'].click();
+  run('zoomBy(1.2)');
   assert.equal(run('view.k'), 1.2);
   const cx = 296 + 604 / 2;
   assert.ok(Math.abs(run('view.x') - (cx - cx * 1.2)) < 1e-9); // 가운데 점은 제자리

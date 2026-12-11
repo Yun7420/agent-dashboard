@@ -97,12 +97,6 @@
     <div class="lp-foot"><span id="limits-asof"></span><span id="limits-sw"></span></div>
   </div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>
-  <!-- 오른쪽 아래: 조직도 + · − · ⌖ 제자리로 한 덩어리(07-center.js) — 키 + · - · 0 -->
-  <div class="zoom-btns" role="group" aria-label="Org chart zoom">
-    <button type="button" class="ghost icon-btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in" aria-keyshortcuts="+">+</button>
-    <button type="button" class="ghost icon-btn" id="zoom-out" title="Zoom out (-)" aria-label="Zoom out" aria-keyshortcuts="-">−</button>
-    <button type="button" class="ghost icon-btn" id="zoom-home" title="Recenter (0)" aria-label="Recenter" aria-keyshortcuts="0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-  </div>
   <section id="drawer" inert>
     <div class="head">
       <div class="head-top">
@@ -178,8 +172,6 @@
       <div class="btns" id="approve-btns"></div>
     </div>
     <form id="composer">
-      <!-- 입력 칸 위 「자주」 줄(25-phrases.js): 이 세션 프로젝트에 저장한 틀 → 자주 쓴 요청 셋까지, 누르면 넣기(보내지 않음) · 없으면 숨김 -->
-      <div id="phr-strip" class="phr-strip" role="group" aria-label="Often used in this project" hidden></div>
       <div class="box">
         <!-- 보낼 수 없는 까닭(tmux 밖 · 끝남)과 「다시 열기」 — 보이면 같은 상자 안의 입력 칸 · 단추 줄을 숨긴다(06-history.js viewNoteHtml) -->
         <div id="view-note" class="view-note" hidden></div>
@@ -187,8 +179,6 @@
         <textarea id="msg" placeholder="Send a message" aria-label="Message · drop or paste files" aria-autocomplete="list" aria-controls="slash-pop"></textarea>
         <input type="file" id="file-input" multiple hidden />
         <div class="bar">
-          <!-- 쓰는 중인 요청 실시간 점검 칩(25-phrases.js) — 늘 다섯(빈 입력이면 ○), 빠진 것만 · 고쳐 쓰지 않음. 좁은 화면은 「✓ n/5」 한 칩 -->
-          <div id="phr-live" class="phr-live" role="group" aria-label="Checking your request — only what’s missing; it won’t rewrite it"></div>
           <div class="actions">
         <button type="button" id="attach" class="icon-btn" title="Attach files · images" aria-label="Attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
         <button class="primary icon-btn" id="send" title="Send (Enter)" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
@@ -327,7 +317,7 @@
         <li data-th="help.tmux"><b>Chat · approve · end</b> work only for <b>sessions started in tmux</b>. Sessions from a plain terminal or editor (Cursor etc.) are view-only. The <b>+ New task</b> button runs one inside tmux for you.</li>
         <li data-th="help.approve"><b>Approve buttons</b> grant real permissions. Check the terminal screen (command · file) in the panel before you press.</li>
         <li data-th="help.auto">If a session's default permission mode is <b>auto</b>, most actions are allowed automatically and approval prompts rarely appear.</li>
-        <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or the + − buttons to zoom · double-click to fit · click a node to open that session's panel. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
+        <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or pinch to zoom · double-click to fit · click a node to open that session's panel. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
         <li data-th="help.keys"><b>Shortcuts</b>: <kbd>j</kbd>/<kbd>k</kbd> next · previous session in the open list tab, <kbd>g</kbd> or <kbd>Enter</kbd> open panel, <kbd>/</kbd> search everything, <kbd>+</kbd> · <kbd>-</kbd> zoom the org chart · <kbd>0</kbd> recenter, in the message box <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line, in an approval prompt <kbd>1</kbd>~<kbd>9</kbd> choose · <kbd>Esc</kbd> twice within 2 seconds rejects (if marked risky, press the same number again within 2 seconds too), otherwise <kbd>Esc</kbd> closes the panel. They don't work while you are typing.</li>
       </ul>
     </div>
@@ -384,7 +374,6 @@
 <script src="/js/21-slash.js"></script>
 <script src="/js/23-lock.js"></script>
 <script src="/js/24-rename.js"></script>
-<script src="/js/25-phrases.js"></script>
 <script src="/js/26-rules.js"></script>
 <script src="/js/27-requests.js"></script>
 </body>

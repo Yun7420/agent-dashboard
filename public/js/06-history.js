@@ -36,9 +36,7 @@ function ctxText(s) {
 const askLong = (text) => text.length > 240 || text.split('\n').length > 4;
 function askBubble(text, from) {
   const long = askLong(text);
-  // 내 말풍선에만 「☆ 저장」 — 「내 문장」에 넣는다(25-phrases.js, 다른 세션이 보낸 글은 내 문장이 아니다)
-  const save = from ? '' : `<button class="ask-save" type="button" data-phr-save title="${t('Save to My phrases')}" aria-label="${t('Save to My phrases')}">☆ ${t('Save')}</button>`;
-  return `<div class="ask">${askWho(from)}<div class="ask-p md${long ? ' fold closed' : ''}">${md(text)}</div><div class="ask-acts">${long ? `<button class="more ask-more" type="button">${t('More')} ▾</button>` : ''}${save}</div></div>`;
+  return `<div class="ask">${askWho(from)}<div class="ask-p md${long ? ' fold closed' : ''}">${md(text)}</div><div class="ask-acts">${long ? `<button class="more ask-more" type="button">${t('More')} ▾</button>` : ''}</div></div>`;
 }
 // 답변 코드 블록 복사(00-md.js 의 단추): 블록마다 리스너를 달지 않고 위임 하나로. 글자는 <pre> 의 textContent = ``` · 언어 이름 없는 원문
 // 1.5초 동안 ✓ 「복사됨」, 권한 등으로 실패하면 「복사하지 못했어요」. <button> 이라 Enter · Space 도 같은 click

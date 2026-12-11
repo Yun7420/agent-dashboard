@@ -7,7 +7,7 @@ import { loadFront, readFront } from './_helpers/vm.mjs';
 
 const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js'], { window: {}, document: { querySelector: () => ({ addEventListener() {}, classList: { contains: () => false } }), addEventListener() {}, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
 const askBubble = run('askBubble');
-const strip = (h) => h.replace(/<span class="ask-who">.*?<\/span>/, '').replace(/<button class="ask-save"[^>]*>.*?<\/button>/, ''); // 「☆ 저장」 은 내 말풍선에만
+const strip = (h) => h.replace(/<span class="ask-who">.*?<\/span>/, '');
 
 test('사람 요청 · 다른 세션 요청: 같은 클래스 · 같은 몸통, 이름표만 「나」 / 「↙ 세션 이름」', () => {
   const me = askBubble('테스트 돌려 줘', null), peer = askBubble('테스트 돌려 줘', { name: 'Agent-Dashboard manager' });
@@ -15,8 +15,6 @@ test('사람 요청 · 다른 세션 요청: 같은 클래스 · 같은 몸통, 
   assert.match(me, /^<div class="ask"><span class="ask-who">나<\/span><div class="ask-p md">/);
   assert.match(peer, /<span class="ask-who">↙ Agent-Dashboard manager<\/span>/);
   assert.equal(askBubble('x', { name: '<b>' }).includes('<b>'), false); // 이름은 이스케이프
-  assert.match(me, /data-phr-save/); // 「내 문장」 저장은 내 요청만(다른 세션이 보낸 글은 내 문장이 아니다)
-  assert.doesNotMatch(peer, /data-phr-save/);
 });
 
 test('긴 요청은 둘 다 4줄까지 접고 「더 보기」, 짧으면 그대로', () => {

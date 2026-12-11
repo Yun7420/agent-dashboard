@@ -16,7 +16,6 @@ import { collectChange, attachResult, trackPending } from './claude/changes.mjs'
 import { createLiveSessions } from './claude/live.mjs';
 import { daySummary } from './claude/day.mjs';
 import { newRecordCount, watchRecordLine, formatIssues } from './claude/format.mjs';
-import { myPrompts } from './claude/mine.mjs';
 import { readRules } from './claude/rules.mjs';
 export { unknownStatuses } from './claude/live.mjs'; // 환경 점검 「세션 상태 값」 줄(server.mjs → lib/env.mjs)
 
@@ -292,7 +291,6 @@ export default {
 
   // 하루 동안 한 일(adapters/claude/day.mjs)
   daySummary,
-  myPrompts, // 「내 문장」 — 내가 친 요청만(adapters/claude/mine.mjs)
   rules: readRules, // 「읽는 규칙」 — 기록에 남은 instructions · nested_memory(adapters/claude/rules.mjs)
   formatIssues, // 환경 점검 「기록 형식」 · 「세션 파일 형식」 줄(adapters/claude/format.mjs)
 };

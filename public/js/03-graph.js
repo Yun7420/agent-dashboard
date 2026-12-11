@@ -147,15 +147,15 @@ function bounds(n, b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinit
   n.children.forEach((c) => bounds(c, b));
   return b;
 }
-// 조직도는 화면 전체 바탕이고 목록 · 패널은 그 위에 뜬 판 — 보이는 칸 = 목록 판 오른쪽(--aw) ~ 열린 패널 왼쪽에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례 · + − ⌖ 중 높은 쪽,
-// 가장자리 16 + 틈 8)를 뺀 곳 — 맞춘 뒤에도 + − ⌖ · 범례 밑에 노드가 깔렸다(G2 · G3). 넓은 나무는 오른쪽 끝을 지나가니 + − ⌖ 도 아래 띠로 피한다. 크기만 재서 판이 미끄러지는 중에도 같다
+// 조직도는 화면 전체 바탕이고 목록 · 패널은 그 위에 뜬 판 — 보이는 칸 = 목록 판 오른쪽(--aw) ~ 열린 패널 왼쪽에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례,
+// 가장자리 16 + 틈 8)를 뺀 곳 — 맞춘 뒤에도 범례 밑에 노드가 깔렸다(G2 · G3). 크기만 재서 판이 미끄러지는 중에도 같다
 const asideW = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--aw')) || 0, floatSz = (s, k) => ($(s)?.[k] || 0) && $(s)[k] + 24;
 const visibleBox = () => {
   const svg = $('#graph').getBoundingClientRect(), L = asideW(), T = floatSz('.status-chips', 'offsetHeight');
   const R = $('#drawer').classList.contains('open') && innerWidth > 860 ? $('#drawer').getBoundingClientRect().width : 0;
-  return { L, T, width: Math.max(120, svg.width - L - R), height: Math.max(120, svg.height - T - Math.max(floatSz('.kinds', 'offsetHeight'), floatSz('.zoom-btns', 'offsetHeight') + ($('.zoom-btns')?.classList?.contains('up') ? floatSz('.kinds', 'offsetHeight') - 16 : 0))) };
+  return { L, T, width: Math.max(120, svg.width - L - R), height: Math.max(120, svg.height - T - floatSz('.kinds', 'offsetHeight')) };
 };
-// 맞춤은 처음 · 더블클릭 · ⌖(고름 없음) · 나무 모양이 바뀔 때만 — 판을 열고 닫거나 폭을 바꿔도 배율 · 위치는 그대로
+// 맞춤은 처음 · 더블클릭 · 키 0(고름 없음) · 나무 모양이 바뀔 때만 — 판을 열고 닫거나 폭을 바꿔도 배율 · 위치는 그대로
 function autoFit(tree) {
   const { L, T, width, height } = visibleBox();
   const b = bounds(tree);

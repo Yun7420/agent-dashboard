@@ -24,7 +24,7 @@
   #aside-peek { display: inline-grid; }
   body.aside-peek aside { position: fixed; top: 56px; left: 0; bottom: 0; width: min(320px, calc(100vw - 48px)); z-index: var(--z-head); box-shadow: var(--shadow-panel); animation: peek-in var(--slide); }
   body.aside-peek #aside-scrim { display: block; position: fixed; inset: 56px 0 0; z-index: var(--z-scrim); background: color-mix(in srgb, var(--shade) 45%, transparent); }
-  body:has(#drawer.open) :is(.status-chips, .kinds, .zoom-btns) { visibility: hidden; } /* 패널이 가운데를 다 덮으니 그 위로 뜨지 않게 */
+  body:has(#drawer.open) :is(.status-chips, .kinds) { visibility: hidden; } /* 패널이 가운데를 다 덮으니 그 위로 뜨지 않게 */
   /* 검색은 🔍 하나로 — 누르면(또는 /) 칸이 머리 폭을 덮으며 펼쳐지고, 결과 목록은 그 아래 머리 폭 그대로 */
   .gs { position: static; justify-self: end; }
   #gs-btn { display: inline-grid; }
@@ -54,7 +54,7 @@
   .day-head > .grow { flex-basis: 100%; height: 0; } /* 숫자는 다음 줄로 */
   .day-head > span:not(.grow) { white-space: nowrap; }
   .view-note { min-height: 100px; } /* 보기만 안내도 입력 칸 60 + 40px 단추 줄과 같은 높이(05-approval.css) */
-  .status-chips button, .kind, .zoom-btns button { height: 40px; } .zoom-btns button { width: 40px; } /* 손가락 자리 40px — 세 무리 높이도 같게 */
+  .status-chips button, .kind { height: 40px; } /* 손가락 자리 40px — 두 무리 높이도 같게 */
   body, body.aside-folded { --aw: 56px; }
   /* 패널 머리: 이름 · 탭 · ⋯ · 닫기만 남겨 오른쪽 단추가 잘리지 않게 */
   #d-model { display: none; }
@@ -82,8 +82,6 @@
 @container (max-width: 385px) { #drawer .head-top h2 { min-width: 2em; } #drawer .head-top .tab { padding: 0 var(--sp-1); } } /* 이름(점 + 말줄임까지)과 탭 여백이 먼저 준다 */
 /* 터치 화면 · 좁은 화면은 마우스를 올릴 수 없으니 코드 복사 단추를 늘 보인다 */
 @media (max-width: 600px) { .rl-row { grid-template-columns: minmax(0, 1fr); } .rl-a { grid-row: auto; grid-column: 1; justify-content: flex-start; } } /* 「읽는 규칙」 앱 단추는 줄 아래로 — 옆에 두면 경로가 세 글자씩 꺾였다 */
-@container phrbar (max-width: 460px) { .phr-live .lc:not(.sum):not(.warn) { display: none; } .phr-live .lc.sum { display: inline-flex; } } /* 입력 칸 아래 줄이 좁으면 점검 칩은 「✓ n/5」 하나 + 흐린 말(단추와 겹치지 않게) */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
-@container phrstrip (max-width: 460px) { .phr-strip button[data-strip="2"] { display: none; } .phr-strip button { max-width: 40%; } } /* 「자주」 줄: 좁으면 둘(25-phrases.js) */
 @media (max-width: 860px) { #req-side, #req-side-btn { display: none !important; } } /* 좁은 화면: 「이 세션 요청」 은 패널 「요청」 탭(27-requests.js 의 옆 칸은 나눌 폭이 없다) */
 @media (min-width: 861px) { #tab-req { display: none; } } /* 넓은 화면은 옆 칸 — 탭은 숨김(좁은 화면에선 다른 탭과 같은 기본 모양 그대로) */

@@ -124,7 +124,7 @@ async function sendMsg() {
     revoke(list.splice(0));
     delete pref.drafts[key];
     savePref();
-    if (draftKey === key) { $('#msg').value = ''; $('#msg').dispatchEvent(new Event('input')); renderAttachments(); } // input: 점검 칩(25-phrases.js)도 ○ 다섯으로
+    if (draftKey === key) { $('#msg').value = ''; $('#msg').dispatchEvent(new Event('input')); renderAttachments(); }
     sentAt = Date.now(); // 보낸 뒤엔 패널 머리줄의 「전달됐어요 · 응답 기다리는 중」이 곧 확인 표시(08-now.js renderNow)
   } catch (err) { toast(err.message); }
   finally { updateSendState(); }

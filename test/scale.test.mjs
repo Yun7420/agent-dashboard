@@ -20,7 +20,6 @@ const ALLOW = [
   { file: '00-base.css', sel: '.pops::after', prop: 'font-size', px: 10, why: '팝업 여는 칩 끝 ▾' },
   { file: '05-approval.css', sel: '.att img, .att .ic', prop: 'font-size', px: 10, why: '첨부 썸네일(28px) 안 파일 종류 글자' },
   { file: '07-onboarding.css', sel: '.lv', prop: 'font-size', px: 10, why: '환경 점검 16px 동그라미 안 ✓ · ! 표시' },
-  { file: '11-center.css', sel: '.zoom-btns button', prop: 'font-size', px: 16, why: '확대 단추 + − 글리프' },
   { file: '11-center.css', sel: '.km text', prop: 'font', px: 9, why: '범례 18px 동그라미 안 C 표시' },
 ];
 
