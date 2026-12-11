@@ -75,12 +75,12 @@ $('#spawn-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     const r = JSON.parse(await api('/api/cmd/spawn', { cwd: $('#sp-cwd').value, name: $('#sp-name').value, model: $('#sp-model').value, prompt: $('#sp-prompt').value }));
-    $('#spawn-dlg').close();
-    $('#sp-name').value = ''; $('#sp-prompt').value = '';
+    $('#spawn-dlg').close(); // 칸 비우기는 아래 close 에서
     toast(t('Agent started. It shows up in the list in a few seconds'));
     pendingSelect = r.key;
   } catch (err) { toast(err.message); }
 });
+$('#spawn-dlg').addEventListener('close', () => $('#spawn-form').reset()); // 닫히면(취소 · × · Esc · 실행 뒤) 다 비움 — 취소 뒤 다시 열면 값이 남았다(12-11). 첫 프롬프트 돌려놓기는 닫힌 동안 넣어 그대로 보임
 let pendingSelect = null;
 // 새 세션에 첫 프롬프트를 넣지 못했으면(입력칸이 10분 안에 안 뜸 · 창이 닫힘 — 서버 state.firstPrompts) 쓴 글이 사라지지 않게
 // 그 세션의 입력 칸 임시 글로(세션이 이미 닫혔으면 「새 세션」 창의 첫 프롬프트 칸으로) 돌려놓고 알림을 길게 띄운다. 받았다고 알리면 서버는 글을 지운다(상태에 오래 남지 않게)
