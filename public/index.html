@@ -195,52 +195,60 @@
 </main>
 <dialog id="notify-dlg" class="modal" aria-labelledby="notify-t">
   <div class="modal-h"><h3 id="notify-t">Notifications</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <p class="np-sub">Needs approval · tasks over 1 min finished</p>
-  <!-- 켜기는 하나: macOS 면 macOS 알림, 아니면 브라우저 알림(15-notify.js 가 글자를 바꾼다) -->
-  <div class="np-row"><span id="np-what">macOS<small>Even with the tab closed</small></span><label class="switch"><input type="checkbox" id="np-on" aria-labelledby="np-what"><span class="track"></span></label></div>
-  <div class="np-row np-mac"><span id="np-sound-l">Sound<small>macOS</small></span><select id="np-sound" aria-labelledby="np-sound-l"></select></div>
-  <button type="button" class="ghost" id="np-test">Send a test notification</button>
-  <p class="np-hint" id="np-note"></p>
-  <p class="np-hint np-mac">macOS notifications may need permission for 'Script Editor' (or Terminal) in System Settings › Notifications.</p>
+  <div class="modal-b">
+    <p class="np-sub">Needs approval · tasks over 1 min finished</p>
+    <!-- 켜기는 하나: macOS 면 macOS 알림, 아니면 브라우저 알림(15-notify.js 가 글자를 바꾼다) -->
+    <div class="np-row"><span id="np-what">macOS<small>Even with the tab closed</small></span><label class="switch"><input type="checkbox" id="np-on" aria-labelledby="np-what"><span class="track"></span></label></div>
+    <div class="np-row np-mac"><span id="np-sound-l">Sound<small>macOS</small></span><select id="np-sound" aria-labelledby="np-sound-l"></select></div>
+    <button type="button" class="ghost" id="np-test">Send a test notification</button>
+    <p class="np-hint" id="np-note"></p>
+    <p class="np-hint np-mac">macOS notifications may need permission for 'Script Editor' (or Terminal) in System Settings › Notifications.</p>
+  </div>
 </dialog>
 <dialog id="settings-dlg" class="modal" aria-labelledby="settings-t">
   <div class="modal-h"><h3 id="settings-t">Display</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <div class="np-row"><label for="set-theme">Theme<small>System = follows macOS light · dark</small></label><select id="set-theme"><option value="dark">Green (dark)</option><option value="gray">Gray (dark)</option><option value="night">Blue night (dark)</option><option value="light">Light</option><option value="warm">Warm light</option><option value="system">Follow system</option></select></div>
-  <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
-  <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
-  <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
-  <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: <code>agent-dashboard lock reset</code></small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
+  <div class="modal-b">
+    <div class="np-row"><label for="set-theme">Theme<small>System = follows macOS light · dark</small></label><select id="set-theme"><option value="dark">Green (dark)</option><option value="gray">Gray (dark)</option><option value="night">Blue night (dark)</option><option value="light">Light</option><option value="warm">Warm light</option><option value="system">Follow system</option></select></div>
+    <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
+    <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
+    <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
+    <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: <code>agent-dashboard lock reset</code></small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
+  </div>
 </dialog>
 <!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->
 <dialog id="lock-dlg" class="modal" aria-labelledby="lock-t">
   <div class="modal-h"><h3 id="lock-t">Lock this session</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form id="lock-form">
-    <p class="lock-sess" id="lock-sess"></p>
-    <p class="note" id="lock-first">Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: <code>agent-dashboard lock reset</code></p>
-    <label for="lock-p1" id="lock-p1-l">Lock password</label>
-    <input id="lock-p1" type="password" autocomplete="new-password" maxlength="200">
-    <label for="lock-p2" id="lock-p2-l">Lock password again</label>
-    <input id="lock-p2" type="password" autocomplete="new-password" maxlength="200">
-    <p class="note">The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.</p>
-    <p class="lock-msg" id="lock-form-msg" role="alert"></p>
+    <div class="modal-b">
+      <p class="lock-sess" id="lock-sess"></p>
+      <p class="note" id="lock-first">Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal: <code>agent-dashboard lock reset</code></p>
+      <label for="lock-p1" id="lock-p1-l">Lock password</label>
+      <input id="lock-p1" type="password" autocomplete="new-password" maxlength="200">
+      <label for="lock-p2" id="lock-p2-l">Lock password again</label>
+      <input id="lock-p2" type="password" autocomplete="new-password" maxlength="200">
+      <p class="note">The dashboard won't show or touch this session until you unlock it (10 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.</p>
+      <p class="lock-msg" id="lock-form-msg" role="alert"></p>
+    </div>
     <div class="row"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary">Lock</button></div>
   </form>
 </dialog>
 <dialog id="spawn-dlg">
   <form method="dialog" id="spawn-form">
     <h3>New task (Claude Code · tmux)</h3>
-    <label for="sp-cwd">Working folder</label>
-    <input id="sp-cwd" list="cwd-list" placeholder="~/Documents/..." required />
-    <datalist id="cwd-list"></datalist>
-    <label for="sp-name">Session name (optional)</label>
-    <input id="sp-name" placeholder="e.g. Frontend Manager" />
-    <label for="sp-model">Model</label>
-    <select id="sp-model">
-      <option value="">Use default</option>
-    </select>
-    <label for="sp-prompt">First prompt (optional)</label>
-    <textarea id="sp-prompt" rows="3"></textarea>
-    <div class="note">Opens inside tmux, so you can chat · approve from the dashboard. To watch it in a terminal: <code>tmux attach -t dash-…</code></div>
+    <div class="modal-b">
+      <label for="sp-cwd">Working folder</label>
+      <input id="sp-cwd" list="cwd-list" placeholder="~/Documents/..." required />
+      <datalist id="cwd-list"></datalist>
+      <label for="sp-name">Session name (optional)</label>
+      <input id="sp-name" placeholder="e.g. Frontend Manager" />
+      <label for="sp-model">Model</label>
+      <select id="sp-model">
+        <option value="">Use default</option>
+      </select>
+      <label for="sp-prompt">First prompt (optional)</label>
+      <textarea id="sp-prompt" rows="3"></textarea>
+      <div class="note">Opens inside tmux, so you can chat · approve from the dashboard. To watch it in a terminal: <code>tmux attach -t dash-…</code></div>
+    </div>
     <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Run</button></div>
   </form>
 </dialog>
@@ -248,35 +256,43 @@
 <dialog id="rules-dlg" class="modal wide" aria-labelledby="rules-t">
   <form method="dialog">
     <div class="modal-h"><h3 id="rules-t">Rules this session reads</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <p class="rl-sub" id="rules-sub"></p>
-    <div id="rules-body"></div>
-    <p class="rl-note">A list Claude Code wrote in its record (an estimate from the documented rules if there is none yet). Tokens are estimated from characters — for exact numbers run /context in that session. View only; opening works only for files in this list.</p>
+    <div class="modal-b">
+      <p class="rl-sub" id="rules-sub"></p>
+      <div id="rules-body"></div>
+      <p class="rl-note">A list Claude Code wrote in its record (an estimate from the documented rules if there is none yet). Tokens are estimated from characters — for exact numbers run /context in that session. View only; opening works only for files in this list.</p>
+    </div>
     <div class="row"><button value="cancel">Close</button></div>
   </form>
 </dialog>
 <dialog id="day-dlg" class="modal wide" aria-labelledby="day-t">
   <form method="dialog">
     <div class="modal-h"><h3 id="day-t">Today's work</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="day-bar">
-      <button type="button" data-day="0" class="on">Today</button><button type="button" data-day="-1">Yesterday</button>
-      <input type="date" id="day-date" aria-label="Date">
-      <span class="grow"></span>
-      <button type="button" id="day-copy" title="Copy as Markdown, handy for a work log">Copy Markdown</button>
+    <div class="modal-b">
+      <div class="day-bar">
+        <button type="button" data-day="0" class="on">Today</button><button type="button" data-day="-1">Yesterday</button>
+        <input type="date" id="day-date" aria-label="Date">
+        <span class="grow"></span>
+        <button type="button" id="day-copy" title="Copy as Markdown, handy for a work log">Copy Markdown</button>
+      </div>
+      <div id="day-total"></div>
+      <div id="day-list"></div>
     </div>
-    <div id="day-total"></div>
-    <div id="day-list"></div>
     <div class="row"><button value="cancel">Close</button></div>
   </form>
 </dialog>
 <!-- 입력 칸 첨부 이미지 크게 보기: 제목은 파일 이름(09-attach.js 가 넣음) -->
 <dialog id="img-dlg" class="modal wide" aria-labelledby="img-t">
   <div class="modal-h"><h3 id="img-t"></h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <img id="img-view" alt="">
+  <div class="modal-b">
+    <img id="img-view" alt="">
+  </div>
 </dialog>
 <dialog id="close-dlg">
   <form method="dialog">
     <h3 id="cl-title">Close session</h3>
-    <div id="cl-body"></div>
+    <div class="modal-b">
+      <div id="cl-body"></div>
+    </div>
     <div class="row"><button value="cancel">Cancel</button><button class="danger" id="cl-ok" value="ok">Close</button></div>
   </form>
 </dialog>
@@ -284,7 +300,9 @@
 <dialog id="term-dlg">
   <form method="dialog">
     <h3>Terminal-only command</h3>
-    <p><code id="term-cmd"></code> <span>is a terminal-only command. Sent from the dashboard, its menu inside the terminal can capture your next message too (commands that save settings change your defaults).</span></p>
+    <div class="modal-b">
+      <p><code id="term-cmd"></code> <span>is a terminal-only command. Sent from the dashboard, its menu inside the terminal can capture your next message too (commands that save settings change your defaults).</span></p>
+    </div>
     <div class="row"><button value="cancel">Cancel</button><button class="danger" value="ok">Send anyway</button></div>
   </form>
 </dialog>
@@ -308,29 +326,31 @@
 <dialog id="welcome" class="modal wide" aria-labelledby="welcome-t">
   <form method="dialog">
     <div class="modal-h"><h3 id="welcome-t">Getting started with Agent Dashboard</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="env-host" id="env-host"></div>
-    <div class="env-list" id="env-list"><div class="env-row"><span class="spinner"></span>Checking environment…</div></div>
-    <div class="notice">
-      <h4>Good to know</h4>
-      <ul>
-        <li data-th="help.local"><b>This computer only.</b> It opens on 127.0.0.1 alone, and prompts and code paths are shown as they are, so don't share the address with anyone.</li>
-        <li data-th="help.tmux"><b>Chat · approve · end</b> work only for <b>sessions started in tmux</b>. Sessions from a plain terminal or editor (Cursor etc.) are view-only. The <b>+ New task</b> button runs one inside tmux for you.</li>
-        <li data-th="help.approve"><b>Approve buttons</b> grant real permissions. Check the terminal screen (command · file) in the panel before you press.</li>
-        <li data-th="help.auto">If a session's default permission mode is <b>auto</b>, most actions are allowed automatically and approval prompts rarely appear.</li>
-        <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or pinch to zoom · double-click to fit · click a node to open that session's panel. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
-        <li data-th="help.keys"><b>Shortcuts</b>: <kbd>j</kbd>/<kbd>k</kbd> next · previous session in the open list tab, <kbd>g</kbd> or <kbd>Enter</kbd> open panel, <kbd>/</kbd> search everything, <kbd>+</kbd> · <kbd>-</kbd> zoom the org chart · <kbd>0</kbd> recenter, in the message box <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line, in an approval prompt <kbd>1</kbd>~<kbd>9</kbd> choose · <kbd>Esc</kbd> twice within 2 seconds rejects (if marked risky, press the same number again within 2 seconds too), otherwise <kbd>Esc</kbd> closes the panel. They don't work while you are typing.</li>
-      </ul>
-    </div>
-    <div class="notice key">
-      <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg>Security key <code>~/.agent-dashboard/token</code></h4>
-      <div id="token-status" class="token-status"></div>
-      <ul>
-        <li data-th="help.key-what"><b>What is it?</b> A password just for this dashboard. It is never put in the page; only a browser that came in through a <b>login link</b> made from this key can read logs and send commands (message · approve · end · run agent).</li>
-        <li data-th="help.key-login"><b>How do I log in?</b> Open the link printed in the terminal at start (10 min, once) or run <code>agent-dashboard open</code> (in the repo: <code>node bin/agent-dashboard.mjs open</code>); that browser stays logged in for 7 days. For another browser or after 7 days, open it again.</li>
-        <li data-th="help.key-why"><b>Why is it needed?</b> Any website, other accounts or programs on this Mac can send requests to the dashboard address. Without a login they can't push commands into your Claude sessions.</li>
-        <li data-th="help.key-how"><b>Where does it come from?</b> It is made <b>automatically</b> on this computer the first time you start. It sits in <code>~/.agent-dashboard/token</code> in your home folder, readable only by you (600), outside the repo and package folders, so it never ends up in git. Nothing to do.</li>
-        <li data-th="help.key-care"><b>Careful</b> Don't send it to anyone. If it leaked, delete that file and restart the dashboard: you get a new key and every login is signed out (open again with a login link).</li>
-      </ul>
+    <div class="modal-b">
+      <div class="env-host" id="env-host"></div>
+      <div class="env-list" id="env-list"><div class="env-row"><span class="spinner"></span>Checking environment…</div></div>
+      <div class="notice">
+        <h4>Good to know</h4>
+        <ul>
+          <li data-th="help.local"><b>This computer only.</b> It opens on 127.0.0.1 alone, and prompts and code paths are shown as they are, so don't share the address with anyone.</li>
+          <li data-th="help.tmux"><b>Chat · approve · end</b> work only for <b>sessions started in tmux</b>. Sessions from a plain terminal or editor (Cursor etc.) are view-only. The <b>+ New task</b> button runs one inside tmux for you.</li>
+          <li data-th="help.approve"><b>Approve buttons</b> grant real permissions. Check the terminal screen (command · file) in the panel before you press.</li>
+          <li data-th="help.auto">If a session's default permission mode is <b>auto</b>, most actions are allowed automatically and approval prompts rarely appear.</li>
+          <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or pinch to zoom · double-click to fit · click a node to open that session's panel. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
+          <li data-th="help.keys"><b>Shortcuts</b>: <kbd>j</kbd>/<kbd>k</kbd> next · previous session in the open list tab, <kbd>g</kbd> or <kbd>Enter</kbd> open panel, <kbd>/</kbd> search everything, <kbd>+</kbd> · <kbd>-</kbd> zoom the org chart · <kbd>0</kbd> recenter, in the message box <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line, in an approval prompt <kbd>1</kbd>~<kbd>9</kbd> choose · <kbd>Esc</kbd> twice within 2 seconds rejects (if marked risky, press the same number again within 2 seconds too), otherwise <kbd>Esc</kbd> closes the panel. They don't work while you are typing.</li>
+        </ul>
+      </div>
+      <div class="notice key">
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg>Security key <code>~/.agent-dashboard/token</code></h4>
+        <div id="token-status" class="token-status"></div>
+        <ul>
+          <li data-th="help.key-what"><b>What is it?</b> A password just for this dashboard. It is never put in the page; only a browser that came in through a <b>login link</b> made from this key can read logs and send commands (message · approve · end · run agent).</li>
+          <li data-th="help.key-login"><b>How do I log in?</b> Open the link printed in the terminal at start (10 min, once) or run <code>agent-dashboard open</code> (in the repo: <code>node bin/agent-dashboard.mjs open</code>); that browser stays logged in for 7 days. For another browser or after 7 days, open it again.</li>
+          <li data-th="help.key-why"><b>Why is it needed?</b> Any website, other accounts or programs on this Mac can send requests to the dashboard address. Without a login they can't push commands into your Claude sessions.</li>
+          <li data-th="help.key-how"><b>Where does it come from?</b> It is made <b>automatically</b> on this computer the first time you start. It sits in <code>~/.agent-dashboard/token</code> in your home folder, readable only by you (600), outside the repo and package folders, so it never ends up in git. Nothing to do.</li>
+          <li data-th="help.key-care"><b>Careful</b> Don't send it to anyone. If it leaked, delete that file and restart the dashboard: you get a new key and every login is signed out (open again with a login link).</li>
+        </ul>
+      </div>
     </div>
     <div class="row">
       <span class="note" data-th="help.again">You can open this guide again any time from <b>⋯ → Help</b> at the top right</span>

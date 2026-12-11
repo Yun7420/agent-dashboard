@@ -44,8 +44,7 @@ header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 #limits-pop .lp-act { display: flex; justify-content: flex-end; }
 #limits-pop .lp-foot[hidden] { display: none; }
 /* ⋯ → 알림 · 화면 설정 모달의 안쪽(틀은 06-dialog.css 의 .modal) */
-:is(#notify-dlg, #settings-dlg) { width: min(420px, 92vw); }
-:is(#notify-dlg, #settings-dlg)[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
+:is(#notify-dlg, #settings-dlg) .modal-b { display: flex; flex-direction: column; gap: var(--sp-3); } /* 폭은 다른 창과 같은 보통(06-dialog.css 창 크기 한 규칙) */
 :is(#notify-dlg, #settings-dlg) .np-sub { margin: calc(-1 * var(--sp-2)) 0 0; font-size: var(--fs-sm); color: var(--faint); }
 :is(#notify-dlg, #settings-dlg) .np-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-base); }
 :is(#notify-dlg, #settings-dlg) .np-row small { display: block; font-size: var(--fs-sm); color: var(--faint); word-break: keep-all; } /* 한국어는 낱말 단위로 줄바꿈(「밝음」의 「음」 한 글자만 다음 줄로 가던 것) */

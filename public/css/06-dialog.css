@@ -7,12 +7,17 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
    z-index(--z-modal 포함)와 상관없이 어떤 칸에도 묻히지 않는다. 넓은 내용(오늘 한 일 · 도움말)은 .wide */
 .modal { padding: var(--sp-5); }
 .modal.wide { width: min(760px, 94vw); }
+/* 창 크기 한 규칙(12-11 — 설정 창 · 시작 안내가 화면 밖까지 늘어났다): 폭은 보통 520 · 넓음(.wide) 760 두 단계, 높이는 화면 80% 까지.
+   넘치면 본문(.modal-b)만 스크롤하고 머리(제목 · ✕) · 아래 단추 줄은 늘 보인다. 좌우 2px 는 본문 끝 단추의 초점 테두리가 잘리지 않게 */
+dialog[open] { display: flex; flex-direction: column; max-height: 80dvh; }
+dialog > form { display: flex; flex-direction: column; min-height: 0; }
+.modal-b { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: 2px; margin-inline: -2px; }
+.modal-b > :first-child { margin-top: 0; } .modal-b > :last-child, .modal-b p { margin-bottom: 0; } /* 스크롤 칸은 바깥 여백과 겹치지 않아(BFC) 첫 · 끝 여백만큼 창이 늘었다 — 본문 문단 사이는 위 여백으로 */
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .modal-h h3 { margin: 0; font-size: var(--fs-2xl); }
 .modal-x { flex: none; margin-right: calc(-1 * var(--sp-2)); }
 #img-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
-#img-dlg { width: auto; max-width: 94vw; }
-#img-view { display: block; max-width: 100%; max-height: calc(100vh - 140px); margin: 0 auto; border-radius: 8px; object-fit: contain; }
+#img-view { display: block; max-width: 100%; max-height: calc(80dvh - 100px); margin: 0 auto; border-radius: 8px; object-fit: contain; }
 dialog label { display: block; color: var(--dim); font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-2); }
 dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: var(--sp-2) var(--sp-3); outline: none; }
 dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */
