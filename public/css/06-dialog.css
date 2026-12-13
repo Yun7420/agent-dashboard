@@ -12,6 +12,7 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
 dialog[open] { display: flex; flex-direction: column; max-height: 80dvh; }
 dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .modal-b { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: 2px; margin-inline: -2px; }
+.modal-h:has(+ .modal-b > :is(.np-sub, .rl-sub, .env-host):first-child) { margin-bottom: var(--sp-2); } /* 제목 바로 밑 부제 줄은 8 — 예전 음수 여백은 스크롤 칸 위에서 잘렸다 */
 .modal-b > :first-child { margin-top: 0; } .modal-b > :last-child, .modal-b p { margin-bottom: 0; } /* 스크롤 칸은 바깥 여백과 겹치지 않아(BFC) 첫 · 끝 여백만큼 창이 늘었다 — 본문 문단 사이는 위 여백으로 */
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .modal-h h3 { margin: 0; font-size: var(--fs-2xl); }
@@ -41,7 +42,7 @@ dialog label.check input { width: 16px; height: 16px; flex: none; accent-color: 
 #sp-model { width: 100%; } /* 새 작업 창의 모델 칸은 입력 칸들과 같은 폭(예전 index.html 인라인) */
 #cl-body { color: var(--dim); font-size: var(--fs-sm); line-height: 1.7; } /* 세션 종료 확인 창 본문 */
 /* 「이 세션이 읽는 규칙」 창(26-rules.js): 요약 한 줄 · 켤 때 / 열면서 두 덩어리 · 줄마다 경로 + 종류 칩 · 어림 토큰 · 고친 날 · 같이 읽는 세션 · 앱 단추 */
-#rules-dlg .rl-sub { margin: calc(-1 * var(--sp-2)) 0 var(--sp-3); color: var(--faint); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+#rules-dlg .rl-sub { margin: 0 0 var(--sp-3); color: var(--faint); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 #rules-dlg h4 { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-sm); color: var(--dim); font-weight: 600; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: baseline; }
 #rules-dlg h4 small { color: var(--faint); font-weight: 400; font-size: var(--fs-xs); }
 .rl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); }

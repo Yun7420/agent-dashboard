@@ -34,3 +34,14 @@ test('높이 80% · 본문만 스크롤 · 폭은 두 단계(창마다 따로 �
     if (sel.split(/,(?![^(]*\))/).some(targetsDialog)) assert.doesNotMatch(decl, /(^|;)\s*(max-)?width:/, `${sel.trim()}: 창마다 폭을 따로 두지 않는다`);
   }
 });
+
+test('본문 첫 요소엔 음수 위 여백이 없다 — 스크롤 칸 위에서 잘린다(부제 줄 · 12-11)', () => {
+  for (const [, id, body] of dialogs) {
+    const first = body.split('class="modal-b">')[1].match(/<(?!!--)[a-z][^>]*>/)[0];
+    for (const cls of (first.match(/class="([^"]+)"/)?.[1] ?? '').split(/\s+/).filter(Boolean)) {
+      for (const [, sel, decl] of css.matchAll(/([^{}]*)\{([^}]*)\}/g)) {
+        if (new RegExp(`\\.${cls}\\s*$`).test(sel.split(',').at(-1))) assert.doesNotMatch(decl, /margin(-top)?:\s*(calc\(-|-)/, `${id} .${cls}`);
+      }
+    }
+  }
+});

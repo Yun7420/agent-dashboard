@@ -12,7 +12,7 @@
 .boot-steps li::before { content: '○'; display: inline-block; width: 18px; color: var(--faint); }
 .boot-steps li.done { color: var(--dim); }
 .boot-steps li.done::before { content: '✓'; color: var(--ok); }
-.env-host { color: var(--faint); font-size: var(--fs-sm); margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); } /* 위는 창 제목줄 아래 여백(16)을 12 로 당긴다 */
+.env-host { color: var(--faint); font-size: var(--fs-sm); margin: 0 0 var(--sp-3); } /* 제목줄 아래는 부제 줄 규칙(06-dialog.css .modal-h:has — 8) */
 .env-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .env-row { display: grid; grid-template-columns: 20px 120px minmax(0, 1fr); gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-md); border-bottom: 1px solid var(--border); }
 .env-row:last-child { border-bottom: none; }
