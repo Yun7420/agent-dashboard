@@ -81,7 +81,7 @@
 @container (max-width: 420px) { #drawer .head-top h2 { margin-inline: 0; } #drawer .head-top .tab { padding: 0 var(--sp-2); } } /* 탭은 글자 그대로, 여백만 */
 @container (max-width: 385px) { #drawer .head-top h2 { min-width: 2em; } #drawer .head-top .tab { padding: 0 var(--sp-1); } } /* 이름(점 + 말줄임까지)과 탭 여백이 먼저 준다 */
 /* 터치 화면 · 좁은 화면은 마우스를 올릴 수 없으니 코드 복사 단추를 늘 보인다 */
-@media (max-width: 600px) { .rl-row { grid-template-columns: minmax(0, 1fr); } .rl-a { grid-row: auto; grid-column: 1; justify-content: flex-start; } } /* 「읽는 규칙」 앱 단추는 줄 아래로 — 옆에 두면 경로가 세 글자씩 꺾였다 */
+@media (max-width: 600px) { .rl-dir, .rl-tok { display: none; } } /* 「읽는 규칙」 줄: 좁으면 폴더 · 토큰을 빼고(펼치면 전체 경로 · 토큰은 위 합계) 이름 · 종류 · 고친 날만 — 고친 날 경고색이 잘리지 않게 */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */
 @media (max-width: 860px) { #req-side, #req-fold { display: none !important; } } /* 좁은 화면: 「이 세션 요청」 은 패널 「요청」 탭(27-requests.js 의 옆 칸은 나눌 폭이 없다) */
 @media (min-width: 861px) { #tab-req { display: none; } } /* 넓은 화면은 옆 칸 — 탭은 숨김(좁은 화면에선 다른 탭과 같은 기본 모양 그대로) */

@@ -83,4 +83,3 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node .rb:hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
 .node .rb.chg rect, .node.group .rb.chg rect { stroke: var(--working); } .node .rb.chg text { fill: var(--working-text); }
 .rl-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }
-.rules-toggle.on { color: var(--accent-text); background: var(--surface-2); }

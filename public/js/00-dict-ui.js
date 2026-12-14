@@ -87,5 +87,9 @@ const KO_UI = {
   "Lock removed": "잠금을 뺐어요",
   "Drag to resize · ← →": "끌어서 폭 바꾸기 · ← →",
   "Fold requests": "요청 칸 접기",
+  "{n} tokens": "{n} 토큰",
+  "Open in": "에디터로 열기",
+  "First 40 lines · secrets hidden · edit in your editor": "앞 40줄 · 비밀 꼴은 가림 · 고치기는 에디터에서",
+  "Whole file · secrets hidden · edit in your editor": "파일 전체 · 비밀 꼴은 가림 · 고치기는 에디터에서",
   "Unfold requests": "요청 칸 펼치기",
 };

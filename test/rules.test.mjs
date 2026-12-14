@@ -85,20 +85,22 @@ async function call(api, url, req = { method: 'GET' }) {
   let json = null; try { json = JSON.parse(res.body); } catch {}
   return { code: res.code, json, text: res.body };
 }
-test('입구: 기록 목록(내용 없이) · 같이 읽는 세션(잠긴 · 끝난 세션 이름 빼고) · 기록 없는 세션은 어림 · 열기는 목록 번호 · 홈 안 보통 파일만 · 앱은 표에 있는 것만', async () => {
+test('입구: 기록 목록(내용 없이 · 같이 읽는 세션 계산 없음 — 12-11) · 기록 없는 세션은 어림 · 열기는 목록 번호 · 홈 안 보통 파일만 · 앱은 표에 있는 것만', async () => {
   const home = tmpDir('ad-rules-api-');
   const f = path.join(home, 'w', 'CLAUDE.md'), out = path.join(tmpDir('ad-rules-out-'), 'secret.md'), link = path.join(home, 'w', 'link.md');
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, '비밀 규칙 본문'); fs.writeFileSync(out, '홈 밖'); fs.symlinkSync(out, link);
   const rec = (files) => ({ files: files.map((p) => ({ path: p, type: 'Project', chars: 7 })), nested: [], at: 0 });
   const recs = { a: rec([f, link]), b: rec([f]), c: rec([f]), d: rec([f]) };
-  const adapter = { id: 'claude', scan: async () => Object.keys(recs).map((id) => ({ id })), rules: async (s) => recs[s.id] };
+  const read = [];
+  const adapter = { id: 'claude', scan: async () => Object.keys(recs).map((id) => ({ id })), rules: async (s) => (read.push(s.id), recs[s.id]) };
   const sessions = [{ key: 'claude:a', title: 'A', tool: 'claude', status: 'idle' }, { key: 'claude:b', title: 'B', tool: 'claude', status: 'idle' }, { key: 'claude:c', title: '잠긴 C', tool: 'claude', status: 'idle' }, { key: 'claude:d', title: '끝난 D', tool: 'claude', status: 'ended' }, { key: 'claude:e', title: 'E', tool: 'claude', status: 'idle', cwd: path.join(home, 'w') }];
   const opened = [];
   const api = createRulesApi({ demo: false, adapters: [adapter], sessions: () => sessions, isLocked: (s) => s.key === 'claude:c', openFile: async (file, app) => opened.push([file, app]), home, claudeDir: path.join(home, '.claude') });
   const r = await call(api, '/api/rules?key=claude:a');
   assert.equal(r.json.source, 'record');
-  assert.deepEqual(r.json.items[0].shared, ['B', 'E'], '잠긴 C · 끝난 D 는 이름도 없다 · E 는 어림 목록으로');
+  assert.equal('shared' in r.json.items[0], false);
+  assert.deepEqual(read, ['a'], '다른 세션 목록은 읽지 않는다(같이 읽는 세션은 뺐다)');
   assert.doesNotMatch(r.text, /비밀 규칙 본문/);
   assert.equal((await call(api, '/api/rules?key=claude:e')).json.source, 'estimate');
   assert.equal((await call(api, '/api/rules?key=claude:zz')).code, 404);
@@ -111,6 +113,29 @@ test('입구: 기록 목록(내용 없이) · 같이 읽는 세션(잠긴 · 끝
   for (const bad of [{ i: 0, app: 'Terminal' }, { i: '0', app: 'vscode' }, { path: f, app: 'vscode' }]) assert.equal((await call(api, '/api/rules/open?key=claude:a', post(bad))).code, 400, JSON.stringify(bad));
   assert.equal(opened.length, 1);
   assert.equal((await call(api, '/api/rules?key=claude:a', post({}))).code, 404, 'GET 경로에 POST 는 없는 주소');
+});
+
+test('앞부분 보기 /api/rules/peek: 번호만 받음 · 목록 밖 번호 · 링크로 홈 밖 거절 · 앞 64KB · 40줄 · 비밀 꼴 가림', async () => {
+  const home = tmpDir('ad-rules-peek-');
+  const f = path.join(home, 'w', 'CLAUDE.md'), big = path.join(home, 'w', 'big.md'), out = path.join(tmpDir('ad-rules-peek-out-'), 'secret.md'), link = path.join(home, 'w', 'link.md');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, ['# 규칙', 'API_TOKEN=abcd1234efgh', 'password: hunter22', 'key sk-proj-abcdefghijklmnopqrstuvwx', '-----BEGIN OPENSSH PRIVATE KEY-----', 'b3BlbnNzaC1rZXktdjEAAAAA', '-----END OPENSSH PRIVATE KEY-----', '보통 줄'].join('\n'));
+  fs.writeFileSync(big, Array.from({ length: 5000 }, (_, i) => `줄 ${i}`).join('\n'));
+  fs.writeFileSync(out, '홈 밖 비밀'); fs.symlinkSync(out, link);
+  const recs = { a: { files: [f, link, big].map((p) => ({ path: p, type: 'Project', chars: 7 })), nested: [], at: 0 } };
+  const api = createRulesApi({ demo: false, adapters: [{ id: 'claude', scan: async () => [{ id: 'a' }], rules: async (x) => recs[x.id] }], sessions: () => [{ key: 'claude:a', title: 'A', tool: 'claude', status: 'idle' }], openFile: async () => {}, home, claudeDir: path.join(home, '.claude') });
+  const r = await call(api, '/api/rules/peek?key=claude:a', post({ i: 0 }));
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.json.lines, ['# 규칙', 'API_TOKEN=••••', 'password: ••••', 'key ••••', '-----BEGIN OPENSSH PRIVATE KEY----- ••••', '••••', '-----END OPENSSH PRIVATE KEY-----', '보통 줄']);
+  assert.equal(r.json.more, false);
+  assert.doesNotMatch(r.text, /abcd1234efgh|hunter22|sk-proj|b3BlbnNzaC1r/);
+  const b = await call(api, '/api/rules/peek?key=claude:a', post({ i: 2 }));
+  assert.deepEqual([b.json.lines.length, b.json.lines[39], b.json.more], [40, '줄 39', true], '40줄까지 · 뒤에 더 있음');
+  assert.equal((await call(api, '/api/rules/peek?key=claude:a', post({ i: 1 }))).code, 400, '홈 밖을 가리키는 링크는 거절');
+  assert.equal((await call(api, '/api/rules/peek?key=claude:a', post({ i: 9 }))).code, 400, '목록 밖 번호');
+  for (const bad of [{ i: '0' }, { i: -1 }, { path: f }, { i: 0.5 }]) assert.equal((await call(api, '/api/rules/peek?key=claude:a', post(bad))).code, 400, JSON.stringify(bad));
+  assert.equal((await call(api, '/api/rules/peek?key=claude:zz', post({ i: 0 }))).code, 404);
+  assert.equal((await call(api, '/api/rules/peek?key=claude:a')).code, 404, 'GET 은 없는 주소');
 });
 
 test('묶음 /api/rules/map: 끝난 · 잠긴 세션은 빼고 계산(그 key · 그 세션만 읽는 파일이 한 글자도 없음 — 이름으로 잠근 것도) · 풀면 나옴 · 나 파일은 한 번 · 폴더 안 / 밖 · 기억 바뀜 · 내용 없음', async () => {
