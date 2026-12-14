@@ -22,7 +22,7 @@ Claude Code · Codex 지원 · 설치할 패키지 없음 · 모든 처리는 �
 
 ![데모 — 조직도 노드 강조, 메시지 점, 사용 한도 팝업, 위험 경고가 붙은 승인 카드, 작업 중 세션의 바뀐 코드, 기록 검색, ⋯ 메뉴](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo.gif)
 
-![전체 화면 — 세션 목록, 조직도(대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 오른쪽 아래 확대 단추](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
+![전체 화면 — 세션 목록, 조직도(대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 세션마다 「기억」 꼬리표](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
 
 <sub>화면의 프로젝트·세션 이름은 데모 모드의 예시 데이터예요.</sub>
 
@@ -55,7 +55,7 @@ Agent Dashboard는 이걸 한 화면에 모읍니다.
 | 🔒 | **세션 잠금(선택)** | 고른 세션의 대화 · 조작을 비밀번호로 막기 — 서버에서 막고(내용 · 명령), 비밀번호 하나로 세션마다 따로 10분 풀림 |
 | 🛡️ | **로컬 전용 보안** | 127.0.0.1 전용, Host·Origin 검사, 컴퓨터마다 자동 생성되는 비밀 열쇠(`~/.agent-dashboard/token`), 화면 끼워 넣기(클릭재킹) 금지, 첨부 · 폴더 경로 검사 |
 
-![세션 패널 — 현재 답변, 바꾼 파일 diff, 실행한 명령 · 조직도](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel.png)
+![세션 패널 — 현재 답변, 바꾼 파일 diff, 실행한 명령 · 오른쪽 「이 세션 요청」 칸 · 조직도](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel.png)
 
 ![승인 요청 — 허락할 내용 카드(위험하면 경고) + 터미널 화면 그대로 + 선택지 버튼](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/approval.png)
 

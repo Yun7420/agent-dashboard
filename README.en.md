@@ -21,7 +21,7 @@ Claude Code · Codex · zero dependencies · everything stays on your machine (t
 
 ![Demo — org chart node highlight, a message dot, the usage-limit popup, an approval card with a risk warning, live diffs of a working session, history search and the ⋯ menu](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo-en.gif)
 
-![Overview — session list, the org chart (nodes filled by context use), status chips at top left · legend with usage limits at bottom left · zoom buttons at bottom right](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview-en.png)
+![Overview — session list, the org chart (nodes filled by context use), status chips at top left · legend with usage limits at bottom left · a "memory" tag on each session](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview-en.png)
 
 <sub>Project and session names in the screenshots are sample data from demo mode.</sub>
 
@@ -54,7 +54,7 @@ Agent Dashboard puts all of this on one screen.
 | 🔒 | **Session lock (optional)** | Block a chosen session's conversation and controls with a password — enforced by the server (content, commands), one password, each session unlocks separately for 10 minutes |
 | 🛡️ | **Local-only security** | 127.0.0.1 only, Host/Origin checks, a secret token generated per machine (`~/.agent-dashboard/token`), no framing (clickjacking), path checks for attachments and folders |
 
-![Session panel — current answer, file diffs, commands · org chart](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel-en.png)
+![Session panel — current answer, file diffs, commands · the "This session's requests" column on the right · org chart](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel-en.png)
 
 ![Approval — "what you're allowing" card (amber when risky) + the real terminal screen + option buttons](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/approval-en.png)
 
