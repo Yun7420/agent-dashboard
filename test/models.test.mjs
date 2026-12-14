@@ -87,9 +87,9 @@ test('실제 모델 이름 → 별칭: 통째로 같거나 -·[ 로 나눈 낱�
   }
 });
 
-test('화면 표시(01-core.js modelName): claude-<계열>-<주>-<부> 꼴만 「Opus (5.5)」, 모르는 꼴은 원래 이름 그대로', () => {
+test('화면 표시(01-core.js modelName): claude-<계열>-<주>-<부> · /model 결과의 「Fable 5.1」 꼴만 「Opus (5.5)」, 모르는 꼴은 원래 이름 그대로', () => {
   const { run } = loadFront(['01-core.js'], { window: {}, document: { querySelector: () => null }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {} });
-  for (const [x, shown] of [['claude-opus-5-5', 'Opus (5.5)'], ['claude-fable-5-1', 'Fable (5.1)'], ['claude-haiku-4-5-20251001', 'Haiku (4.5)'], ['claude-opus-4-20250514', 'claude-opus-4-20250514'], ['claude-3-5-sonnet', 'claude-3-5-sonnet'], ['gpt-5', 'gpt-5'], ['opus', 'opus']]) {
+  for (const [x, shown] of [['claude-opus-5-5', 'Opus (5.5)'], ['claude-fable-5-1', 'Fable (5.1)'], ['claude-haiku-4-5-20251001', 'Haiku (4.5)'], ['claude-opus-4-20250514', 'claude-opus-4-20250514'], ['claude-3-5-sonnet', 'claude-3-5-sonnet'], ['Fable 5.1', 'Fable (5.1)'], ['Sonnet 5.5', 'Sonnet (5.5)'], ['Default (recommended)', 'Default (recommended)'], ['gpt-5', 'gpt-5'], ['opus', 'opus']]) {
     assert.equal(run(`modelName(${JSON.stringify(x)})`), shown, x);
   }
 });

@@ -1,10 +1,11 @@
-// Claude 어댑터 캐시: 파일이 바뀌어 들어온 것(inode) · 합성 응답의 usage 0 · 서브에이전트 다시 읽기 · 추이 점 상한 · 중복 응답 거르기
+// Claude 어댑터 캐시: 파일이 바뀌어 들어온 것(inode) · 합성 응답의 usage 0 · 서브에이전트 다시 읽기 · 추이 점 상한 · 중복 응답 거르기 · /model 결과 줄로 바꾼 모델
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import claude, { subagentStats } from '../adapters/claude.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
+import { models } from '../lib/models.mjs';
 
 const TMP = tmpDir('ad-ccache-');
 
@@ -128,4 +129,23 @@ test('/compact(로컬 명령) 턴은 결과 줄로 끝 · 압축 앞 도구 호�
   assert.equal(d.lastPrompt, '/compact');
   assert.equal(d.turnState, 'idle', '결과 줄 = 턴 끝(공식 대기를 1분 보정이 덮지 않게)');
   assert.equal(d.pendingTool, null, '압축 앞 Bash 가 넘어오지 않음');
+});
+
+test('/model 결과 줄(「Set model to `…`」)이 지금 모델 — 다음 답 전에도 바뀐 모델, 다음 답이 오면 그 model 이 우선 · 못 읽는 꼴은 그대로', async () => {
+  const answer = (id, model) => ({ type: 'assistant', timestamp: ts(), message: { id, model, content: [{ type: 'text', text: '지어낸 답' }], usage: { input_tokens: 10, output_tokens: 1 }, stop_reason: 'end_turn' } });
+  const out = (text) => ({ type: 'user', timestamp: ts(), message: { role: 'user', content: `<local-command-stdout>${text}</local-command-stdout>` } });
+  const file = makeSession([user('지어낸 요청'), answer('m1', 'claude-opus-5-5')]);
+  assert.equal((await claude.describe(scanned(file))).model, 'claude-opus-5-5');
+  fs.appendFileSync(file, jsonl([
+    { type: 'user', timestamp: ts(), message: { role: 'user', content: '<command-name>/model</command-name>\n<command-message>model</command-message>\n<command-args>fable</command-args>' } },
+    out('Set model to `Fable 5.1` and saved as your default for new sessions'),
+  ]));
+  const d = await claude.describe(scanned(file));
+  assert.equal(d.model, 'Fable 5.1');
+  assert.equal(models.alias(d.model), 'fable', '패널 셀렉트 · 대화 창 추정이 쓰는 별칭');
+  assert.equal(d.turnState, 'idle');
+  fs.appendFileSync(file, jsonl([out('Kept model as `지어낸 꼴`'), out('Set model to Sonnet')]));
+  assert.equal((await claude.describe(scanned(file))).model, 'Fable 5.1', '못 읽는 꼴은 건드리지 않음');
+  fs.appendFileSync(file, jsonl([user('다음 요청'), answer('m2', 'claude-sonnet-5-5')]));
+  assert.equal((await claude.describe(scanned(file))).model, 'claude-sonnet-5-5');
 });
