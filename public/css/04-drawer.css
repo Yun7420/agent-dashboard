@@ -179,7 +179,7 @@
 .req-fold.over { position: fixed; right: auto; transform: none; }
 .req-fold:not(.folded) svg { transform: scaleX(-1); }
 .req-side.folded > * { display: none; }
-.req-side .head-top h2 { max-width: none; } /* 머리 · 제목은 세션 패널 머리와 같은 규칙 — 이름 칸 34% 상한만 뗀다 */
+#drawer .req-side .head-top h2 { max-width: none; } /* 머리 · 제목은 세션 패널 머리와 같은 규칙 — 이름 칸 34% 상한만 뗀다. 칸이 #drawer 안이라 #drawer 를 붙여야 이긴다(빠지면 영어 제목이 「This ses…」로 잘렸다) */
 .ps-grip { position: absolute; top: 0; bottom: 0; left: -3px; width: 6px; cursor: col-resize; outline: none; z-index: var(--z-raised); }
 .ps-grip:hover, .ps-grip:focus-visible { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 /* 한 세로줄(왼쪽 끝 = 오른쪽 끝 = 칸 안쪽 여백 --sp-4) · 간격: 구역 이름 → 카드 · 카드 사이 --sp-2, 카드 안 줄 사이 --sp-1 */

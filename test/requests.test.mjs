@@ -2,6 +2,7 @@
 // 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일) · 기록 탭이 받은 것(promptLog)만 씀 · 처음 30 + 더 보기 · 카드 누르면 기록 탭 · 기본 펼침 · 가장자리 탭으로 접기(얇은 띠) · 자리 잡기 / 겹쳐 띄우기 · 좁은 화면은 탭 · Esc
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 const els = {};
@@ -113,4 +114,16 @@ test('카드 모양(css): 요청 글 · 보조 줄 모두 한 줄 말줄임 — 
   assert.match(css, /\.rq-card > \* \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
   const rqT = css.match(/^\.rq-t \{[^}]*\}/m)[0];
   assert.doesNotMatch(rqT, /line-clamp|white-space: normal|[{;]\s*height:/, '요청 글은 한 줄(줄바꿈 · 두 줄 자리 없음)');
+});
+
+test('칸 제목의 34% 상한 떼기가 세션 패널 머리 규칙(#drawer .head-top h2)을 이긴다 — 칸이 #drawer 안이라 고르기 세기가 낮으면 영어 제목이 「This ses…」로 잘렸다', () => {
+  const css = fs.readFileSync(new URL('../public/css/04-drawer.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  // 고르기 세기 [id, class, 요소] — 이 파일에 쓰인 꼴(#id · .class · 요소 이름)만 센다
+  const spec = (sel) => [(sel.match(/#[\w-]+/g) ?? []).length, (sel.match(/\.[\w-]+/g) ?? []).length, (sel.replace(/[#.][\w-]+/g, '').match(/\b[a-z][\w-]*/g) ?? []).length];
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, sel, d]) => /head-top h2\s*$/.test(sel.trim()) && /max-width/.test(d) && !/@/.test(sel));
+  const cap = rules.find(([, sel, d]) => !/req-side/.test(sel) && /max-width: 34%/.test(d)), lift = rules.find(([, sel]) => /req-side/.test(sel));
+  assert.ok(cap && lift, '두 규칙');
+  assert.match(lift[2], /max-width: none/);
+  const [a, b] = [spec(lift[1]), spec(cap[1])];
+  assert.ok(a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] >= b[2]))), `${lift[1].trim()} 가 ${cap[1].trim()} 보다 세야 한다`);
 });
