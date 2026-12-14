@@ -86,4 +86,6 @@ const KO_UI = {
   "Locked — the dashboard will not show it until you unlock": "잠갔어요 — 풀기 전까지 대시보드에 내용이 보이지 않아요",
   "Lock removed": "잠금을 뺐어요",
   "Drag to resize · ← →": "끌어서 폭 바꾸기 · ← →",
+  "Fold requests": "요청 칸 접기",
+  "Unfold requests": "요청 칸 펼치기",
 };

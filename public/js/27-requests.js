@@ -1,21 +1,23 @@
-// 「이 세션 요청」 옆 칸(Cursor 옆 패널 꼴 — 사용자 12-08): 세션 패널 오른쪽 넷째 칸 — 자기 머리 · 닫기 · 왼쪽 가장자리 끌어 폭. 좁은 화면(860 이하)은 패널 「요청」 탭.
+// 「이 세션 요청」 옆 칸(Cursor 옆 패널 꼴 — 사용자 12-08): 세션 패널 오른쪽 넷째 칸 — 자기 머리 · 왼쪽 가장자리 끌어 폭 · 가장자리 둥근 탭으로 접기(12-11 — 왼쪽 목록 접기와 같은 꼴 · 동작,
+// 접으면 얇은 띠 + 펼치기 탭. 예전 머리 × · 패널 머리 칸 단추는 뺐다). 좁은 화면(860 이하)은 패널 「요청」 탭.
 // 내 요청을 최근 순(지금 턴이 맨 위)으로 카드 한 장씩 — 모든 카드 같은 꼴 · 같은 높이: 요청 글 한 줄(말줄임) + 보조 한 줄(상태 · 걸린 시간 · ↙ 보낸 세션 · 고친 파일).
 // 명령 · 실패 수는 넣지 않는다(지금 탭에 있음 — 사용자 12-08).
 // 데이터는 기록 탭이 이미 받은 것(06-history.js promptLog — 고른 세션의 최근 80개, 검색어와 무관) + 「더 보기」 는 같은 /api/history 나눠 받기. 새로 전체를 읽지 않는다.
 // 상태: 맨 위는 세션 상태(작업 중 ▶ · 승인 필요 ⏸ · 백그라운드 ▶), 그 아래는 ✓ 끝남, 다음 줄이 중단(Esc)이면 ✕ 중단(그 중단 줄은 목록에서 뺌). 카드를 누르면 기록 탭의 그 요청으로.
 // 자리: 패널 오른쪽 여백(padding) — 조직도 폭을 재는 곳(07-center · 03-graph)이 저절로 비킨다. 조직도가 REQ_GRAPH_MIN 보다 좁아지면 겹쳐 띄운다(.over).
-// 잠긴 세션은 패널째 가림(08-lock.css) · 기록도 서버가 주지 않음(lock gate). 열림 · 폭은 pref.reqSide · pref.reqSideW
+// 잠긴 세션은 패널째 가림(08-lock.css) · 기록도 서버가 주지 않음(lock gate). 접힘 · 폭은 pref.reqFolded · pref.reqSideW
 // 키보드: 카드 ↑↓ · Enter 기록 탭으로(단추) · Esc 입력 칸으로 · 폭 손잡이 ← → 20px
-const REQ_NARROW = 860, REQ_GRAPH_MIN = 160, SIDE_MIN = 220, SIDE_MAX = 420, SIDE_DEFAULT = 280, REQ_FIRST = 30, REQ_STEP = 30;
-const reqSide = $('#req-side'), reqSideBtn = $('#req-side-btn'), reqView = $('#req-view'), drawerEl = $('#drawer');
+const REQ_NARROW = 860, REQ_GRAPH_MIN = 160, SIDE_MIN = 220, SIDE_MAX = 420, SIDE_DEFAULT = 280, SIDE_FOLDED = 28, REQ_FIRST = 30, REQ_STEP = 30;
+const reqSide = $('#req-side'), reqFold = $('#req-fold'), reqView = $('#req-view'), drawerEl = $('#drawer');
 const req = { open: false, shown: REQ_FIRST, extra: [], key: null, next: null, loading: false };
 const sideW = () => Math.min(SIDE_MAX, Math.max(SIDE_MIN, pref.reqSideW || SIDE_DEFAULT));
 const INTERRUPT = '[Request interrupted';
 
-// 열림 = 기억한 값 && 넓은 화면 && 잠긴 세션이 아님. 자리 잡기(패널 오른쪽 여백) vs 겹쳐 띄우기(조직도가 너무 좁아질 때)
+// 칸이 있음 = 넓은 화면 && 잠긴 세션이 아님(접혀도 띠로 있음). 자리 잡기(패널 오른쪽 여백) vs 겹쳐 띄우기(조직도가 너무 좁아질 때)
 // 잠긴 동안(#drawer.sealed — 23-lock.js)은 자리 · 겹쳐 띄우기 모두 없음 — 예전엔 칸만 css 로 숨고 패널 여백이 빈 채 남았다(실사용 0.1.32). 풀리면 기억한 대로
 function sideLayout() {
-  const open = Boolean(pref.reqSide) && innerWidth > REQ_NARROW && !drawerEl.classList.contains('sealed'), w = sideW(), changed = open !== req.open;
+  const folded = Boolean(pref.reqFolded), open = innerWidth > REQ_NARROW && !drawerEl.classList.contains('sealed'), w = folded ? SIDE_FOLDED : sideW();
+  const changed = open !== req.open || folded !== reqSide.classList.contains('folded');
   const bodyW = drawerEl.getBoundingClientRect().width - (drawerEl.classList.contains('side-dock') ? parseFloat(drawerEl.style.getPropertyValue('--side-w')) || 0 : 0);
   const over = open && $('main').clientWidth - asideW() - bodyW - w < REQ_GRAPH_MIN;
   req.open = open;
@@ -26,12 +28,17 @@ function sideLayout() {
   // 패널 사각형은 미끄러지는 중엔 화면 밖이라, 움직이지 않는 main 오른쪽 끝 − 패널 폭(offsetWidth)으로 잰다
   const m = $('main').getBoundingClientRect();
   Object.assign(reqSide.style, over ? { left: `${m.right - drawerEl.offsetWidth - w}px`, top: `${m.top}px`, height: `${m.height}px` } : { left: '', top: '', height: '' });
+  Object.assign(reqFold.style, over ? { left: `${m.right - drawerEl.offsetWidth - w - 12}px`, top: `${m.top + m.height / 2 - 20}px` } : { left: '', top: '' });
+  reqFold.classList.toggle('over', over);
   $('main').classList.toggle('side-over', over); // 겹쳐 띄우면 조직도 위 뜬 것(상태 칩 · 범례)을 숨김 — 칸 위로 겹쳐 보였다(11-center.css)
   reqSide.hidden = !open;
-  reqSideBtn.setAttribute('aria-pressed', String(open));
-  reqSideBtn.classList.toggle('on', open);
+  reqFold.hidden = !open;
+  reqSide.classList.toggle('folded', folded);
+  reqFold.classList.toggle('folded', folded);
+  const label = folded ? t('Unfold requests') : t('Fold requests');
+  reqFold.title = label; reqFold.setAttribute('aria-label', label); reqFold.setAttribute('aria-expanded', String(!folded));
   if (innerWidth > REQ_NARROW && drawerTab === 'req') setTab('now'); // 넓은 화면엔 「요청」 탭이 없다
-  if (changed && open) reqRender();
+  if (changed && open && !folded) reqRender();
 }
 
 // 목록: 기록 탭이 받은 최근 80개(promptLog) + 「더 보기」로 받은 것. 중단 줄은 빼고 바로 앞(더 오래된) 요청에 ✕ 표시
@@ -72,8 +79,8 @@ function reqHtml() {
 }
 function reqRender() {
   const body = reqHtml();
-  if (req.open) setHtml(reqSide, `<div class="ps-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${t('Resize the requests panel')}" title="${t('Drag to resize · ← →')}"></div>
-    <div class="head"><div class="head-top"><h2>${t('This session’s requests')}</h2><span class="grow"></span><button type="button" class="ghost icon-btn sm" data-side-fold aria-label="${t('Close')}" title="${t('Close')}">×</button></div></div>
+  if (req.open && !pref.reqFolded) setHtml(reqSide, `<div class="ps-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${t('Resize the requests panel')}" title="${t('Drag to resize · ← →')}"></div>
+    <div class="head"><div class="head-top"><h2>${t('This session’s requests')}</h2></div></div>
     <div class="ps-b">${body}</div>`);
   if (!reqView.hidden) setHtml(reqView, body);
 }
@@ -101,15 +108,10 @@ async function reqOpen(n) {
   [...$('#log-list').querySelectorAll('.commit .sha')].find((x) => x.textContent === `#${n}`)?.closest('.commit')?.scrollIntoView({ block: 'start' });
 }
 
-reqSideBtn.addEventListener('click', () => {
-  pref.reqSide = !req.open;
-  savePref();
-  sideLayout();
-  if (req.open) reqSide.querySelector('.rq-card')?.focus();
-});
+// 접기 탭: 누를 때마다 접기 ↔ 펼치기(왼쪽 목록 접기와 같이 한 단추) · 기억. 칸이 줄고 늘면 조직도도 그만큼(ResizeObserver 가 다시 맞춤)
+reqFold.addEventListener('click', () => { pref.reqFolded = !pref.reqFolded; savePref(); sideLayout(); });
 for (const box of [reqSide, reqView]) {
   box.addEventListener('click', (e) => {
-    if (e.target.closest('[data-side-fold]')) { pref.reqSide = false; savePref(); sideLayout(); return reqSideBtn.focus(); }
     if (e.target.closest('[data-req-more]')) return reqMore();
     const c = e.target.closest('[data-req-n]');
     if (c) reqOpen(c.dataset.reqN);

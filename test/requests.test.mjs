@@ -1,5 +1,5 @@
 // 옆 칸 「이 세션 요청」(public/js/27-requests.js, 브라우저 없이 node:vm): 최근 순 카드 · 상태(맨 위만 세션 상태 · 중단 줄은 빼고 앞 요청에 ✕) ·
-// 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일) · 기록 탭이 받은 것(promptLog)만 씀 · 처음 30 + 더 보기 · 카드 누르면 기록 탭 · 기본 닫힘 · 자리 잡기 / 겹쳐 띄우기 · 좁은 화면은 탭 · Esc
+// 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일) · 기록 탭이 받은 것(promptLog)만 씀 · 처음 30 + 더 보기 · 카드 누르면 기록 탭 · 기본 펼침 · 가장자리 탭으로 접기(얇은 띠) · 자리 잡기 / 겹쳐 띄우기 · 좁은 화면은 탭 · Esc
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
@@ -7,10 +7,10 @@ import { loadFront, browserStub } from './_helpers/vm.mjs';
 const els = {};
 let mainW = 1368;
 const el = (sel) => (els[sel] ??= {
-  sel, hidden: sel === '#req-side' || sel === '#req-view', value: '', innerHTML: '', dataset: {}, style: { setProperty() {}, getPropertyValue: () => '' }, on: {}, attrs: {}, focused: 0, offsetHeight: 40, offsetWidth: 620,
+  sel, hidden: sel === '#req-side' || sel === '#req-view', value: '', innerHTML: '', dataset: {}, style: { setProperty(k, v) { this[k] = v; }, getPropertyValue(k) { return this[k] ?? ''; } }, on: {}, attrs: {}, focused: 0, offsetHeight: 40, offsetWidth: 620,
   classList: { set: new Set(), toggle(c, on) { on ? this.set.add(c) : this.set.delete(c); }, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } },
   addEventListener(ev, fn) { (this.on[ev] ??= []).push(fn); }, dispatchEvent(e) { (this.on[e.type] ?? []).forEach((f) => f(e)); }, setAttribute(k, v) { this.attrs[k] = v; },
-  getBoundingClientRect: () => ({ width: sel === '#drawer' ? 620 : 0, right: mainW, top: 60, height: 840 }), get clientWidth() { return sel === 'main' ? mainW : 0; },
+  getBoundingClientRect() { return { width: sel === '#drawer' ? 620 + (this.classList.contains('side-dock') ? parseFloat(this.style['--side-w']) || 0 : 0) : 0, right: mainW, top: 60, height: 840 }; }, get clientWidth() { return sel === 'main' ? mainW : 0; },
   querySelector: () => null, querySelectorAll: () => [], focus() { this.focused++; },
 });
 const calls = [];
@@ -28,20 +28,32 @@ ctx.__log = [
 run(`state = { home: '/Users/me', sessions: [{ key: 'claude:a', status: 'working', cwd: '/w/a' }] }; selected = 'claude:a'; promptLog = __log; compact.key = 'claude:a'; hist.key = 'claude:a'; hist.total = 4;`);
 const side = el('#req-side'), cards = () => [...side.innerHTML.matchAll(/class="rq-card (\w+)" data-req-n="(\d+)"[^>]*><span class="rq-t">([^<]*)<\/span><span class="rq-m">(.*?)<\/span><\/button>/g)].map((m) => ({ cls: m[1], n: m[2], text: m[3], meta: m[4].replace(/<[^>]+>/g, '') }));
 
-test('기본 닫힘 · 열면 기억 · 1368 이면 패널 오른쪽 여백에 자리 · 조직도가 160 보다 좁아지면 겹쳐 띄움 · 좁은 화면은 칸 없음 · 폭 220~420', () => {
+test('기본 펼침 · 1368 이면 패널 오른쪽 여백에 자리 · 조직도가 160 보다 좁아지면 겹쳐 띄움 · 좁은 화면은 칸 · 탭 없음 · 폭 220~420', () => {
   run('sideLayout()');
-  assert.equal(side.hidden, true);
-  el('#req-side-btn').on.click.forEach((f) => f());
-  assert.equal(run('pref.reqSide'), true);
-  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over')], [false, true, false]);
+  const fold = el('#req-fold');
+  assert.deepEqual([side.hidden, fold.hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over')], [false, false, true, false]);
   mainW = 1280; run('sideLayout()'); // 1280 - 296 - 620 - 280 = 84
-  assert.deepEqual([el('#drawer').classList.contains('side-dock'), side.classList.contains('over')], [false, true]);
+  assert.deepEqual([el('#drawer').classList.contains('side-dock'), side.classList.contains('over'), fold.classList.contains('over')], [false, true, true]);
   mainW = 1368; ctx.innerWidth = 800; run('sideLayout()');
-  assert.equal(side.hidden, true);
+  assert.deepEqual([side.hidden, fold.hidden], [true, true]);
   ctx.innerWidth = 1368; run('sideLayout()');
   run('sideSetW(100)'); assert.equal(run('pref.reqSideW'), 220);
   run('sideSetW(900)'); assert.equal(run('pref.reqSideW'), 420);
   run('delete pref.reqSideW; sideLayout()');
+});
+
+test('접기 탭(왼쪽 목록 접기와 같은 .edge-tab): 누르면 얇은 띠(28px) · 내용 숨김 · 다시 누르면 펼침 · 기억(pref.reqFolded) · 머리 × · 패널 머리 칸 단추 없음', async () => {
+  const fold = el('#req-fold');
+  fold.on.click.forEach((f) => f());
+  assert.equal(run('pref.reqFolded'), true);
+  assert.deepEqual([side.hidden, side.classList.contains('folded'), fold.classList.contains('folded'), el('#drawer').style['--side-w'], fold.attrs['aria-expanded'], fold.attrs['aria-label']], [false, true, true, '28px', 'false', '요청 칸 펼치기']);
+  fold.on.click.forEach((f) => f());
+  assert.deepEqual([run('pref.reqFolded'), side.classList.contains('folded'), el('#drawer').style['--side-w'], fold.attrs['aria-expanded']], [false, false, '280px', 'true']);
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../public/css/04-drawer.css', import.meta.url), 'utf8');
+  assert.match(html, /<button type="button" class="edge-tab req-fold" id="req-fold"/);
+  assert.doesNotMatch(html + fs.readFileSync(new URL('../public/js/27-requests.js', import.meta.url), 'utf8'), /req-side-btn|data-side-fold/);
+  assert.match(css, /\.req-side\.folded > \* \{ display: none; \}/);
 });
 
 test('카드: 모두 같은 꼴(글 + 보조 한 줄, 이름표 줄 없음) · 최근 순 · 맨 위만 세션 상태(작업 중 ▶) · 중단 줄은 빼고 앞 요청에 ✕ · 끝난 것 ✓ · 보조 줄(걸린 시간 · ↙ 보낸 세션 · 고친 파일 — 명령 · 실패 없음) · 요청 첫 줄만', () => {
@@ -78,25 +90,21 @@ test('데이터: 기록 탭이 받은 것(promptLog)만 — 다른 세션 몫이
   assert.equal(ctx.__tab, 'log', '카드를 누르면 기록 탭');
 });
 
-test('잠긴 세션(#drawer.sealed)이면 칸 자리 · 겹쳐 띄우기 없음(열림 기억은 그대로) · 풀리면 다시 · 머리 단추도 잠금 규칙에(08-lock.css)', async () => {
-  run('pref.reqSide = true; sideLayout()');
+test('잠긴 세션(#drawer.sealed)이면 칸 자리 · 겹쳐 띄우기 · 접기 탭 없음(접힘 기억은 그대로) · 풀리면 다시', () => {
+  run('sideLayout()');
   assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock')], [false, true]);
   el('#drawer').classList.add('sealed'); run('sideLayout()');
-  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over'), run('pref.reqSide')], [true, false, false, true], '잠기면 패널 여백(칸 자리)도 없다');
+  assert.deepEqual([side.hidden, el('#req-fold').hidden, el('#drawer').classList.contains('side-dock'), side.classList.contains('over')], [true, true, false, false], '잠기면 패널 여백(칸 자리)도 탭도 없다');
   mainW = 1280; run('sideLayout()');
   assert.equal(side.classList.contains('over'), false, '좁아도 겹쳐 띄우지 않는다');
   mainW = 1368; el('#drawer').classList.remove('sealed'); run('sideLayout()');
-  assert.deepEqual([side.hidden, el('#drawer').classList.contains('side-dock')], [false, true], '풀리면 기억대로');
-  const fs = await import('node:fs');
-  assert.match(fs.readFileSync(new URL('../public/css/08-lock.css', import.meta.url), 'utf8'), /#drawer\.sealed #req-side-btn[^{]*\{ visibility: hidden; \}/);
+  assert.deepEqual([side.hidden, el('#req-fold').hidden, el('#drawer').classList.contains('side-dock')], [false, false, true], '풀리면 그대로');
 });
 
-test('Esc 는 퍼지지 않고 입력 칸으로 · 닫기 단추는 기억을 끔', () => {
+test('Esc 는 퍼지지 않고 입력 칸으로', () => {
   let stopped = 0; const before = el('#msg').focused;
   side.on.keydown.forEach((f) => f({ key: 'Escape', target: side, stopPropagation() { stopped++; }, preventDefault() {} }));
   assert.deepEqual([stopped, el('#msg').focused], [1, before + 1]);
-  side.on.click.forEach((f) => f({ target: { closest: (q) => (q === '[data-side-fold]' ? {} : null) } }));
-  assert.deepEqual([run('pref.reqSide'), side.hidden], [false, true]);
 });
 
 test('카드 모양(css): 요청 글 · 보조 줄 모두 한 줄 말줄임 — 두 줄 자리 · 두 줄 말줄임 없음(사용자 12-08 「한 줄 … 으로」)', async () => {

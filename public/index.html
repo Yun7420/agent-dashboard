@@ -108,7 +108,6 @@
           <button type="button" class="tab" data-tab="req" id="tab-req" role="tab" aria-selected="false" aria-controls="req-view" tabindex="-1">Requests</button>
         </div>
         <span class="grow"></span>
-        <button type="button" class="ghost icon-btn sm" id="req-side-btn" title="This session’s requests" aria-label="This session’s requests" aria-pressed="false" aria-controls="req-side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M18 9h0M18 13h0"/></svg></button>
         <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
           <option value="" disabled>Model</option>
         </select>
@@ -163,8 +162,9 @@
     </div>
     <!-- 「이 세션 요청」 탭(27-requests.js — 좁은 화면) -->
     <div id="req-view" role="tabpanel" aria-labelledby="tab-req" hidden></div>
-    <!-- 「이 세션 요청」 옆 칸(27-requests.js): 넓은 화면에서 머리 단추로 열고 닫음 — 패널 오른쪽 넷째 칸(좁은 화면은 위 「요청」 탭) -->
+    <!-- 「이 세션 요청」 옆 칸(27-requests.js): 넓은 화면에서 패널 오른쪽 넷째 칸 — 왼쪽 가장자리 둥근 탭으로 접고 펼침(왼쪽 목록 접기와 같은 꼴 · 좁은 화면은 위 「요청」 탭) -->
     <aside id="req-side" class="req-side" aria-label="This session’s requests" hidden></aside>
+    <button type="button" class="edge-tab req-fold" id="req-fold" title="Fold requests" aria-label="Fold requests" aria-expanded="true" aria-controls="req-side" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <div id="approval" hidden>
       <h3>⚠ Approval request — check what you allow before you press</h3>
       <div id="approve-card" hidden></div>
