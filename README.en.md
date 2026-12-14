@@ -215,9 +215,9 @@ A session already running in a terminal has no official way to receive input fro
 <details open>
 <summary><b>Center — structure</b></summary>
 
-- One **org chart** with three groups floating over it: status chips at top left · legend with usage limits at bottom left · + − ⌖ at bottom right
+- One **org chart** with two groups floating over it: status chips at top left · legend with usage limits at bottom left
 - The org chart fills the whole screen below the header, and the session list and right panel float over it. Opening, closing, resizing or folding a panel **keeps the chart's zoom and position**; only when the chosen session's node ends up behind a panel does the chart slide just enough to show it, at the same zoom.
-- Org chart controls: drag to pan · **wheel (two-finger scroll), trackpad pinch or the + − buttons at bottom right (keys `+` · `-`) to zoom** (the wheel stops at 0.75×) · **⌖ Recenter (key `0`)** = put the chosen session in the middle of the visible area at 1×, or fit everything when nothing is chosen · double-click to fit · **click empty space = close the right panel**. Fitting uses the visible area between the panels and never shrinks node text below 12px (if it overflows, the chosen session stays in view and you drag for the rest)
+- Org chart controls: drag to pan · **wheel (two-finger scroll), trackpad pinch or keys `+` · `-` to zoom** (the wheel stops at 0.75×) · **Recenter (key `0`)** = put the chosen session in the middle of the visible area at 1×, or fit everything when nothing is chosen · double-click to fit · **click empty space = close the right panel**. Fitting uses the visible area between the panels and never shrinks node text below 12px (if it overflows, the chosen session stays in view and you drag for the rest)
 - Session nodes **fill up from the bottom with the context window used** (colour changes at 60% and 85%, the short line on the right = 80%). Hover for "Context 33% · 331K / 1M tokens"
 - Dashed line = working in the same folder, yellow = working, **blue arrow = messages between sessions** (when a new message arrives, a glowing dot flies along the arrow once). New session nodes grow slightly into focus, and ended ones fade out where they were — each plays once, and none of it plays with reduced motion
 - **Status text color** under each session box: idle = purple · working = yellow · background = light yellow · **needs approval = pink (bold)**
@@ -248,7 +248,7 @@ A session already running in a terminal has no official way to receive input fro
   | `g` · `Enter` | Open the chosen session's panel |
   | `/` | Search all history |
   | `+` · `=` · `-` | Zoom the org chart in · out |
-  | `0` | Recenter the org chart (⌖ — the chosen session in the middle, or fit everything) |
+  | `0` | Recenter the org chart (the chosen session in the middle, or fit everything) |
   | `1`–`9` | Pick that numbered option in an approval prompt. **For requests flagged as risky, and for options that make it ask less from now on (switch to auto mode · always allow · don't ask again), press the same number again within 2 seconds** — those options are shown in the warning color and need two clicks with the mouse too |
   | `Esc` | With an approval prompt shown, press twice within 2 seconds to reject (the first press only says "press again to reject"), otherwise close popups / the panel |
   | `Enter` · `Shift+Enter` | In the message box: send · new line |
@@ -269,7 +269,7 @@ A session already running in a terminal has no official way to receive input fro
 <summary><b>Header — approval · limits · ⋯ menu</b></summary>
 
 - "Needs approval N" (hidden at 0, click to open the first waiting session) · search bar · + New task (run an agent) · ⋯
-- Three groups float over the org chart, like a map app: **status chips at top left** ("● Needs approval 0 · ● Working 2 · ● Idle 6 · ● Ended 2"; click one to open the first session in that state — Ended first switches the list to the Ended tab; Needs approval is dimmed at 0 and highlighted from 1), **the kinds legend with usage limits at bottom left**, and **+ · − · ⌖ at bottom right** (they follow the right panel's edge). Narrow screens (860 or less, phones) use the same places.
+- Two groups float over the org chart, like a map app: **status chips at top left** ("● Needs approval 0 · ● Working 2 · ● Idle 6 · ● Ended 2"; click one to open the first session in that state — Ended first switches the list to the Ended tab; Needs approval is dimmed at 0 and highlighted from 1), and **the kinds legend with usage limits at bottom left**. Narrow screens (860 or less, phones) use the same places.
 - Account usage limits sit inside the **Claude Code** item of the bottom-left legend as "· 5h 68% left · Weekly 79% left" (amber at 40% left or less, red at 15% or less). When the visible area between the list and the panel runs short, the legend shrinks first to "C 68% · 79%" (▾ — tap or hover for the full popup), and if that is still not enough the status chips keep only dots and numbers — nothing is hidden.
 - The connection shows only when it drops
 - **Esc**: close popups → press again to collapse the panel
@@ -279,7 +279,7 @@ A session already running in a terminal has no official way to receive input fro
 ## Model · usage
 
 - **CPU · memory** — the header chip "CPU 23/100% · Memory 13.7/16GB" is the whole computer (all cores = 100%; memory counted like Activity Monitor's "Memory Used", colored when memory pressure is warning or critical). Each session's values are always shown as two lines under its map node, "CPU 35%" and "Memory 480MB" (the session plus child processes such as tests, builds and dev servers; one core = 100%). When heavy (above 80% CPU or 1.5GB twice in a row) that line is highlighted, and it goes back after two readings below 60% · 1.2GB. The heaviest child (program name only) is in ⓘ session info
-- **Model** — choose in + New task (the New task window); change a running tmux session's model from the panel header (sends `/model`). Claude's `/model` also saves your default model, so when you change it from the dashboard **only that session** changes and your default is restored automatically.
+- **Model** — choose in + New task (the New task window); change a running tmux session's model from the panel header (sends `/model`). Claude's `/model` also saves your default model, so when you change it from the dashboard **only that session** changes and your default is restored automatically. A `/model` typed in the terminal also shows in the panel header right away, without waiting for the next reply.
   - What you pick is an **alias** (Fable · Opus …) = the latest model of that family. The alias list is read automatically from Claude Code's `claude --help` (again when the Claude Code version changes) — if it can't be read, the default list is used and the environment check says so. Running sessions also show the actual version (e.g. `Opus (5.5)`).
 - **Account usage limits (5-hour · weekly)** — turn on and off with the **Show usage limits** switch in the Claude Code item of the legend. Only the first time you turn it on, a line "Connects a status line in Claude settings (~/.claude/settings.json) · turning it off restores it" and a **Connect** button appear; once connected, that browser turns it on directly. Turning off happens right away, with no confirmation, and restores your original status line. Claude Code only passes this to the status line, so turning it on registers a status line (`bin/statusline.mjs`) in `~/.claude/settings.json`.
   - Every Claude session gets one line at the bottom: `model · context % · 5-hour limit %` (if you already had a status line, it keeps showing yours).
