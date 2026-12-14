@@ -61,7 +61,7 @@ lib/                  구역별 일(모듈은 createXxx(deps) 로 필요한 것�
   notify · limits · usage · status   알림 · 옛 한도 기록 정리 · 토큰 사용량 · 상태줄 파일 정리
   respond · validate · paging · paths · perms · filecache · lru · serial · lock   응답 모양 · 입력 검사 · 나눠 보내기 · 경로 · 파일 권한 정리 · 캐시 · 차례 · 한 번에 하나만(복구 다시 띄우기 — 세션 잠금과 다름)
   tmux · dialog · approval · spawn · demo · util   tmux 조작 · 선택창 감지 · 승인 카드 · 새 세션 인자 · 데모 · 기록 읽기
-  rules · rules-api   「이 세션이 읽는 규칙」(기록의 instructions · nested_memory 가 주 출처, 없으면 문서 규칙 어림) · 그 입구(/api/rules · 조직도 「규칙 보기」 묶음 /api/rules/map — 잠긴 세션은 isLocked 로 빼고 계산 · 에디터로 열기는 {key, 번호}만 — 목록 · 홈 안 realpath · lock gate)
+  rules · rules-api · secret-mask   「이 세션이 읽는 규칙」(기록의 instructions · nested_memory 가 주 출처, 없으면 문서 규칙 어림) · 그 입구(/api/rules 목록 · 조직도 꼬리표 묶음 /api/rules/map — 잠긴 세션은 isLocked 로 빼고 계산 · 에디터로 열기 /api/rules/open · 앞부분 보기 /api/rules/peek 는 {key, 번호}만 — 목록 · 홈 안 realpath · lock gate · 앞 64KB · 40줄, 비밀 꼴은 secret-mask 가 가림)
   session-lock · lock-api   세션 잠금(비밀번호 scrypt · 브라우저 × 잠금 항목마다 10분 풀림) · 그 입구(/api/lock · key 로 세션에 닿는 경로를 막는 gate)
   old-share            예전 공유 터널 표식을 켤 때 한 번 정리(0.1.22 에서 공유를 뺌 — 몇 버전 뒤 지움)
   i18n · i18n-en · i18n-en-lock · lang-pref · demo-en   서버 문구 언어(한국어 원문 → 내보낼 때 영어 사전, 잠금 몫은 i18n-en-lock) · 브라우저 밖 문구 언어 저장(/api/lang) · 영어 데모 글
@@ -70,7 +70,7 @@ lib/                  구역별 일(모듈은 createXxx(deps) 로 필요한 것�
   proc-load · sysload · update-check   세션별 CPU · 메모리(자손 포함) · 컴퓨터 전체 CPU · 메모리 · 새 버전 알림(하루 한 번)
   models · slash-commands   모델 별칭(claude --help 에서 읽기 · 못 읽으면 기본 목록) · 「/」 자동 완성 목록(기본 명령 + 내 명령 · 스킬 · 플러그인, 이름 · 설명만)
 bin/                  agent-dashboard.mjs(실행 명령 하나: start · run · restore · open — 실행 방법은 이것과 `npm start` 만) · statusline.mjs(상태줄 다리 원본)
-public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 27-requests.js(23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(+ 조직도 꼬리표) · 27-requests 「이 세션 요청」 옆 칸 · 좁은 화면 탭, 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전)
+public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 27-requests.js(23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(조직도 「기억」 꼬리표 → 창 — 파일마다 한 줄 · 앞 40줄 펼치기) · 27-requests 「이 세션 요청」 옆 칸(가장자리 탭으로 접기) · 좁은 화면 탭, 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전)
 test/                 node --test (lib 단위 + 데모 서버로 보안 · 응답 모양 + 시험 서버(가짜 tmux · 임시 홈)로 실제 모드)
 docs/ROADMAP.md       할 일 · 끝난 일(커밋 해시) · 나중 구상
 ```
