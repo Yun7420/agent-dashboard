@@ -27,7 +27,7 @@ test('긴 요청은 둘 다 4줄까지 접고 「더 보기」, 짧으면 그대
 
 test('세 곳 모두 같은 함수 · 옛 분기(peer 말풍선 · 점선 · 안쪽 스크롤)는 없다', () => {
   assert.match(readFront('08-now.js'), /askBubble\(prompt, sender\)/);
-  assert.match(readFront('12-panel.js'), /askBubble\(h\.prompt, h\.from\)/);
+  assert.match(readFront('12-panel.js'), /askBubble\(h\.prompt, h\.from, `p\$\{h\.n\}`\)/);
   assert.match(readFront('18-search.js'), /askWho\(r\.from\)/);
   const css = fs.readFileSync(new URL('../public/css/04-drawer.css', import.meta.url), 'utf8');
   assert.ok(!/\.now-prompt\.peer|\.p\.peer|gs-peer|who\.peer/.test(css + readFront('12-panel.js') + readFront('18-search.js')));

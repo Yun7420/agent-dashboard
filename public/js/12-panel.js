@@ -103,16 +103,15 @@ function restoreFirstPrompts(list, sessions) {
 // 마크다운 변환 md() 는 00-md.js
 // 길면 처음 몇 줄만 보여 주고 "더 보기"로 펼친다
 const LONG = (s) => s.length > 400 || s.split('\n').length > 7;
-function foldable(cls, text) {
+function foldable(cls, text, id) {
   if (!LONG(text)) return `<div class="${cls} md">${md(text)}</div>`;
-  return `<div class="${cls} md fold closed">${md(text)}</div><button class="more" type="button">${t('More')} ▾</button>`;
+  const [f, label] = foldState(id); // 펼친 채 다시 그리기(06-history.js openFolds)
+  return `<div class="${cls} md ${f}"${foldId(id)}>${md(text)}</div><button class="more" type="button">${label}</button>`;
 }
 $('#log-list').addEventListener('click', (e) => {
   const b = e.target.closest('.more:not(#hist-more):not(.ask-more)'); // "이전 기록 더 보기" · 요청 말풍선(06 askBubble 이 따로 펼침)도 같은 모양(.more)이라 빼고
   if (!b) return;
-  const box = b.previousElementSibling;
-  const open = box.classList.toggle('closed');
-  b.textContent = open ? `${t('More')} ▾` : `${t('Fold')} ▴`;
+  foldToggle(b.previousElementSibling, b);
 });
 
 // 기록 탭: 서버에서 받은 묶음(hist)만 그린다. "더 보기"는 다음 묶음을 받아 뒤에 붙인다
@@ -125,8 +124,8 @@ function renderHistory() {
   $('#log-list').innerHTML = hist.items.map((h) => `
     <div class="commit">
       <div class="m"><span class="sha">#${h.n}</span><span>${new Date(h.at).toLocaleString(LOCALE)}</span><span class="tools">${t('tools {n}×', { n: h.tools })}</span></div>
-      ${askBubble(h.prompt, h.from)}
-      ${h.reply ? `<div class="who">CLAUDE</div>${foldable('r', h.reply)}` : ''}
+      ${askBubble(h.prompt, h.from, `p${h.n}`)}
+      ${h.reply ? `<div class="who">CLAUDE</div>${foldable('r', h.reply, `r${h.n}`)}` : ''}
     </div>`).join('') + more || emptyLine(hist.q ? t('No matching prompts') : t('No prompts yet'));
 }
 $('#log-list').addEventListener('click', async (e) => {
