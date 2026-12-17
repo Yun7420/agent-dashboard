@@ -220,17 +220,18 @@
 | `02-kinds.js` | 에이전트 종류 표식(머리글자 + `--kind-<id>` 색 — `kmark` · `kmarkSvg`) · 지금 떠 있는 종류만(`runningKinds`, 범례가 씀) |
 | `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
 | `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀 |
-| `03-graph.js` | 가운데 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
+| `02-rooms.js` | 조직도 방: 나무 짜기(이 Mac → 방 = 작업 폴더 → 위 줄 → 아래 줄, 도구 칸 없음) · 이름 끝말로 줄 나누기(builder · reviewer … = 아래 줄, 그 밖 = 위 줄 — 아래 줄은 메시지를 보낸 위 줄 카드 밑) · 방 머리 「내 차례 n」(승인 필요 + 안 열어 본 답 — `pref.opened` 마지막으로 연 시각, `markOpened`) · 카드 둘째 줄(「승인 필요 · n분째」 `waitingSince` · 「실패 n」 `failed`) · 위 · 아래 줄 메시지 알약(「↓ n · ↑ n」) · 좁은 화면 방 쌓기 · `subNodes` · `bounds` |
+| `03-graph.js` | 가운데 조직도 자리 잡기 · 그리기(`layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList`) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 선택지 읽기(`approvalChoices`, 순수 함수) |
 | `06-history.js` | 오른쪽 패널: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · ⓘ 세션 정보의 대화 창 한 줄(`ctxText` — 패널 머리 대화 창 줄은 없앰) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 입력 칸 안내(`renderComposer`) |
-| `07-center.js` | 가운데 칸(조직도 = 머리 아래 전체 바탕, 목록 · 패널은 뜬 판): 패널 폭 `--dw`(`dwSync`) · 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · + − ⌖(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
+| `07-center.js` | 가운데 칸(조직도 = 머리 아래 전체 바탕, 목록 · 패널은 뜬 판): 패널 폭 `--dw`(`dwSync`) · 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
 | `08-now.js` | 지금 탭(`renderNow`) · 탭 바꾸기(`setTab`) · 바꾼 파일 diff · 실행한 명령(`renderChanges`) |
 | `09-attach.js` | 입력 칸: 세션별 임시 글 · 첨부(`useDraft` · `pruneDrafts`) · 첨부 · 보내기(`addFiles` · `sendMsg`) |
 | `10-env.js` | 환경 점검 화면(`renderEnv`) · 없는 도구면 단추 끄기(`applyTools`) |
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
 | `12-panel.js` | 패널 머리 ⋯ 메뉴 · 폭(`applyDrawerWidth`) · 패널 닫기(`closeDrawer`) · 기록 탭(`renderHistory`) · 폴더 열기 메뉴(`openDirMenu`) |
-| `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 세 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds` · 오른쪽 아래 확대 단추)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 화면 색(`applyTheme`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
+| `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 화면 색(`applyTheme`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
 | `14-collapse.js` | 가장자리 접기: 왼쪽 목록 접기 탭(`applyAsideFold`) · 오른쪽 패널 폭 손잡이 끌기(`dragVerdict`) |
 | `15-notify.js` | 알림 판단 · 설정(`notifyChanges` · `saveNotifyCfg`) |
 | `16-restore.js` | 재시동 배너(`renderRestore`) · 종료된 세션 카드의 「다시 열기」(`checkLaunched`) |
@@ -251,14 +252,14 @@
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
 | `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 재시동 복구 안내 |
-| `03-graph.css` | 조직도 바탕(점 격자 · 멈춘 오로라 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
+| `03-graph.css` | 조직도 바탕(점 격자 · 멈춘 오로라 · 마우스 둘레 `.spot`) · 노드 · 방 상자 · 위 · 아래 줄 알약 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-drawer.css` | 오른쪽 패널 틀 · 탭 · 지금 탭 · 기록 탭 · 입력 |
 | `05-approval.css` | 승인 창 · 허락할 내용 카드 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
 | `07-onboarding.css` | 첫 실행 안내 · 환경 점검 |
 | `08-lock.css` | 세션 잠금: 잠금 화면 · 풀림 줄 · 잠금 창 · 잠긴 세션 목록 (예전 `08-log.css` 자리 — 활동 로그와 함께 없앤 뒤 잠금이 씀) |
 | `09-search.css` · `10-day.css` | 맨 위 기록 검색 · 오늘 한 일 |
-| `11-center.css` | 조직도 위 세 무리(상태 칩 · 범례 + 한도 · 확대 단추, 반투명 면 `--float-bg` · 짧은 꼴 `.short`) · 노드 강조 · 빛남 · 등장 · 퇴장 기준점 |
+| `11-center.css` | 조직도 위 두 무리(상태 칩 · 범례 + 한도, 반투명 면 `--float-bg` · 짧은 꼴 `.short`) · 노드 강조 · 빛남 · 등장 · 퇴장 기준점 |
 | `12-narrow.css` | 좁은 창 · 휴대폰 · 동작 줄이기(`@media`) — 모든 구역의 덮어쓰기 |
 
 ### test
