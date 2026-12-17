@@ -77,26 +77,8 @@ test('두 번 누르면 기본 폭, 키보드 ← 넓게 · → 좁게 · Enter 
   assert.equal(a.w(), 460);
 });
 
-test('목록 접기 탭: 저장값이 없으면 접힌 채 시작(12-17) · 누르면 펼침 · 이름 · aria-expanded 가 바뀌고 agent-deck 의 asideFolded 에 남는다, 펼쳐 둔 저장값이면 펼친 채 시작', () => {
-  const start = (saved) => {
-    const tab = fakeEl(), body = fakeEl(), others = {}, stored = { 'agent-deck': JSON.stringify({ welcomed: true, ...saved }) };
-    const { run } = loadFront(['00-md.js', '01-core.js', '14-collapse.js'], {
-      window: {}, setInterval() {}, setTimeout() {},
-      matchMedia: () => ({ matches: false, addEventListener() {} }),
-      document: { querySelector: (s) => (s === '#aside-fold' ? tab : (others[s] ??= fakeEl())), addEventListener() {}, body },
-      localStorage: { getItem: (k) => stored[k] ?? null, setItem: (k, v) => (stored[k] = v) },
-    });
-    return { tab, body, stored, run };
-  };
-  const fresh = start({});
-  assert.equal(fresh.body.cls.has('aside-folded'), true);
-  assert.equal(fresh.tab.attrs['aria-expanded'], 'false');
-  fresh.tab.listeners.click();
-  assert.equal(fresh.body.cls.has('aside-folded'), false);
-  assert.equal(JSON.parse(fresh.stored['agent-deck']).asideFolded, false);
-  const open = start({ asideFolded: false });
-  assert.equal(open.body.cls.has('aside-folded'), false, '펼쳐 둔 저장값이면 그대로');
-  const stored = { 'agent-deck': JSON.stringify({ welcomed: true, asideFolded: false }) };
+test('목록 접기 탭: 누르면 얇은 띠(aside-folded) · 이름 · aria-expanded 가 바뀌고 agent-deck 의 asideFolded 에 남는다, 다시 누르면 펼침', () => {
+  const stored = { 'agent-deck': JSON.stringify({ welcomed: true }) };
   const tab = fakeEl();
   const body = fakeEl();
   const others = {};

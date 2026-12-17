@@ -4,8 +4,6 @@ const KO_UI2 = {
   "resets in {h}h {m}m": "{h}시간 {m}분 뒤 초기화",
   "resets {d}": "{d} 초기화",
   "{p}% left": "{p}% 남음",
-  "Your turn {n}": "내 차례 {n}",
-  "{n}m": "{n}분째",
   "Show usage limits": "사용 한도 보기",
   "Turn on to show your Claude account 5h · weekly limits here": "켜면 Claude 계정의 5시간·주간 사용 한도를 여기에 보여 줘요",
   "Usage limits · updated on the next reply": "사용 한도 · 다음 답변 때 갱신돼요",

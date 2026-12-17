@@ -178,14 +178,14 @@ function ordered(list) {
 // 종료된 세션 칸(보기 범위 최대 7일)에 다시 보일 수 있는 열쇠는 남고, 남은 것의 순서는 바뀌지 않는다.
 // 처음(업그레이드) 실행 때 seen 이 없는 열쇠는 「지금 봄」으로 시작한다 — 예전에 정한 순서를 첫날 지우지 않게
 const PREF_KEEP_MS = 14 * 86400_000;
-pref.seen ??= {}; pref.opened ??= {}; // opened = 세션 키 → 마지막으로 패널에 연 시각(조직도 방 머리 「내 차례」 — 02-rooms.js)
+pref.seen ??= {};
 // 순수 판정(test/prefs.test.mjs): p 를 고치고, 바뀌었으면 true(저장할지)
 function prunePrefs(p, liveKeys, now, keepMs = PREF_KEEP_MS) {
   let changed = false;
   const seen = (p.seen ??= {});
   const HOUR = 3600_000;
   for (const k of liveKeys) if (!(now - (seen[k] ?? 0) < HOUR)) { seen[k] = now; changed = true; } // 한 시간에 한 번만 고쳐 저장을 줄인다
-  const known = new Set([...(p.order ?? []), ...(p.hidden ?? []), ...Object.keys(p.expandSubs ?? {}), ...Object.keys(p.opened ?? {}), ...Object.keys(seen)]);
+  const known = new Set([...(p.order ?? []), ...(p.hidden ?? []), ...Object.keys(p.expandSubs ?? {}), ...Object.keys(seen)]);
   for (const k of known) if (seen[k] == null) { seen[k] = now; changed = true; }
   const live = new Set(liveKeys);
   const stale = (k) => !live.has(k) && now - seen[k] > keepMs;
@@ -194,7 +194,7 @@ function prunePrefs(p, liveKeys, now, keepMs = PREF_KEEP_MS) {
   const drop = new Set(gone);
   if (p.order) p.order = p.order.filter((k) => !drop.has(k));
   if (p.hidden) p.hidden = p.hidden.filter((k) => !drop.has(k));
-  for (const k of gone) { if (p.expandSubs) delete p.expandSubs[k]; if (p.opened) delete p.opened[k]; delete seen[k]; }
+  for (const k of gone) { if (p.expandSubs) delete p.expandSubs[k]; delete seen[k]; }
   return true;
 }
 const visible = () => ordered(state.sessions.filter((s) => s.status !== 'ended' || (pref.listTab === 'ended' && !document.body?.classList?.contains('aside-folded') && !pref.hidden.includes(s.key)))); // 종료는 「종료」 탭을 펼쳐 볼 때만

@@ -72,7 +72,6 @@ async function select(key) {
   const s = state?.sessions.find((x) => x.key === key);
   if (!s) return;
   selected = key;
-  pref.opened[key] = Date.now(); savePref(); // 열어 봤으니 「내 차례」에서 뺀다(02-rooms.js)
   kbKey = key; // 클릭으로 고른 세션에서 j/k 가 이어지게
   renderList();
   renderGraph();

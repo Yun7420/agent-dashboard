@@ -24,7 +24,7 @@ test('세션 CPU · 메모리: 조직도 노드 셋째 · 넷째 줄(떠 있고 
   assert.doesNotMatch(run(`tags({ tmux: { target: '%1' }, load: ${L({ hot: 'cpu', cpu: 120 })} })`), /CPU|badge-hot/);
   assert.equal(run(`loadText(${L({ cpu: null, top: null })})`), 'CPU —% · 메모리 500MB · 자식 3개');
   const g = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
-  assert.match(fs.readFileSync(new URL('../public/js/02-rooms.js', import.meta.url), 'utf8'), /load: nodeLoad\(s\)/); // 나무 짜기는 02-rooms.js
+  assert.match(g, /load: nodeLoad\(s\)/);
   assert.match(g, /\['cpu', 'mem'\]\.map\(\(k\) => `<text class="ld \$\{n\.load\.hot === k \? 'hot' : ''\}" x="\$\{n\.w \/ 2\}" y="\$\{r\[k\]\}" text-anchor="middle">/); // 줄마다 · 가운데 · 물낯 구멍과 같은 자리(nodeRows)
   assert.doesNotMatch(g, /hotText/); // 도구 이름 자리를 대신하던 방식은 없앰
 });

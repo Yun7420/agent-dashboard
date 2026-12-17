@@ -39,10 +39,6 @@ test('14일 넘게 못 본 열쇠만 지우고, 지금 목록(종료된 세션 �
   assert.equal('old1' in p.seen, false);
   assert.equal(prune(p, ['a', 'b', 'c'], t0 + 28 * DAY), true);
   assert.deepEqual(plain(p.order), ['c', 'a', 'b']);
-  p.opened = { a: 1, gone: 1 }; // 연 시각(조직도 「내 차례」)도 같은 규칙 — 처음 본 열쇠는 지금부터 14일
-  prune(p, ['a', 'b', 'c'], t0 + 29 * DAY);
-  assert.equal(prune(p, ['a', 'b', 'c'], t0 + 44 * DAY), true);
-  assert.deepEqual(plain(p.opened), { a: 1 });
 });
 
 test('저장 줄이기: 같은 세션을 한 시간 안에 다시 봐도 바뀐 것 없음(false)', () => {
@@ -72,11 +68,10 @@ test('이상한 저장값 표: 전체가 객체가 아니면 통째로 기본값
   for (const k of ['expandSubs', 'drawerW', 'listTab', 'theme', 'lang', 'restoreDismissed', 'seenProblems', 'welcomed', 'asideFolded', 'notify', 'usageLinked', 'chatFolded', 'chatH']) assert.equal(k in p, false, k);
   assert.equal(p.sort, 'manual');
   assert.ok(saved.length >= 1 && !JSON.parse(saved[0]).order); // 고친 모양을 바로 저장
-  const inner = open(JSON.stringify({ order: ['a', 1, null, 'b'], hidden: ['c', {}], seen: { a: 5, b: 'yesterday' }, opened: { a: 6, b: 'x' }, drafts: { a: 'hi', b: 123 } })).p;
+  const inner = open(JSON.stringify({ order: ['a', 1, null, 'b'], hidden: ['c', {}], seen: { a: 5, b: 'yesterday' }, drafts: { a: 'hi', b: 123 } })).p;
   assert.deepEqual([inner.order, inner.hidden, inner.drafts], [['a', 'b'], ['c'], { a: 'hi' }]); // 목록 안의 틀린 것만 뺀다
   assert.equal(inner.seen.b, undefined);
-  assert.deepEqual(plain(inner.opened), { a: 6 }); // 연 시각(조직도 「내 차례」)도 숫자만
-  const good = { welcomed: true, sort: 'status', order: ['a'], hidden: [], seen: { a: 1 }, opened: { a: 2 }, expandSubs: { a: true }, drafts: { a: 'x' }, drawerW: 500, listTab: 'ended', theme: 'warm', lang: 'en', asideFolded: false, notify: true, usageLinked: true, restoreDismissed: 's', seenProblems: '' };
+  const good = { welcomed: true, sort: 'status', order: ['a'], hidden: [], seen: { a: 1 }, expandSubs: { a: true }, drafts: { a: 'x' }, drawerW: 500, listTab: 'ended', theme: 'warm', lang: 'en', asideFolded: false, notify: true, usageLinked: true, restoreDismissed: 's', seenProblems: '' };
   const ok = open(JSON.stringify(good));
   assert.deepEqual(ok.p, good); // 맞는 값은 하나도 안 바뀐다
   assert.equal(ok.saved.length, 0); // 고친 게 없으면 저장도 안 한다

@@ -1,13 +1,14 @@
 // 조직도 화면 맞춤(public/js/03-graph.js 의 autoFit): 세션이 많아 넓어도 노드 이름(12px)이 1배 아래로 작아지지 않는다 — 1440 에서 거의 안 읽히던 문제(0.45배)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadFront } from './_helpers/vm.mjs';
+import { readFileSync } from 'node:fs';
+import { loadFront, readFront } from './_helpers/vm.mjs';
 
 // 조직도는 화면 전체 바탕(1440) — 보이는 칸은 목록 판(--aw 296) 오른쪽 ~ 열린 패널 왼쪽, view.x 는 화면 왼쪽 끝부터
 function fit(treeW, { width = 1440, drawer = 540, selected = null } = {}) {
   const el = (box) => ({ getBoundingClientRect: () => box, classList: { contains: () => drawer > 0 }, addEventListener() {} });
   const els = { '#graph': el({ width, height: 700 }), '#drawer': el({ width: drawer }) };
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-rooms.js', '03-graph.js'], {
+  const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], {
     window: { addEventListener() {} }, innerWidth: width, getComputedStyle: () => ({ getPropertyValue: (k) => (k === '--aw' ? '296px' : '') }),
     document: { querySelector: (s) => els[s] ?? el({}), addEventListener() {} },
     localStorage: { getItem: () => null, setItem() {} },
@@ -41,7 +42,7 @@ test('휠: delta 에 비례해 마우스 위치 기준 확대 · 축소, 휠로�
   const on = {};
   const el = (box) => ({ getBoundingClientRect: () => box, classList: { contains: () => false, add() {}, remove() {} }, addEventListener(ty, fn) { on[ty] = fn; }, setAttribute() {} });
   const els = { '#graph': el({ width: 1000, height: 700, left: 0, top: 0 }) };
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-rooms.js', '03-graph.js'], {
+  const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], {
     window: { addEventListener() {} }, document: { querySelector: (s) => els[s] ?? el({}), addEventListener() {} },
     localStorage: { getItem: () => null, setItem() {} }, setInterval() {},
   });
@@ -67,7 +68,7 @@ test('휠: delta 에 비례해 마우스 위치 기준 확대 · 축소, 휠로�
 
 // 서브에이전트 칸(subNodes, 간추리기 B6): 진행 중은 전부, 끝난 건 막 끝났어도 「완료 N개」 한 칸 — 펼치면 전부 + 접기
 test('서브에이전트: 진행 중 전부 + 끝난 건 「완료 N개」 하나(10분 · 5개 규칙 없음), 펼치면 전부', () => {
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-rooms.js', '03-graph.js'], { window: { addEventListener() {} }, document: { querySelector: () => ({ addEventListener() {}, getBoundingClientRect: () => ({}), classList: { contains: () => false } }), addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {} });
+  const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], { window: { addEventListener() {} }, document: { querySelector: () => ({ addEventListener() {}, getBoundingClientRect: () => ({}), classList: { contains: () => false } }), addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {} });
   const now = Date.now();
   const subs = [{ type: 'run', done: false }, { type: 'run2', done: false }, ...Array.from({ length: 3 }, (_, i) => ({ type: `d${i}`, done: true, mtimeMs: now - 1000 }))];
   const s = { key: 'k', status: 'working', subagents: subs };
@@ -81,7 +82,7 @@ test('서브에이전트: 진행 중 전부 + 끝난 건 「완료 N개」 하�
 test('visibleBox: 위 띠 = 상태 칩, 아래 띠 = 범례 · 맞춤은 위 띠 아래에서 시작', () => {
   const el = (box, extra = {}) => ({ getBoundingClientRect: () => box, classList: { contains: () => false }, addEventListener() {}, ...extra });
   const els = { '#graph': el({ width: 1440, height: 800 }), '#drawer': el({ width: 0 }), '.status-chips': el({}, { offsetHeight: 36 }), '.kinds': el({}, { offsetHeight: 36 }) };
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-rooms.js', '03-graph.js'], {
+  const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], {
     window: { addEventListener() {} }, innerWidth: 1440, getComputedStyle: () => ({ getPropertyValue: (k) => (k === '--aw' ? '296px' : '') }),
     document: { querySelector: (s) => els[s] ?? el({}), addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {},
   });
@@ -93,11 +94,18 @@ test('visibleBox: 위 띠 = 상태 칩, 아래 띠 = 범례 · 맞춤은 위 띠
 // B8: 첫 상태가 오기 전 0 키(⌖) · 창 크기 바꿈 · 더블클릭 · 정렬 바꿈이 renderGraph · renderList 를 불러 TypeError 가 났다
 test('첫 상태 전: renderGraph · renderList 는 아무것도 안 하고 돌아온다', () => {
   const el = () => ({ getBoundingClientRect: () => ({}), classList: { contains: () => false, add() {}, remove() {}, toggle() {} }, addEventListener() {}, setAttribute() {}, style: {}, dataset: {} });
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-load.js', '02-rooms.js', '03-graph.js', '04-list.js'], {
+  const { run } = loadFront(['00-md.js', '01-core.js', '02-load.js', '03-graph.js', '04-list.js'], {
     window: { addEventListener() {} }, innerWidth: 1440, getComputedStyle: () => ({ getPropertyValue: () => '' }),
     document: { querySelector: el, querySelectorAll: () => [], addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {},
   });
   assert.equal(run('state'), null);
   assert.doesNotThrow(() => run('renderGraph()'));
   assert.doesNotThrow(() => run('renderList()'));
+});
+
+// 휴대폰(12-17): 조직도 맨 아래가 아래 칩 밑에 깔렸다 — 손가락 끌기를 브라우저 스크롤이 가로채(touch-action auto) 첫 움직임 뒤 끊겨 올릴 수 없었다
+test('손가락 끌기 = 조직도 옮기기(touch-action: pinch-zoom — 두 손가락 확대는 브라우저) · 취소돼도 끌기가 남지 않음', () => {
+  const css = readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
+  assert.match(css, /#graph \{[^}]*touch-action: pinch-zoom;/);
+  assert.match(readFront('03-graph.js'), /for \(const ev of \['pointerup', 'pointercancel'\]\) window\.addEventListener\(ev, \(\) => \{ drag = null;/);
 });

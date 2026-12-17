@@ -50,11 +50,7 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node:not(.proj):not(.group).working text.t2 { fill: var(--working); }
 .node:not(.proj):not(.group).background text.t2 { fill: var(--working-text); }
 .node:not(.proj):not(.group).waiting text.t2 { fill: var(--waiting); font-weight: 700; }
-/* 방(02-rooms.js): 방 머리부터 그 아래 카드까지 두른 판 · 방 머리는 실선(맥 칸만 점선) · 「내 차례 n」은 승인 글자색 */
-.room-box { fill: var(--surface); fill-opacity: 0.6; stroke: var(--border-strong); stroke-width: 1; pointer-events: none; }
-.node.room rect { stroke-dasharray: none; }
-.node.room text.t2 { fill: var(--waiting-text); font-weight: 700; }
-/* 선은 단계마다(03-graph.js 의 lv1~lv4): 맥 → 방 → 위 줄 → 아래 줄로 갈수록 굵고 또렷하게, 끝은 둥글게 */
+/* 선은 단계마다(03-graph.js 의 lv1~lv4): 맥 → 도구 → 프로젝트 → 세션으로 갈수록 굵고 또렷하게, 끝은 둥글게 */
 .edge { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 3 4; stroke-linecap: round; }
 .edge.lv1 { stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1; }
 .edge.lv2 { stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.2; }

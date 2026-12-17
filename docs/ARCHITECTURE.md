@@ -220,8 +220,7 @@
 | `02-kinds.js` | 에이전트 종류 표식(머리글자 + `--kind-<id>` 색 — `kmark` · `kmarkSvg`) · 지금 떠 있는 종류만(`runningKinds`, 범례가 씀) |
 | `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
 | `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀 |
-| `02-rooms.js` | 조직도 방: 나무 짜기(이 Mac → 방 = 작업 폴더 → 위 줄 → 아래 줄, 도구 칸 없음) · 이름 끝말로 줄 나누기(builder · reviewer … = 아래 줄, 그 밖 = 위 줄 — 아래 줄은 메시지를 보낸 위 줄 카드 밑) · 방 머리 「내 차례 n」(승인 필요 + 안 열어 본 답 — `pref.opened` 마지막으로 연 시각, `markOpened`) · 카드 둘째 줄(「승인 필요 · n분째」 `waitingSince` · 「실패 n」 `failed`) · 위 · 아래 줄 메시지 알약(「↓ n · ↑ n」) · 좁은 화면 방 쌓기 · `subNodes` · `bounds` |
-| `03-graph.js` | 가운데 조직도 자리 잡기 · 그리기(`layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
+| `03-graph.js` | 가운데 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList`) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 선택지 읽기(`approvalChoices`, 순수 함수) |
 | `06-history.js` | 오른쪽 패널: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · ⓘ 세션 정보의 대화 창 한 줄(`ctxText` — 패널 머리 대화 창 줄은 없앰) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 입력 칸 안내(`renderComposer`) |
@@ -252,7 +251,7 @@
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
 | `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 재시동 복구 안내 |
-| `03-graph.css` | 조직도 바탕(점 격자 · 멈춘 오로라 · 마우스 둘레 `.spot`) · 노드 · 방 상자 · 위 · 아래 줄 알약 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
+| `03-graph.css` | 조직도 바탕(점 격자 · 멈춘 오로라 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-drawer.css` | 오른쪽 패널 틀 · 탭 · 지금 탭 · 기록 탭 · 입력 |
 | `05-approval.css` | 승인 창 · 허락할 내용 카드 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
