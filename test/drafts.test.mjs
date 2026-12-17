@@ -153,6 +153,12 @@ test('음성 입력은 없앴다(간추리기 B3): 단추 · 안내 창 · 저�
   assert.equal('micNoticeOk' in JSON.parse(stored['agent-deck']), false);
 });
 
+test('방 모양 되돌림(12-17): 0.1.37 이 남긴 저장값 opened 를 지운다', () => {
+  const { stored, run } = load({ 'agent-deck': JSON.stringify({ opened: { 'claude:a': 1 }, drafts: {} }) });
+  run('savePref()');
+  assert.equal('opened' in JSON.parse(stored['agent-deck']), false);
+});
+
 // 입력 칸 밑 안내 줄 대신 placeholder 한 문장(public/js/06-history.js 의 renderComposer): 승인 대기 중엔 보내기를 막고 까닭을 칸 안에,
 // 작업 중엔 그대로 보낼 수 있다(Claude Code 가 줄을 세워 처리)
 test('입력 칸: 승인 대기면 칸 · 보내기 비활성 + 「먼저 위 승인 요청에 답해 주세요」 · 작업 중이면 보낼 수 있고 기본 안내 · 끝남 · 보기만도 칸 안에', () => {

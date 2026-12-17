@@ -9,7 +9,7 @@ function cleanPrefs(raw) {
   for (const [shape, keys] of Object.entries(PREF_SHAPE)) for (const k of keys) if (k in p && !ok[shape](p[k])) delete p[k];
   for (const k of PREF_SHAPE.array) if (p[k]) p[k] = p[k].filter(ok.string); // 세션 열쇠 목록
   for (const [k, want] of [['drafts', ok.string], ['seen', Number.isFinite]]) for (const [x, v] of Object.entries(p[k] ?? {})) if (!want(v)) delete p[k][x]; // 쓰던 글 · 본 시각
-  for (const k of ['micNoticeOk', 'showEnded', 'chatFolded', 'chatH', 'phrSide', 'phrSideW', 'reqSide', 'rulesMap']) delete p[k]; // 없앤 기능의 저장값(간추리기 B3 음성 입력 · 실시간 공유의 함께 보기 채팅 · 「내 문장」 옆 칸 — 12-08 「이 세션 요청」 으로 · 요청 칸 열고 닫기 — 12-11 접기 reqFolded 로 · 조직도 규칙 꼬리표 켜기 — 12-11 늘 켬)
+  for (const k of ['micNoticeOk', 'showEnded', 'chatFolded', 'chatH', 'phrSide', 'phrSideW', 'reqSide', 'rulesMap', 'opened']) delete p[k]; // 없앤 기능의 저장값(간추리기 B3 음성 입력 · 실시간 공유의 함께 보기 채팅 · 「내 문장」 옆 칸 — 12-08 「이 세션 요청」 으로 · 요청 칸 열고 닫기 — 12-11 접기 reqFolded 로 · 조직도 규칙 꼬리표 켜기 — 12-11 늘 켬 · 방 머리 「내 차례」의 마지막으로 연 시각 — 12-17 방 모양 되돌림)
   return p;
 }
 const prefRaw = (() => { try { return localStorage.getItem('agent-deck'); } catch { return null; } })();
