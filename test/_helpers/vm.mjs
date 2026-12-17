@@ -14,7 +14,7 @@ export const I18N = ['00-dict-page.js', '00-dict-ui.js', '00-dict-ui2.js', '00-i
 
 // files 를 번호 순서대로 한 바탕(같은 전역)에 불러온다. run(코드) 로 그 안의 이름을 꺼내거나 바꾼다
 export function loadFront(files, globals = {}) {
-  const ctx = vm.createContext(globals);
+  const ctx = vm.createContext({ matchMedia: () => ({ matches: false, addEventListener() {} }), ...globals }); // 넓은 화면(좁은 화면 시험은 globals 로 덮어씀)
   for (const f of [...I18N.filter((x) => !files.includes(x)), ...files]) vm.runInContext(readFront(f), ctx, { filename: f });
   return { ctx, run: (code) => vm.runInContext(code, ctx) };
 }

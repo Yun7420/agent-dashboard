@@ -255,3 +255,17 @@ test('첫 프롬프트: 기다리는 세션의 확인 창은 「신뢰 확인을
   spawned.ack('claude:new-id');
   assert.deepEqual((await state()).firstPrompts, []);
 });
+
+// 조직도 카드 「승인 필요 · n분째」(12-17): 대기로 처음 본 틱의 시각을 기억 — 대기 중엔 같은 값(SSE 로 다시 가지 않음), 대기가 끝나면 지우고 다시 대기면 새로
+test('waitingSince: 대기로 처음 본 시각 · 다음 틱도 같은 값 · 대기 아니면 없음 · 다시 대기면 새 시각', async () => {
+  const live = [{ pid: 1, sessionId: 'w', status: 'waiting' }];
+  const t = builder({ records: [rec('w')], describe: { w: { title: 'w', cwd: '/w/a', lastAt: ago(60_000) } }, procs: [proc(1)], live, panes: { 1: pane(1) }, screens: { '%1': '> 입력 칸만' } });
+  const t0 = Date.now(), first = (await t.run())[0].waitingSince;
+  assert.ok(Date.parse(first) >= t0 - 5);
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal((await t.run())[0].waitingSince, first);
+  live[0].status = 'idle';
+  assert.equal((await t.run())[0].waitingSince, undefined);
+  live[0].status = 'waiting';
+  assert.ok(Date.parse((await t.run())[0].waitingSince) > Date.parse(first));
+});

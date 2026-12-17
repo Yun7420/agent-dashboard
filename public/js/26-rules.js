@@ -98,7 +98,7 @@ function rmapDecorate() {
       const own = new Map(kids.flatMap((x) => x.own.map((f) => [f.path, f.tokens]))), up = new Set(kids.flatMap((x) => x.up));
       const parts = [own.size ? `CLAUDE.md ~${tok([...own.values()].reduce((a, b) => a + b, 0))}` : '', up.size ? t('up {n}', { n: up.size }) : ''].filter(Boolean);
       if (parts.length) rmapTag(g, parts.join(' · '), kids[0].key);
-    } else if (!g.dataset.key && !g.dataset.dir && g.dataset.path.split('.').length === 2 && kids.length && rmap.data.user.length) {
+    } else if (g.dataset.path === '0' && kids.length && rmap.data.user.length) { // 내 규칙(~/.claude)은 맥 칸에 — 방(폴더)마다 같은 파일이라(도구 칸은 12-17 에 뺌)
       rmapTag(g, t('My rules {n} · ~{tok}', { n: rmap.data.user.length, tok: tok(rmap.data.user.reduce((a, f) => a + f.tokens, 0)) }), kids.some((x) => x.key === selected) ? selected : kids[0].key);
     }
   }

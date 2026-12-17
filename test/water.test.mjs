@@ -58,7 +58,7 @@ test('값이 바뀐 그릴 때만 예전 높이에서 차오르고, 그대로면
 
 test('정보 없는 노드 · 종료 노드는 빈 상자, 이름은 가운데(종류 표식은 왼쪽 위 그대로), 동작 줄이기면 차오르기 없음', () => {
   const graph = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
-  assert.match(graph, /ctx: s\.status === 'ended' \? null : s\.context/);
+  assert.match(fs.readFileSync(new URL('../public/js/02-rooms.js', import.meta.url), 'utf8'), /ctx: s\.status === 'ended' \? null : s\.context/); // 나무 짜기는 02-rooms.js
   assert.match(graph, /\$\{n\.ctx \? waterSvg\(n\) : ''\}/);
   assert.match(graph, /<text x="\$\{n\.w \/ 2\}"/);
   assert.match(graph, /<text class="t2" x="\$\{n\.w \/ 2\}"/);

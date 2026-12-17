@@ -42,11 +42,11 @@ Agent Dashboard puts all of this on one screen.
 | | Feature | Description |
 |---|---|---|
 | 👀 | **Live status** | Working · **background task** · idle · **needs approval** · ended, plus the current tool and elapsed time |
-| 🗺️ | **Org chart** | This Mac → tool → project → session → subagent. Messages between sessions are **blue arrows** (count + last message) |
+| 🗺️ | **Org chart** | This Mac → **room (working folder)** → session → subagent. Inside a room, two rows by the last word of the name (Builder · Reviewer and the like below, the rest above) · the room head shows **"Your turn n"** (needs approval + finished replies you haven't opened yet) · session boxes show "Needs approval · 12m" · "1 failed" (failed commands this turn). Messages between sessions are **blue arrows** (count + last message); between the upper and lower rows of a room, a "↓ 12 · ↑ 9" pill |
 | 💬 | **Chat · approve** | Send messages to tmux sessions (Enter), **file/image attachments**. Approval prompts show a **"what you're allowing" card** (warns on risky commands or files outside the folder), the real terminal screen and option buttons; multi-question prompts let you go back and forth |
 | ⌨️ | **Shortcuts** | `j`/`k` move between sessions · `/` search everything · `1`–`9` pick an approval option (risky requests need a second press) · `Esc` twice to reject · close |
 | ♻️ | **Restore** | Reopen ended sessions in tmux — all at once after a Mac restart (`restore`), or one at a time with "Reopen" on a card in the list's "Ended" tab |
-| 📂 | **Open the folder** | Click a project box to open that folder in VS Code · Cursor or reveal it in Finder — no hunting for the folder when you want to check what changed |
+| 📂 | **Open the folder** | Click a room head to open that folder in VS Code · Cursor or reveal it in Finder — no hunting for the folder when you want to check what changed |
 | ■ | **Stop · close** | Stop only what a session is doing (the conversation stays), or close a session from the dashboard |
 | 📝 | **Live code diff** | Files changed in the current request with +/− counts and red/green diffs; commands with ✓ pass / ✕ fail and output |
 | 🧠 | **Model · usage** | Start sessions with an alias such as Fable · Opus · Sonnet · Haiku, switch a running session's model, context usage, Claude account 5-hour/weekly limits (what is left) |
@@ -207,7 +207,7 @@ A session already running in a terminal has no official way to receive input fro
 - Sort: **manual** (drag cards to fix the order) · by status (recent first)
 - Sorting is the small icon at the top right of the list
 - Card: name · status + one faint line (folder · time). Context use is shown by the water fill in the org chart nodes; the exact number is in ⓘ session info. Tags only when not the default (Codex · "View only" outside tmux)
-- **Collapse the list** with the ‹ tab at the middle of its right edge — a thin rail keeps status dots + initials (› to expand, click to open)
+- **Collapse the list** with the ‹ tab at the middle of its right edge — a thin rail keeps status dots + initials (› to expand, click to open). Wide screens **start collapsed**; once you expand or collapse it, that choice is remembered
 - List tabs **Active N** · **Ended N** — the Ended tab shows sessions that ended in the last 24 hours (with "Reopen"); your tab is remembered. The folded strip shows active sessions only — on narrow screens (860px or less, always the strip) the **☰ button** at the top of the strip opens the list over the org chart with the Ended tab and "Reopen" (closes on outside tap, Esc or picking a session; the Ended status chip opens it too)
 - Hover for ✕ (always shown on touch and narrow screens) — close the session (with confirmation) / hide an ended session
 </details>
@@ -221,7 +221,7 @@ A session already running in a terminal has no official way to receive input fro
 - Session nodes **fill up from the bottom with the context window used** (colour changes at 60% and 85%, the short line on the right = 80%). Hover for "Context 33% · 331K / 1M tokens"
 - Dashed line = working in the same folder, yellow = working, **blue arrow = messages between sessions** (when a new message arrives, a glowing dot flies along the arrow once). New session nodes grow slightly into focus, and ended ones fade out where they were — each plays once, and none of it plays with reduced motion
 - **Status text color** under each session box: idle = purple · working = yellow · background = light yellow · **needs approval = pink (bold)**
-- **Click a project box** to open that folder in **VS Code · Cursor, or reveal it in Finder** (only installed apps are shown; only folders of listed sessions can be opened)
+- **Click a room head** to open that folder in **VS Code · Cursor, or reveal it in Finder** (only installed apps are shown; only folders of listed sessions can be opened)
 - **Session panel ⋯ → Open in terminal** opens a terminal window attached to that session's tmux screen in one step (Terminal · iTerm2 · Ghostty, whichever are installed; pick one if there are several). macOS and tmux sessions only
 - Subagents: all running ones, finished ones folded into one **"N done"** box (click to expand)
 </details>

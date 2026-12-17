@@ -1,50 +1,11 @@
-// 가운데 조직도
-// 트리: 이 컴퓨터 → 도구 → 프로젝트 → 세션 → 서브에이전트
-function buildTree() {
-  const root = { kind: 'root', label: state.host.replace(/\.local$/, ''), children: [] };
-  for (const tool of state.tools) {
-    const ss = visible().filter((s) => s.tool === tool.id);
-    if (!ss.length) continue;
-    const grp = { kind: 'group', tool: tool.id, label: tool.label, children: [], status: ss.some((s) => s.status === 'working') ? 'working' : ss.some((s) => s.status === 'background') ? 'background' : 'idle' };
-    const byProject = new Map();
-    for (const s of ss) {
-      if (!byProject.has(s.project)) byProject.set(s.project, []);
-      byProject.get(s.project).push(s);
-    }
-    for (const [project, items] of byProject) {
-      const p = { kind: 'group', label: project, dir: items.find((s) => s.cwd)?.cwd ?? null, children: [], status: items.some((s) => s.status === 'waiting') ? 'waiting' : items.some((s) => s.status === 'working') ? 'working' : items.some((s) => s.status === 'background') ? 'background' : items.some((s) => s.status === 'idle') ? 'idle' : 'ended' };
-      for (const s of items) {
-        p.children.push({
-          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), /* CPU · 메모리는 셋째 · 넷째 줄(02-load) */ status: s.status, ctx: s.status === 'ended' ? null : s.context,
-          children: subNodes(s),
-        });
-      }
-      grp.children.push(p);
-    }
-    root.children.push(grp);
-  }
-  return root;
-}
-
-// 서브에이전트: 진행 중은 전부, 끝난 건 「완료 N개」 한 칸으로 접는다(눌러서 펼치기 — 간추리기 B6, 예전 10분 · 5개 규칙 없앰)
-pref.expandSubs ??= {};
-function subNodes(s) {
-  const all = s.subagents || [];
-  const node = (a) => ({ kind: 'sub', label: a.type, sub: a.description, status: a.done ? 'idle' : s.status === 'ended' ? 'ended' : 'working', children: [] });
-  if (pref.expandSubs[s.key]) {
-    // 펼친 뒤엔 개수와 상관없이 항상 "접기" 칸을 둔다(5개 이하일 때 다시 접을 방법이 없던 문제)
-    return [...all.map(node), { kind: 'sub', more: true, toggle: s.key, label: t('Fold'), sub: t('{n} subagents', { n: all.length }), status: 'ended', children: [] }];
-  }
-  const running = all.filter((a) => !a.done), done = all.length - running.length;
-  return [...running.map(node), ...(done ? [{ kind: 'sub', more: true, toggle: s.key, label: t('{n} done', { n: done }), sub: t('Click to expand'), status: 'ended', children: [] }] : [])];
-}
+// 가운데 조직도 — 나무 짜기(방 · 줄 · 서브에이전트)는 02-rooms.js 의 buildTree, 여기는 자리 잡기 · 그리기 · 이동 · 확대
 
 const NODE_W = 152, NODE_H = 54, SES_H = 82, GAP_X = 20, SUB_W = 136, SUB_H = 44; // 세션 6개 한 줄(약 1010px)이 1440 가운데 칸에 12px 글자 그대로 들어가게 · 세션은 CPU · 메모리 줄만큼 높게(셋째 줄이 없어도 같은 높이로 줄 맞춤)
 let GAP_Y = 64; // 세션 사이 메시지 화살표가 있으면 위 칸을 넓혀 화살표 자리를 만든다
 function layout(node, depth = 0, x0 = 0) {
   node.w = node.kind === 'sub' ? SUB_W : NODE_W;
   node.h = node.kind === 'sub' ? SUB_H : node.kind === 'session' ? SES_H : NODE_H;
-  node.y = node.y ?? depth * (NODE_H + GAP_Y);
+  node.y = (node.row ?? depth) * (NODE_H + GAP_Y); // row = 줄을 정해 둔 칸(방 바로 밑 아래 줄 카드, 02-rooms.js)
   // 서브에이전트는 가로로 펼치면 그래프가 너무 넓어져서 세션 아래에 세로로 쌓는다.
   if (node.children.length && node.children.every((c) => c.kind === 'sub')) {
     node.x = x0;
@@ -75,13 +36,15 @@ function renderGraph() {
   const shown = new Set(visible().map((s) => s.key));
   GAP_Y = (state.links || []).some((l) => shown.has(l.from) && shown.has(l.to)) ? 104 : 64;
   layout(tree);
+  if (narrowGraph.matches) stackRooms(tree); // 좁은 화면은 방을 위아래로(02-rooms.js)
   const b = bounds(tree), sig = `${b.x2 | 0}x${b.y2 | 0}`;
   if (sig !== view.sig) { view.sig = sig; view.init = false; }
   let edges = '', nodes = '';
   clipSeq = 0;
   const walk = (n, p = '0') => { // p = 뿌리부터의 자리(0.1.2) — 마우스를 올린 노드의 위아래 줄기를 찾는 데 쓴다(07-center.js)
-    n.children.forEach((c, ci) => { const cp = `${p}.${ci}`, lv = `lv${Math.min(4, cp.split('.').length - 1)}`; // 선 단계: 맥 → 도구 1 · → 프로젝트 2 · → 세션 3 · 그 아래 4(03-graph.css)
+    n.children.forEach((c, ci) => { const cp = `${p}.${ci}`, lv = `lv${Math.min(4, cp.split('.').length - 1)}`; // 선 단계: 맥 → 방 1 · → 위 줄 2 · → 아래 줄 3 · 그 아래 4(03-graph.css)
       const hot = c.status === 'working';
+      if (n.stackedRooms) { walk(c, cp); return; } // 쌓인 방(좁은 화면)엔 맥 → 방 줄기를 긋지 않는다
       if (c.stacked) {
         const ex = n.x + 10, ey = c.y + c.h / 2;
         edges += `<path class="edge stack ${lv} ${hot ? 'working' : ''}" data-path="${cp}" d="M${ex},${n.y + n.h} V${ey} H${c.x}"/>`;
@@ -94,7 +57,7 @@ function renderGraph() {
       edges += `<circle class="dot ${hot ? 'working' : ''}" data-path="${cp}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
       walk(c, cp);
     });
-    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : ''].join(' ');
+    const cls = ['node', n.dir ? 'proj' : '', n.room ? 'room' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : ''].join(' ');
     const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4); // 12px 글자 기준 — 이름은 가운데, 왼쪽 위 종류 표식 자리만큼 양쪽을 비운다
     const subMax = Math.floor((n.w - 12) / 6.4), r = nodeRows(n); // 10px · 줄 자리(02-water, 물낯 선 구멍과 같은 자리)
     nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
@@ -104,7 +67,7 @@ function renderGraph() {
     </g>`;
   };
   walk(tree);
-  setHtml($('#viewport'), edges + nodes + drawLinks(tree));
+  setHtml($('#viewport'), roomBoxes(tree) + edges + nodes + drawLinks(tree));
   if (!view.init) autoFit(tree);
   applyView();
 }
@@ -115,10 +78,11 @@ function drawLinks(tree) {
   collect(tree);
   const names = new Map(state.sessions.map((s) => [s.key, s.title]));
   const has = new Set((state.links || []).map((l) => `${l.from}>${l.to}`));
-  let out = '';
+  const pills = roomPills(tree, pos); // 방 안 위 · 아래 줄 사이는 알약으로(02-rooms.js)
+  let out = pills.out;
   for (const l of state.links || []) {
     const a = pos.get(l.from), b = pos.get(l.to);
-    if (!a || !b) continue;
+    if (!a || !b || pills.skip.has(l)) continue;
     const both = has.has(`${l.to}>${l.from}`);
     const leftToRight = a.x < b.x;
     const off = both ? 12 : 0; // 양방향이면 시작·끝 지점을 살짝 벌린다
@@ -142,11 +106,6 @@ function drawLinks(tree) {
 }
 
 // 이동·확대(지금 위치 view 는 01-core.js — 목록 · 패널 · 접기도 같이 본다)
-function bounds(n, b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }) {
-  b.x1 = Math.min(b.x1, n.x); b.y1 = Math.min(b.y1, n.y); b.x2 = Math.max(b.x2, n.x + n.w); b.y2 = Math.max(b.y2, n.y + n.h);
-  n.children.forEach((c) => bounds(c, b));
-  return b;
-}
 // 조직도는 화면 전체 바탕이고 목록 · 패널은 그 위에 뜬 판 — 보이는 칸 = 목록 판 오른쪽(--aw) ~ 열린 패널 왼쪽에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례,
 // 가장자리 16 + 틈 8)를 뺀 곳 — 맞춘 뒤에도 범례 밑에 노드가 깔렸다(G2 · G3). 크기만 재서 판이 미끄러지는 중에도 같다
 const asideW = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--aw')) || 0, floatSz = (s, k) => ($(s)?.[k] || 0) && $(s)[k] + 24;
@@ -198,3 +157,5 @@ function applyView() { $('#viewport').setAttribute('transform', `translate(${vie
   }, { passive: false });
   svg.addEventListener('dblclick', () => { view.init = false; renderGraph(); });
 })();
+// 「승인 필요 · n분째」(02-rooms.js cardSub)가 멈춰 보이지 않게 — 승인 대기 세션이 있을 때만 1분마다 다시 그린다(같으면 setHtml 이 건너뜀)
+setInterval(() => { if (state?.sessions.some((s) => s.status === 'waiting')) renderGraph(); }, 60_000);

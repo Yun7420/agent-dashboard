@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createLiveFeed } from '../lib/live-feed.mjs';
+import { createLiveFeed, slimSession } from '../lib/live-feed.mjs';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 const fakeRes = () => {
@@ -251,4 +251,12 @@ test('첫 틱 전에 연 탭은 첫 틱이 만드는 상태를 같이 기다린�
   calls = 0;
   await assert.rejects(feed2.openEvents(new EventEmitter(), fakeRes()), /down/);
   assert.equal(calls, 1);
+});
+
+// 조직도 카드 「실패 n」(12-17): 이번 턴 실패한 명령 수 하나만 목록 상태에(본문은 여전히 /api/changes)
+test('failed: 이번 턴 실패한 명령 수(종료 코드) · 변경이 없으면 0', () => {
+  const c = (error) => ({ id: String(Math.random()), at: '2026-12-17T00:00:00Z', command: 'npm test', done: true, error, output: '' });
+  assert.equal(slimSession({ key: 'a', changes: { edits: [], commands: [c(true), c(false), c(true)] } }).failed, 2);
+  assert.equal(slimSession({ key: 'a', changes: null }).failed, 0);
+  assert.equal(slimSession({ key: 'a', changes: { edits: [], commands: [c(true)] } }).changes, undefined);
 });

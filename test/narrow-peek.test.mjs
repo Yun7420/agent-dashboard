@@ -60,12 +60,12 @@ test('카드를 고르면 닫히고(카드 안 단추는 그대로), 상태 칩 
   assert.ok(body.has('aside-peek'), '상태 칩 「종료」');
   mq.matches = false;
   mq.listeners.forEach((f) => f());
-  assert.ok(!body.has('aside-peek') && !body.has('aside-folded'), '넓은 화면으로 바뀌면 서랍을 닫고 펼친 목록 그대로');
+  assert.ok(!body.has('aside-peek') && body.has('aside-folded'), '넓은 화면으로 바뀌면 서랍을 닫고 넓은 화면 규칙(저장값 없으면 접힌 채 — 12-17)');
 });
 
-test('넓은 화면은 그대로: 접힌 띠가 아니고, 상태 칩 「종료」로 서랍이 열리지 않는다', () => {
+test('넓은 화면: 저장값이 없으면 접힌 띠로 시작(12-17 — 조직도가 주인공), 상태 칩 「종료」로 서랍이 열리지 않는다', () => {
   const { els, body } = setup({ narrow: false });
-  assert.ok(!body.has('aside-folded') && !body.has('aside-peek'));
+  assert.ok(body.has('aside-folded') && !body.has('aside-peek'));
   els['#status-chips'].listeners.click.forEach((f) => f({ target: { closest: (q) => (q === '[data-st="ended"]' ? {} : null) } }));
   assert.ok(!body.has('aside-peek'));
 });
