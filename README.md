@@ -22,7 +22,7 @@ Claude Code · Codex 지원 · 설치할 패키지 없음 · 모든 처리는 �
 
 ![데모 — 조직도 노드 강조, 메시지 점, 사용 한도 팝업, 위험 경고가 붙은 승인 카드, 작업 중 세션의 바뀐 코드, 기록 검색, ⋯ 메뉴](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo.gif)
 
-![전체 화면 — 세션 목록, 조직도(대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 세션마다 「기억」 꼬리표](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
+![전체 화면 — 세션 목록, 조직도(작업 폴더 방 · 방 머리 「내 차례」 · 대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 세션마다 「기억」 꼬리표](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
 
 <sub>화면의 프로젝트·세션 이름은 데모 모드의 예시 데이터예요.</sub>
 
