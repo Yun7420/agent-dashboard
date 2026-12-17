@@ -142,7 +142,7 @@ function applyView() { $('#viewport').setAttribute('transform', `translate(${vie
     if (!moved && $('#drawer').classList.contains('open')) $('#drawer').dispatchEvent(new Event('fold'));
   });
   window.addEventListener('pointermove', (e) => { if (!drag) return; view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; applyView(); });
-  window.addEventListener('pointerup', () => { drag = null; svg.classList.remove('drag'); });
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { drag = null; svg.classList.remove('drag'); }); // 손가락이 취소돼도 끌기가 남지 않게
   // 휠 · 두 손가락 스크롤 · 오므리기(ctrl) = 마우스 위치 기준 확대 · 축소(옮기기는 끌기). delta 에 비례해서 트랙패드의 잦은 작은 delta 는 조금씩
   // (예전 한 번에 0.9배라 몇 번 훑으면 글자 약 7px). 휠로는 0.75배 아래로 안 줄인다 — − 단추로 더 줄였으면 거기서 더 줄이지만 않음
   svg.addEventListener('wheel', (e) => {

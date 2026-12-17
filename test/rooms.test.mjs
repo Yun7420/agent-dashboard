@@ -3,6 +3,7 @@
 // 위 · 아래 줄 메시지는 알약 · 좁은 화면은 방을 위아래로 쌓기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadFront, readFront } from './_helpers/vm.mjs';
 
 const drawer = { open: false };
@@ -87,4 +88,11 @@ test('좁은 화면: 방을 위아래로 쌓는다(왼쪽 맞춤 · 겹치지 �
   assert.ok([...run('roomPills')(t, pos).skip].some((l) => l.to === 'solo'), '방 사이');
   assert.match(readFront('03-graph.js'), /if \(n\.stackedRooms\) \{ walk\(c, cp\); return; \}/);
   assert.match(readFront('03-graph.js'), /if \(narrowGraph\.matches\) stackRooms\(tree\);/);
+});
+
+// 휴대폰(12-17): 방을 쌓아 길어진 조직도의 맨 아래가 아래 칩 밑에 깔렸다 — 손가락 끌기를 브라우저 스크롤이 가로채(touch-action auto) 첫 움직임 뒤 끊겨 올릴 수 없었다
+test('손가락 끌기 = 조직도 옮기기(touch-action: pinch-zoom — 두 손가락 확대는 브라우저) · 취소돼도 끌기가 남지 않음', () => {
+  const css = readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
+  assert.match(css, /#graph \{[^}]*touch-action: pinch-zoom;/);
+  assert.match(readFront('03-graph.js'), /for \(const ev of \['pointerup', 'pointercancel'\]\) window\.addEventListener\(ev, \(\) => \{ drag = null;/);
 });
