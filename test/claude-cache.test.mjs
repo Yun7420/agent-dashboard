@@ -58,7 +58,6 @@ test('합성 응답(usage 0)이 마지막이어도 대화 창 사용량은 앞 �
   ]);
   const x = await claude.describe(scanned(file));
   assert.equal(x.contextUsed, 50105);
-  assert.equal(await claude.lastCompact(scanned(file)), null); // 0 점을 자동 요약(떨어짐)으로 세지 않는다
 });
 
 test('서브에이전트: 파일이 그대로면 메타 · 끝을 다시 읽지 않고, 바뀌면 다시 읽는다', async () => {
@@ -77,18 +76,6 @@ test('서브에이전트: 파일이 그대로면 메타 · 끝을 다시 읽지 
   const two = await claude.subagents(path.join(path.dirname(file), 'sess'));
   assert.equal(subagentStats.reads - before, 2);
   assert.equal(two[0].done, true);
-});
-
-test('자동 요약 시각: 응답이 아주 많아도(같은 응답 두 줄) 떨어진 마지막 응답 시각 하나', async () => {
-  const lines = [user('긴 세션')];
-  const N = 4500;
-  for (let i = 0; i < N; i++) {
-    const ctx = i === 3000 ? 10_000 : 100_000 + i; // 3000번째에서 자동 요약으로 떨어짐
-    const d = said(`m${i}`, `답 ${i}`, { input_tokens: 0, output_tokens: 1, cache_read_input_tokens: ctx });
-    lines.push(d, { ...d, message: { ...d.message, content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: {} }] } }); // 같은 응답의 둘째 줄(중복)
-  }
-  const file = makeSession(lines);
-  assert.equal(await claude.lastCompact(scanned(file)), Date.parse(lines[1 + 3000 * 2].timestamp));
 });
 
 // 마지막 줄이 64KB 보다 긴데 아직 쓰는 중이면(도구 결과 · api-request-blob 줄은 1MB 넘기도 — 실측 12-08) 예전엔 끝 64KB 에 줄바꿈이 없어

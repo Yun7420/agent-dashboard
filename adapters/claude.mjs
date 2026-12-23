@@ -8,7 +8,7 @@ import { createLru } from '../lib/lru.mjs';
 import { CLAUDE_DIR } from '../lib/paths.mjs';
 import { ACCOUNTS } from '../lib/accounts.mjs';
 import { createIncremental, findTurnStart, newTurns, addTurnEvent } from '../lib/history-core.mjs';
-import { usageOf, contextOf, DROP } from '../lib/usage.mjs';
+import { usageOf, contextOf } from '../lib/usage.mjs';
 // 이 어댑터의 조각들(adapters/claude/). 밖(서버 · lib)은 이 파일만 부른다
 import { peerBody, turnStart } from './claude/prompts.mjs';
 import { historyEvents } from './claude/turns.mjs';
@@ -139,26 +139,14 @@ const peerReader = createIncremental({
 
 // 기록 전체(요청 · 답변): 가장 큰 세션(375MB 파일, 요청 301개)도 응답 0.5MB 정도 → 최근 30개면 15MB 안쪽.
 // 목록 세션 수(보통 10~30개)보다 작으면 전체 검색 때마다 처음부터 다시 읽게 되므로 30. 비워진 뒤엔 처음부터 다시 읽는다
-const SEEN_MAX = 1000, SEEN_KEEP = 200; // 응답 id 기억(중복 줄 거르기용)
 const historyReader = createIncremental({
   name: 'history',
   max: 30,
-  // 기록을 읽는 김에 응답마다의 대화 창 토큰을 앞 응답과 견줘, 절반 넘게 줄어든 마지막 시각(자동 요약 = compactAt)만 기억한다
-  // (같은 응답이 여러 줄이면 한 번만). 세션 정보의 대화 창 줄 설명이 쓴다
-  init: () => ({ ...newTurns(), last: 0, compactAt: null, seen: new Set() }),
+  init: newTurns,
   onLine(h, line) {
     if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"')) return;
     const d = parse(line);
     if (!d) return;
-    const u = d.isSidechain ? null : usageOf(d);
-    if (u && (!u.id || !h.seen.has(u.id)) && Date.parse(d.timestamp)) {
-      if (u.id) h.seen.add(u.id);
-      // 같은 응답의 줄들은 붙어서 나오니 최근 id 만 기억하면 된다(긴 세션에서 끝없이 늘지 않게)
-      if (h.seen.size > SEEN_MAX) h.seen = new Set([...h.seen].slice(-SEEN_KEEP));
-      const v = contextOf(u);
-      if (v < h.last * DROP) h.compactAt = Date.parse(d.timestamp);
-      h.last = v;
-    }
     for (const ev of historyEvents(d)) addTurnEvent(h, ev);
   },
 });
@@ -267,12 +255,6 @@ export default {
 
   async history(s) {
     return (await historyReader.read(s)).items;
-  },
-
-  // 마지막 자동 요약 시각(ms, 없으면 null) — history 와 같은 캐시 · 증분 읽기
-  async lastCompact(s) {
-    await this.history(s);
-    return historyReader.peek(s.file)?.compactAt ?? null;
   },
 
   // 하루 동안 한 일(adapters/claude/day.mjs)

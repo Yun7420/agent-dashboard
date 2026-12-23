@@ -249,15 +249,6 @@ test('기록 API: 나눠 보내기 · 검색어 거르기 (데모 기록 132개)
   assert.equal(await req('/api/history?key=claude:demo-ops&offset=0&limit=80'), 403); // 토큰 없이는 그대로 막힘
 });
 
-// 대화 창 추이 그래프를 없애며(/api/trend 없음) 패널 머리 줄의 「마지막 자동 요약」 시각만 기록 응답에 실어 보낸다
-test('마지막 자동 요약 시각: 기록 응답의 compactAt(데모: 40% 넘은 세션만), /api/trend 는 없다', async () => {
-  const get = async (key) => (await fetch(`http://127.0.0.1:${PORT}/api/history?key=${key}&offset=0&limit=1`, { headers: { ...AUTH } })).json();
-  assert.equal(typeof (await get('claude:demo-fe')).compactAt, 'number');
-  assert.equal((await get('claude:demo-ops')).compactAt, null);
-  const r = await fetch(`http://127.0.0.1:${PORT}/api/trend?key=claude:demo-fe`, { headers: { ...AUTH } });
-  assert.equal(r.status, 404);
-});
-
 test('알림 설정 API: 토큰 없거나 다른 Origin 이면 403, 소리는 허용 목록만, 데모는 설정 파일을 건드리지 않는다', async () => {
   const H = { ...AUTH, 'content-type': 'application/json' };
   assert.equal(await req('/api/notify'), 403);

@@ -3,9 +3,11 @@
 .lock-ic.open { color: var(--accent-text); } /* 이 브라우저가 푼 세션(세션마다 따로) */
 .lock-rm input { width: 100%; height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
 .lock-rm input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* 「비밀번호를 잊었나요?」: 작은 글씨 단추 → 그 자리에 lock reset 안내 */
-.lock-forgot { margin-top: var(--sp-2); padding: 2px 0; background: none; border: 0; color: var(--dim); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 2px; }
-.lock-forgot:hover { color: var(--text); }
+/* 비밀번호 창 아래 한 줄: 왼쪽 「비밀번호를 잊었나요?」(글자만) · 오른쪽 단추. 한 줄에 안 들어가면 wrap-reverse 와 양쪽 auto 여백으로 단추 아래 가운데 */
+#lock-screen .row { flex-wrap: wrap-reverse; }
+.lock-btns { display: flex; flex: 1 0 auto; justify-content: flex-end; gap: var(--sp-2); }
+.lock-forgot, .lock-forgot:hover:not(:disabled) { margin-inline: auto; padding: 0; background: none; border: 0; color: var(--dim); font-size: var(--fs-sm); }
+.lock-forgot:hover:not(:disabled) { color: var(--text); }
 :is(.lock-reset, .lock-list small, #lock-first) code { font: var(--fs-sm) var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
 .lock-wait { margin: 0 0 var(--sp-2); color: var(--waiting-text); font-size: var(--fs-md); font-weight: 600; }
 .lock-msg { margin: var(--sp-2) 0 0; color: var(--waiting-text); font-size: var(--fs-md); text-align: left; } /* 오류 · 남은 시도 · 막힘이 있을 때만(빈 줄을 미리 두지 않음) */

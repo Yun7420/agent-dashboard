@@ -10,7 +10,7 @@ const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
 const box = new Proxy(any(), { get: (o, k) => (k === 'addEventListener' ? listen.addEventListener : o[k]) }); // 터미널 칸(#tv-b)
 const at = [], menu = {}; // ⋯ 메뉴가 놓인 곳
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu, addEventListener() {} } : q === '#tv-note' || q === '#rv-note' ? { after: () => at.push(q === '#tv-note' ? '터미널 창' : '읽기 창') } : any()), renderLock() {}, menuHide() {}, closeRead() {}, window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu, addEventListener() {} } : q === '#tv-note' || q === '#rv-note' ? { after: () => at.push(q === '#tv-note' ? '터미널 창' : '읽기 창') } : any()), renderLock() {}, menuHide() {}, renderInfo() {}, closeRead() {}, window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남은 읽기 창, 잠김은 비밀번호부터', () => {

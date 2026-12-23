@@ -120,7 +120,6 @@ const KO_UI2 = {
   "Copied": "복사됨",
   "+ New task": "+ 새 작업", // 빈 화면 단추(01-core.js · index.html) — 로고의 「Agent」와 겹치지 않게 「+」까지 한 덩어리
   "none": "없음",
-  "Last auto-compact": "마지막 자동 요약",
   "Project": "프로젝트",
   "Locked session — unlock it to rename": "잠긴 세션이에요 — 풀어야 이름을 바꿀 수 있어요",
   "Only Claude Code sessions can be renamed": "Claude Code 세션만 이름을 바꿀 수 있어요",

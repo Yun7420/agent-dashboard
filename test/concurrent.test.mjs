@@ -55,12 +55,6 @@ test('history: 먼저 받은 크기(오래된 stat)로 늦게 불러도 처음�
   assert.deepEqual(plain(b), want);
 });
 
-test('lastCompact: 동시에 불러도 같은 값', async () => {
-  const file = makeFile(turns(100, '앞'));
-  const rs = await Promise.all([1, 2, 3].map(() => claude.lastCompact(stat(file))));
-  assert.deepEqual(rs, [null, null, null]);
-});
-
 test('peers: 동시에 불러도 메시지가 한 번씩', async () => {
   const lines = [];
   for (let i = 0; i < 100; i++) lines.push(peerMsg(`지시 ${i}`), said(`p${i}`, `답 ${i}`));

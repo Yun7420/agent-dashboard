@@ -120,13 +120,13 @@
 </dialog>
 <!-- 터미널 창(28-term.js): 조직도 카드 → 그 세션의 진짜 tmux 화면 -->
 <dialog id="term-view" class="modal full" aria-labelledby="tv-t">
-  <div class="modal-h"><h3 id="tv-t"></h3><small id="tv-note" role="status"></small><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="modal-h"><h3 id="tv-t"></h3><span class="win-load" id="tv-load" tabindex="0" data-tip="" hidden></span><small id="tv-note" role="status"></small><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="modal-b"><div id="tv-b"></div></div>
 </dialog>
 <!-- 읽기 창(06-history.js select): 터미널로 열 수 없는 세션(끝남 · tmux 밖)과 검색 결과의 대화 기록 — 터미널 창과 같은 틀, 입력 칸 없음.
      ⋯ 메뉴의 제자리는 여기 — 터미널 창이 열려 있는 동안만 그 머리로 옮겨 간다(28-term.js) -->
 <dialog id="read-view" class="modal full" aria-labelledby="rv-t">
-  <div class="modal-h"><h3 id="rv-t"></h3><small id="rv-note"></small>
+  <div class="modal-h"><h3 id="rv-t"></h3><span class="win-load" id="rv-load" tabindex="0" data-tip="" hidden></span><small id="rv-note"></small>
     <span class="info-wrap">
       <button type="button" class="ghost icon-btn sm" id="more-btn" title="More" aria-label="More" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       <div class="menu-pop" id="more-menu" role="menu">
@@ -151,21 +151,17 @@
     <div id="view-note" class="view-note" hidden></div>
   </div>
 </dialog>
-<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊었나요?」는 그 자리에서 펼침 -->
+<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊었나요?」를 누르면 입력 칸 아래에 안내 -->
 <dialog id="unlock-dlg" class="modal" aria-labelledby="lock-h">
-  <div class="modal-h"><h3 id="lock-h">This session is locked</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="modal-h"><h3 id="lock-h">Lock password</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form id="lock-screen">
     <div class="modal-b">
-      <p class="lock-sess" id="lock-who"></p>
       <p class="lock-wait" id="lock-wait" hidden>Approval needed — unlock to see it</p>
-      <label for="lock-pw">Lock password</label>
-      <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200" aria-describedby="lock-sub lock-msg">
+      <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200" aria-labelledby="lock-h" aria-describedby="lock-msg">
       <p class="lock-msg" id="lock-msg" role="alert" hidden></p>
-      <p class="note" id="lock-sub">Unlocking shows it in this browser for 10 minutes</p>
-      <button type="button" class="link lock-forgot" id="lock-forgot" aria-expanded="false" aria-controls="lock-reset">Forgot the password?</button>
       <p class="note lock-reset" id="lock-reset" hidden>In this Mac's terminal: <code>agent-dashboard lock reset</code> — the lock password and the locked list are both deleted</p>
     </div>
-    <div class="row"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary" id="lock-go">Unlock for 10 minutes</button></div>
+    <div class="row"><button type="button" class="lock-forgot" id="lock-forgot" aria-expanded="false" aria-controls="lock-reset">Forgot the password?</button><span class="lock-btns"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary" id="lock-go">Unlock for 10 minutes</button></span></div>
   </form>
 </dialog>
 <!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->

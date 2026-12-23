@@ -14,17 +14,7 @@ async function loadHistory(key, more = false) {
   const r = await fetchHistory(key, { offset, limit, q });
   if (seq !== hist.seq || selected !== key) return false; // 그사이 다른 세션 · 검색어로 바뀌었으면 늦게 온 응답은 버린다
   Object.assign(hist, { key, items: more ? hist.items.concat(r.items) : r.items, total: r.total, next: r.nextOffset, error: r.error ?? null });
-  if (!q && !more) Object.assign(compact, { key, at: r.compactAt ?? null });
   return true;
-}
-
-// 대화 창은 조직도 물 채우기 하나로 보여 준다. 정확한 숫자는 ⋯ → 세션 정보(ⓘ) 한 줄:
-// 「대화 창 30% · 300K / 1M 토큰 · 마지막 자동 요약 11:26」 — 요약 시각은 기록(/api/history 의 compactAt)을 받을 때 같이 온다(고른 세션 것만)
-const compact = { key: null, at: null };
-function ctxText(s) {
-  const c = s.context, at = compact.at;
-  const hm = at ? new Date(at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false }) : t('none');
-  return `${t('Context')} ${c.percent}% · ${fmtTok(c.used)} / ${fmtTok(c.window)} ${t('tokens')}${compact.key === s.key ? ` · ${t('Last auto-compact')} ${hm}` : ''}`; // 아직 안 받았으면 「없음」이라고 하지 않는다
 }
 
 // 요청 말풍선 하나: 사람이 보냈든 다른 세션이 보냈든 같은 모양 · 같은 함수 — 위 이름표만 다르다(「나」 / 「↙ 세션 이름」).
@@ -76,11 +66,13 @@ function fillModels(sel, first) {
   const html = first + (state?.models ?? []).map((a) => `<option value="${esc(a)}">${esc(aliasName(a))}</option>`).join('');
   if (sel.dataset.html !== html) { sel.dataset.html = html; sel.innerHTML = html; }
 }
-// ⋯ → 세션 정보(메뉴가 가리키는 세션 — 읽기 창이든 터미널 창이든)
+// ⋯ → 세션 정보와 창 머리의 CPU · 메모리(메뉴가 가리키는 세션 — 읽기 창이든 터미널 창이든)
 function renderInfo() {
   const s = menuSel();
   if (!s) return;
-  $('#d-meta-info').innerHTML = `<span class="badge tool ${esc(s.tool)}">${esc(s.toolLabel)}</span>${s.model ? `<span class="badge badge-model" tabindex="0" data-tip="${esc(s.model)}">${esc(modelName(s.model))}</span>` : ''}${s.tmux ? '<span class="badge badge-tmux">TMUX</span>' : ''}<span style="display:inline-flex;align-items:center;gap:6px"><span class="dot-s ${esc(s.status)}"></span>${STATUS_KO[s.status]}${s.waitingFor ? ' · ' + esc(s.waitingFor) : ''}</span><span class="path">${esc(s.cwd || '')}</span><span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}${s.ide ? `<span>${t('Editor extension')}</span>` : ''}${s.load ? `<span tabindex="0" data-tip="${t('One core = 100% (same as Activity Monitor). Includes child processes such as tests, builds and dev servers')}">${esc(loadText(s.load))}</span>` : ''}<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}${s.context ? `<span class="ctx-chip" tabindex="0" data-tip="${s.context.estimated ? t('Window size estimated from the model setting. ') : ''}${t('When full, Claude auto-summarizes (compacts) the earlier part')}"><span class="mini"><span class="ctx-bar ${ctxLevel(s.context.percent)}" style="display:block;width:${s.context.percent}%"></span></span>${ctxText(s)}</span>` : ''}`;
+  renderLoad($(termKey ? '#tv-load' : '#rv-load'), s);
+  // 조직도 · 목록 · 창 머리에 이미 나오는 것(도구 · 모델 · 상태 · CPU · 대화 창)은 넣지 않는다
+  setHtml($('#d-meta-info'), `<span class="path">${esc(s.cwd || '')}</span><span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}`);
 }
 // 읽기 창의 머리 · 안내. 안내(보기만 · 끝남)를 보던 세션이 tmux 로 다시 열리면 그대로 터미널로 바꾼다
 function renderRead(s) {

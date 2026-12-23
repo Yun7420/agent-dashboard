@@ -51,7 +51,6 @@ test('비밀번호 창: 잠긴 세션을 열면 뜬다 · 승인 필요 안내 �
   const S = JSON.stringify;
   run(`state = { sessions: [${S(LOCKED)}] }; selected = null; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; askUnlock(state.sessions[0]);`);
   assert.equal(els['#unlock-dlg'].open, true);
-  assert.equal(els['#lock-who'].textContent, '세션: Secret');
   assert.equal(els['#lock-wait'].hidden, false);
   run(`lockInfo.blockedFor = 290; renderLock();`);
   assert.equal(els['#lock-go'].disabled, true);
@@ -156,7 +155,9 @@ test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 
 test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊었나요?」 펼침 · Enter 로 풀기(form submit)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const form = html.slice(html.indexOf('<form id="lock-screen"'), html.indexOf('</form>', html.indexOf('<form id="lock-screen"')));
-  assert.match(form, /<input id="lock-pw" type="password"[^>]*aria-describedby="lock-sub lock-msg"/);
+  assert.match(form, /<input id="lock-pw" type="password"[^>]*aria-labelledby="lock-h" aria-describedby="lock-msg"/);
+  assert.match(html, /<h3 id="lock-h">Lock password<\/h3>/); // 제목이 곧 칸 이름
+  assert.match(form, /<div class="row"><button type="button" class="lock-forgot"/); // 단추 줄 왼쪽 끝
   assert.match(form, /<p class="lock-msg" id="lock-msg" role="alert" hidden><\/p>/);
   assert.match(form, /<button type="submit" class="primary" id="lock-go">/); // 입력 칸에서 Enter = 이 form 의 submit(풀기)
   assert.match(form, /id="lock-forgot" aria-expanded="false" aria-controls="lock-reset"/);

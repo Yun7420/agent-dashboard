@@ -48,7 +48,7 @@ const termCell = (x) => { const r = x.element.querySelector('.xterm-screen').get
 const menuWrap = $('#more-btn').parentElement;
 function termMenu(key) {
   termKey = key;
-  menuHide();
+  menuHide(); renderInfo();
   $(key ? '#tv-note' : '#rv-note').after(menuWrap);
 }
 $('#more-btn').addEventListener('click', () => renderLock()); // 잠그기 · 종료를 보일지(23-lock.js) — 펼칠 때 그 세션 것으로

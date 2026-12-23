@@ -54,7 +54,6 @@ function askUnlock(s) {
 }
 function openPwDlg(s) {
   lockMsg(''); $('#lock-pw').value = '';
-  $('#lock-who').textContent = t('Session: {title}', { title: s.title });
   forgotShow(false);
   openModal($('#unlock-dlg'), { isConnected: true, focus: () => focusCard(s.key) });
   if (innerWidth > 860) $('#lock-pw').focus(); // 휴대폰은 키보드가 저절로 뜨지 않게
@@ -104,7 +103,7 @@ $('#lock-screen').addEventListener('submit', async (e) => {
     loadLock();
   }
 });
-// 「비밀번호를 잊었나요?」: 새 창 없이 그 자리에 lock reset 안내를 펼치고 접는다
+// 「비밀번호를 잊었나요?」: 새 창 없이 입력 칸 아래에 lock reset 안내를 펼치고 접는다
 const forgotShow = (on) => { $('#lock-reset').hidden = !on; $('#lock-forgot').setAttribute('aria-expanded', String(on)); };
 $('#lock-forgot').addEventListener('click', () => forgotShow($('#lock-reset').hidden));
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
@@ -147,7 +146,7 @@ $('#lock-form').addEventListener('submit', async (e) => {
   try {
     await api('/api/lock/add', body);
     // SSE 의 잠긴 판(최대 2초 뒤)을 기다리지 않고 지금 상태에서도 잠긴 판으로 — 그 사이 기록을 묻지 않게
-    state.sessions = state.sessions.map((s) => (s.key === body.key ? { key: s.key, tool: s.tool, toolLabel: s.toolLabel, id: s.id, title: s.title, project: s.project, cwd: s.cwd, status: s.status, lastAt: s.lastAt, tmux: s.tmux ? { locked: true } : null, subagents: [], locked: true } : s));
+    state.sessions = state.sessions.map((s) => (s.key === body.key ? { key: s.key, tool: s.tool, id: s.id, title: s.title, project: s.project, cwd: s.cwd, status: s.status, lastAt: s.lastAt, tmux: s.tmux ? { locked: true } : null, subagents: [], locked: true } : s));
     render();
     $('#lock-dlg').close();
     lockShut(body.key);

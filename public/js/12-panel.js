@@ -5,13 +5,7 @@ for (const id of ['#read-view', '#term-view']) $(id).addEventListener('cancel', 
 // 메뉴 항목을 누르면 메뉴는 닫는다(항목 단추가 stopPropagation 해도 닫히게 잡기 단계에서)
 $('#more-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#d-meta').classList.remove('show'); $('#more-menu').classList.toggle('show'); });
 $('#more-menu').addEventListener('click', () => { $('#more-btn').focus(); $('#more-menu').classList.remove('show'); }, true); // 초점은 ⋯ 로 — 여는 창이 닫히면 여기로 돌아온다
-$('#d-info-btn').addEventListener('click', async (e) => {
-  e.stopPropagation(); renderInfo(); $('#d-meta').classList.toggle('show');
-  const key = menuSel()?.key;
-  if (!key || compact.key === key) return;
-  const r = await fetchHistory(key, { limit: 1 }); // 터미널 창은 기록을 받지 않으니 마지막 자동 요약 시각만 여기서
-  if (!r.error && menuSel()?.key === key) { Object.assign(compact, { key, at: r.compactAt ?? null }); renderInfo(); }
-});
+$('#d-info-btn').addEventListener('click', (e) => { e.stopPropagation(); renderInfo(); $('#d-meta').classList.toggle('show'); });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#d-meta')) $('#d-meta').classList.remove('show');
   if (!e.target.closest('#more-menu')) $('#more-menu').classList.remove('show');

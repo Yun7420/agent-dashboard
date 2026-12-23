@@ -64,9 +64,6 @@ kbd { font: var(--fs-xs) var(--mono); padding: 0 var(--sp-1); border: 1px solid 
 .card .re { margin-top: var(--sp-2); padding-right: var(--sp-6); }
 body.aside-folded .card .re { display: none; }
 .badge { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--sp-2); border-radius: 6px; font-size: var(--fs-xs); font-weight: 600; flex: none; }
-.tool.claude { background: color-mix(in srgb, var(--claude) 14%, transparent); color: var(--claude); }
-.tool.codex { background: color-mix(in srgb, var(--codex) 14%, transparent); color: var(--codex); }
-.badge-tmux { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .badge-view { background: var(--surface-3); color: var(--dim); font-weight: 500; }
 .id { font-family: var(--mono); font-size: var(--fs-xs); color: var(--faint); }
 #aside-peek, #aside-scrim { display: none; } /* 좁은 화면 목록 서랍(12-narrow.css) */

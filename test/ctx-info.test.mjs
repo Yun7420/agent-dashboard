@@ -1,23 +1,17 @@
-// 대화 창 정확한 숫자는 ⋯ → 세션 정보(ⓘ) 한 줄(public/js/06-history.js 의 ctxText): 「대화 창 30% · 300K / 1M 토큰 · 마지막 자동 요약 11:26」.
-// 패널 머리 대화 창 줄(예전 renderCtxLine · .ctx-line)은 없앴다 — 대화 창은 조직도 물 채우기 하나로 보여 준다
+// ⋯ → 세션 정보(public/js/06-history.js 의 renderInfo): 다른 곳에 이미 나오는 것은 넣지 않는다. 대화 창은 조직도 물 채우기 하나로 보여 준다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadFront } from './_helpers/vm.mjs';
 
-test('세션 정보 한 줄: % · 토큰 · 마지막 자동 요약(그 세션 것만, 아직 안 받았으면 뺌, 없으면 「없음」)', () => {
-  const el = () => ({ hidden: false, textContent: '', innerHTML: '', value: '', dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {} });
-  const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js'], { window: {}, document: { querySelector: el, hidden: true, addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
-  const s = { key: 'a', context: { used: 300000, window: 1000000, percent: 30 } };
-  assert.equal(run(`ctxText(${JSON.stringify(s)})`), '대화 창 30% · 300K / 1M 토큰');
-  const at = new Date(2026, 10, 18, 11, 26).getTime();
-  run(`Object.assign(compact, { key: 'a', at: ${at} })`);
-  assert.equal(run(`ctxText(${JSON.stringify(s)})`), '대화 창 30% · 300K / 1M 토큰 · 마지막 자동 요약 11:26');
-  assert.match(run(`ctxText(${JSON.stringify({ ...s, key: 'b' })})`), /토큰$/); // 다른 세션 것은 쓰지 않는다
-  run(`Object.assign(compact, { key: 'a', at: null })`);
-  assert.match(run(`ctxText(${JSON.stringify(s)})`), /마지막 자동 요약 없음$/); // 받았는데 없을 때만 「없음」
-  const src = fs.readFileSync(new URL('../public/js/06-history.js', import.meta.url), 'utf8');
-  assert.match(src, /class="ctx-chip"[^`]*\$\{ctxText\(s\)\}/); // ⓘ 세션 정보(#d-meta)에 그 한 줄
+test('세션 정보: 폴더 · 세션 번호 · PID · 실행 시간 · 기록 크기만 — 도구 · 모델 · 상태 · CPU · 대화 창은 없음', () => {
+  const els = {};
+  const el = (q) => (els[q] ??= { hidden: false, innerHTML: '', dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {} });
+  const { run } = loadFront(['00-md.js', '01-core.js', '02-load.js', '02-lock.js', '06-history.js'], { window: { addEventListener() {} }, document: { querySelector: el, hidden: true, addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
+  const s = { key: 'a', id: '0123456789ab', tool: 'claude', title: 'T', cwd: '/w/<a>', status: 'working', waitingFor: '질문', model: 'claude-opus-5-6', tmux: { target: '%1' }, pid: 42, startedAt: new Date(Date.now() - 65 * 60000).toISOString(), ide: true, sizeMB: 3.2, load: { cpu: 6, mem: 317 * 2 ** 20, kids: 0 }, context: { used: 300000, window: 1000000, percent: 30 } };
+  run(`state = { sessions: [${JSON.stringify(s)}] }; termKey = 'a'; renderInfo();`);
+  assert.equal(els['#d-meta-info'].innerHTML.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|'), '|/w/&lt;a&gt;|세션 01234567|PID 42|실행 1h 5m|기록 3.2MB|');
+  assert.equal(els['#tv-load'].innerHTML.replace(/<[^>]*>/g, ''), 'CPU 6% · 메모리 317MB'); // CPU · 메모리는 창 머리에
 });
 
 test('대화 창 줄은 없다 — 화면 · 모양 · 좁을 때 규칙 어디에도(추이 띠 · /api/trend 도 없음)', () => {

@@ -59,8 +59,8 @@ test('matchProcesses: 같은 폴더면 늦게 켜진 프로세스가 가장 최�
 
 test('mergeStatusline: 상태줄 값이 있으면 덮어쓰고, 0% 는 기록 값이 없을 때만 쓴다', () => {
   const st = (m) => ({ bySession: new Map(Object.entries(m)) });
-  const a = { id: 'a', context: { used: 1, window: 200_000, percent: 0, estimated: true } };
-  const b = { id: 'b', context: { used: 5, window: 200_000, percent: 0, estimated: true } };
+  const a = { id: 'a', context: { used: 1, window: 200_000, percent: 0 } };
+  const b = { id: 'b', context: { used: 5, window: 200_000, percent: 0 } };
   const c = { id: 'c', context: null };
   const d = { id: 'd', context: null };
   mergeStatusline([a, b, c, d], st({
@@ -69,9 +69,9 @@ test('mergeStatusline: 상태줄 값이 있으면 덮어쓰고, 0% 는 기록 �
     c: { context_window: { used_percentage: 0, size: 200_000 } },
     d: { context_window: { used_percentage: 50 } }, // 창 크기를 모르면 덮지 않는다
   }));
-  assert.deepEqual(a.context, { used: 123, window: 1_000_000, percent: 13, estimated: false });
+  assert.deepEqual(a.context, { used: 123, window: 1_000_000, percent: 13 });
   assert.equal(b.context.used, 5);
-  assert.deepEqual(c.context, { used: 0, window: 200_000, percent: 0, estimated: false });
+  assert.deepEqual(c.context, { used: 0, window: 200_000, percent: 0 });
   assert.equal(d.context, null);
 });
 
@@ -134,12 +134,12 @@ test('공식 상태가 「대기」여도 기록이 턴이 열린 채 1분 안�
   assert.deepEqual(by, { busyrec: 'working', closed: 'idle', quiet: 'idle', wait: 'waiting' });
 });
 
-test('대화 창 크기 추정: 20만 넘음 · 기본 모델이 같은 계열의 [1m] 이면 1M, 아니면 20만(추정 표시)', async () => {
+test('대화 창 크기 추정: 20만 넘음 · 기본 모델이 같은 계열의 [1m] 이면 1M, 아니면 20만', async () => {
   const ctx = async (model, used, defaultModel) => {
     const { run } = builder({ records: [rec('a')], describe: { a: { title: 'a', cwd: '/w/a', lastAt: ago(0), model, contextUsed: used } }, defaultModel });
     return (await run())[0].context;
   };
-  assert.deepEqual(await ctx('claude-sonnet-4', 100_000, 'sonnet[1m]'), { used: 100_000, window: 1_000_000, percent: 10, estimated: true });
+  assert.deepEqual(await ctx('claude-sonnet-4', 100_000, 'sonnet[1m]'), { used: 100_000, window: 1_000_000, percent: 10 });
   assert.equal((await ctx('claude-sonnet-4', 100_000, 'opus[1m]')).window, 200_000); // 다른 계열의 1M 설정은 상관없음
   assert.equal((await ctx('claude-opus-4', 250_000, null)).window, 1_000_000);
   assert.equal((await ctx('claude-opus-4', 100_000, null)).percent, 50);

@@ -28,7 +28,6 @@
 //   liveSessions() → Promise<[{ pid, sessionId, status, waitingFor, name, background, startedAt }] | null>
 //                              도구가 알려 주는 「떠 있는 세션」 공식 목록. 없으면 ps · lsof 로 추정
 //   peers(s) → Promise<{ msgs: [{ at, fromAddr, fromName, fromPid, text }], names: [] }>   세션 사이 메시지(보라 화살표)
-//   lastCompact(s) → Promise<시각ms | null>   마지막 자동 요약 시각(세션 정보의 대화 창 줄 설명, 없으면 「없음」)
 //   daySummary(s, fromMs, toMs)  오늘 한 일 { prompts, files, commands, commits, firstAt, lastAt, tokens, subTokens, filesTracked? }
 //                              — 고친 파일을 못 세는 도구는 filesTracked: false(화면이 「지원 안 함」), 없는 토큰 갈래는 null
 //   formatIssues() → { records: [], sessions?: [] }   기록 · 세션 파일 형식 이상(환경 점검 「기록 형식」 줄)
