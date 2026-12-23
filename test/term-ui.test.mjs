@@ -1,4 +1,5 @@
 // 터미널 창 화면 쪽(public/js/28-term.js)의 순수한 부분: 어떤 카드를 터미널로 여나 · 입력 차례 · 글자 크기 · 저절로 답하기 막기
+import { File } from 'node:buffer'; // Node 18 에는 전역 File 이 없다
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
