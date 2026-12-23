@@ -7,5 +7,5 @@ test('기록 항목은 화면 밖이면 레이아웃을 건너뛰고(content-vis
   const css = fs.readFileSync(new URL('../public/css/04-read.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = css.match(/#log-list > \.commit \{([^}]*)\}/)?.[1] ?? '';
   assert.match(rule, /content-visibility:\s*auto/);
-  assert.match(rule, /contain-intrinsic-size:\s*auto \d+px/);
+  assert.match(rule, /contain-intrinsic-size:\s*auto calc\(var\(--h, \d+px\)/);
 });

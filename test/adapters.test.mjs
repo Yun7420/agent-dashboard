@@ -85,8 +85,8 @@ for (const a of adapters) {
     assert.equal(s.cwdKey ?? x.cwdKey, a.cwdKey(CWD));
     const h = await a.history(s);
     assert.equal(h.length, 1);
-    assert.ok(str(h[0].at) && str(h[0].prompt) && typeof h[0].tools === 'number' && str(h[0].reply));
-    assert.deepEqual([h[0].prompt, h[0].tools, h[0].reply], ['예시 요청', 1, '볼게요\n\n끝났어요']); // 답은 덩어리를 이어 붙임
+    assert.ok(str(h[0].at) && str(h[0].prompt) && str(h[0].reply));
+    assert.deepEqual([h[0].prompt, h[0].reply], ['예시 요청', '볼게요\n\n끝났어요']); // 답은 덩어리를 이어 붙임
   });
 }
 

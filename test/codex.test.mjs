@@ -50,7 +50,6 @@ test('history: 한 턴의 답변은 도구 사이 설명(commentary) + 마지막
   assert.deepEqual(h.map((x) => x.prompt), ['첫 요청', '두 번째 요청']);
   assert.equal(h[0].reply, '바로 답');
   assert.equal(h[1].reply, '파일을 볼게요\n\n테스트를 돌릴게요\n\n다 고쳤어요');
-  assert.deepEqual(h.map((x) => x.tools), [0, 2]);
 });
 
 test('describe: 이번 턴 것만 — 새 요청이 오면 앞 턴 도구를 지운다', async () => {

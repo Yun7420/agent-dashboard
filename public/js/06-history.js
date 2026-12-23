@@ -28,22 +28,8 @@ function ctxText(s) {
 }
 
 // 요청 말풍선 하나: 사람이 보냈든 다른 세션이 보냈든 같은 모양 · 같은 함수 — 위 이름표만 다르다(「나」 / 「↙ 세션 이름」).
-// 길면 4줄까지 + 「더 보기」(안쪽 스크롤 없음). 이름표(askWho)는 맨 위 검색 결과도 쓰므로 01-core.js
-const askLong = (text) => text.length > 240 || text.split('\n').length > 4;
-function askBubble(text, from, id) {
-  const long = askLong(text), [cls, label] = foldState(id);
-  return `<div class="ask">${askWho(from)}<div class="ask-p md${long ? ` ${cls}` : ''}"${foldId(id)}>${md(text)}</div><div class="ask-acts">${long ? `<button class="more ask-more" type="button">${label}</button>` : ''}</div></div>`;
-}
-// 펼친 글(요청 말풍선 · 답): 기록은 새 요청 · 답 끝남마다 통째로 다시 그려(17-live → reloadLog → renderHistory) 펼친 것이 닫혔다(12-17)
-// → 펼친 것의 id(요청 번호)를 기억했다가 그릴 때 되살린다. 화면이 떠 있는 동안만(저장 안 함), 세션을 바꾸면 비운다.
-const openFolds = new Set();
-const foldState = (id) => (id && openFolds.has(id) ? ['fold', `${t('Fold')} ▴`] : ['fold closed', `${t('More')} ▾`]);
-const foldId = (id) => (id ? ` data-fold="${esc(id)}"` : '');
-function foldToggle(box, b) {
-  const closed = box.classList.toggle('closed'), id = box.dataset.fold;
-  if (id) (closed ? openFolds.delete(id) : openFolds.add(id));
-  b.textContent = closed ? `${t('More')} ▾` : `${t('Fold')} ▴`;
-}
+// 이름표(askWho)는 맨 위 검색 결과도 쓰므로 01-core.js
+const askBubble = (text, from) => `<div class="ask">${askWho(from)}<div class="ask-p md">${md(text)}</div></div>`;
 // 답변 코드 블록 복사(00-md.js 의 단추): 블록마다 리스너를 달지 않고 위임 하나로. 글자는 <pre> 의 textContent = ``` · 언어 이름 없는 원문
 // 1.5초 동안 ✓ 「복사됨」, 권한 등으로 실패하면 「복사하지 못했어요」. <button> 이라 Enter · Space 도 같은 click
 async function copyCode(btn) {
@@ -57,10 +43,7 @@ async function copyCode(btn) {
 }
 document.addEventListener('click', (e) => {
   const c = e.target.closest?.('.copy-code');
-  if (c) return void copyCode(c);
-  const b = e.target.closest?.('.ask-more');
-  if (!b) return;
-  foldToggle(b.closest('.ask').querySelector('.ask-p'), b); // 단추는 말풍선 아래 줄(.ask-acts) 안이라 형제가 아니다
+  if (c) copyCode(c);
 });
 
 // 읽기 창 열기(터미널로 열 수 없는 세션 · 검색 결과 — q 는 검색어). 지금 목록에 없는 세션(오늘 한 일의 24시간 지난 세션 · 그 사이 사라진 검색 결과)이면 아무것도 바꾸지 않는다 — 고름이 없는 세션을 가리키지 않게
@@ -72,7 +55,7 @@ async function select(key, q = '') {
   kbKey = key; // 클릭으로 고른 세션에서 j/k 가 이어지게
   renderList();
   renderGraph();
-  if (key !== lastSelected) { hist.key = null; hist.items = []; lastSelected = key; openFolds.clear(); }
+  if (key !== lastSelected) { hist.key = null; hist.items = []; lastSelected = key; }
   if (hist.q !== q) { hist.key = null; hist.q = q; } // 앞서 찾던 결과를 보여 주지 않게
   renderRead(s);
   renderHistory();

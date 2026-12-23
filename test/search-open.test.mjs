@@ -143,7 +143,7 @@ test('Esc: 한 번은 목록만 닫고(칸 글자 그대로), 두 번째는 칸�
   assert.equal(doc.activeElement, doc.body);
 });
 
-test('마우스: 줄을 누르면 초점을 칸에 둔 채 그 세션의 기록 탭으로 · 칸 밖을 누르면 닫는다', async (t) => {
+test('마우스: 줄을 누르면 초점을 칸에 둔 채 그 세션의 읽기 창으로 · 칸 밖을 누르면 닫는다', async (t) => {
   const { q, type, calls, tick, els, doc, picked, flush } = load();
   q.focus();
   type('필터'); tick(200);

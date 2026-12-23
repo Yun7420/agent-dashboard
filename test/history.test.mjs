@@ -24,7 +24,6 @@ test('한 턴의 답변 글이 도구 사이로 나뉘어도 전부 이어 붙�
   const items = await claude.history({ file, size: fs.statSync(file).size });
   assert.equal(items.length, 1);
   assert.equal(items[0].reply, '앞 설명\n\n중간 설명\n\n마지막 한 줄');
-  assert.equal(items[0].tools, 2);
 });
 
 test('다음 질문이 오면 새 항목으로 나뉜다', async () => {

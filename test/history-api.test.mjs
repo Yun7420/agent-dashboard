@@ -10,7 +10,7 @@ function setup({ sessions = [], files, demo = false, delayMs = 0 } = {}) {
   const claude = {
     id: 'claude',
     scan: async () => scanned,
-    history: async (s) => (delayMs && (await new Promise((r) => setTimeout(r, delayMs))), calls.history++, [{ at: T(1), prompt: `${s.id} 첫 요청 필터`, reply: '답', tools: 0 }, { at: T(3), prompt: '둘째', reply: '필터를 고쳤어요', tools: 1, from: 'peer' }]),
+    history: async (s) => (delayMs && (await new Promise((r) => setTimeout(r, delayMs))), calls.history++, [{ at: T(1), prompt: `${s.id} 첫 요청 필터`, reply: '답' }, { at: T(3), prompt: '둘째', reply: '필터를 고쳤어요', from: 'peer' }]),
     lastCompact: async () => 1234,
     daySummary: async (s) => (calls.daySummary++, s.id === 'empty' ? { prompts: 0, files: [], commands: 0, tokens: { total: 0 } } : { prompts: 2, files: ['x'], commands: 1, lastAt: T(4) }),
     describe: async () => ({ title: '기록 제목', cwd: '/p/app' }),

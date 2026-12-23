@@ -9,7 +9,7 @@ const user = (s, content, extra = {}) => ({ type: 'user', timestamp: T(s), messa
 const tool = (s, id, name, input = {}, extra = {}) => ({ type: 'assistant', timestamp: T(s), message: { content: [{ type: 'tool_use', id, name, input }] }, ...extra });
 const result = (s, id, isError = false) => user(s, [{ type: 'tool_result', tool_use_id: id, is_error: isError, content: 'x' }]);
 
-test('턴 묶기: 도구 수 · 답변 · 하위 에이전트 줄은 빼고 · 새 턴이면 새로', () => {
+test('턴 묶기: 답변 · 하위 에이전트 줄은 빼고 · 새 턴이면 새로', () => {
   const h = newTurns();
   const lines = [
     user(0, '고쳐 줘'),
@@ -25,6 +25,6 @@ test('턴 묶기: 도구 수 · 답변 · 하위 에이전트 줄은 빼고 · �
   ];
   for (const d of lines) for (const ev of historyEvents(d)) addTurnEvent(h, ev);
   const [a, b] = h.items;
-  assert.deepEqual([a.tools, a.reply], [5, '끝났어요']);
-  assert.deepEqual([b.tools, b.at], [1, T(20)], '새 턴은 새로 센다');
+  assert.equal(a.reply, '끝났어요');
+  assert.deepEqual([b.at, b.reply], [T(20), '']);
 });

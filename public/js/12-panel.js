@@ -87,30 +87,18 @@ function restoreFirstPrompts(list) {
   }
 }
 // 마크다운 변환 md() 는 00-md.js
-// 길면 처음 몇 줄만 보여 주고 "더 보기"로 펼친다
-const LONG = (s) => s.length > 400 || s.split('\n').length > 7;
-function foldable(cls, text, id) {
-  if (!LONG(text)) return `<div class="${cls} md">${md(text)}</div>`;
-  const [f, label] = foldState(id); // 펼친 채 다시 그리기(06-history.js openFolds)
-  return `<div class="${cls} md ${f}"${foldId(id)}>${md(text)}</div><button class="more" type="button">${label}</button>`;
-}
-$('#log-list').addEventListener('click', (e) => {
-  const b = e.target.closest('.more:not(#hist-more):not(.ask-more)'); // "이전 기록 더 보기" · 요청 말풍선(06 askBubble 이 따로 펼침)도 같은 모양(.more)이라 빼고
-  if (!b) return;
-  foldToggle(b.previousElementSibling, b);
-});
-
-// 읽기 창: 서버에서 받은 묶음(hist)만 그린다. "더 보기"는 다음 묶음을 받아 뒤에 붙인다
+// 읽기 창: 서버에서 받은 묶음(hist)만 그린다. 「이전 기록 더 보기」는 다음 묶음을 받아 뒤에 붙인다
 function renderHistory() {
   if (hist.key !== selected) { $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('Reading log…')}</span></div>`; return; }
   if (hist.error && !hist.items.length) { $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('Could not read the log')} — ${esc(hist.error)}</span></div>`; return; }
   const left = hist.total - hist.items.length;
   const more = hist.next != null ? `<div class="commit" style="text-align:center"><button class="more" type="button" id="hist-more">${t('Show {n} earlier ({left} left)', { n: Math.min(80, left), left })}</button></div>` : '';
+  const was = new Map([...$('#log-list').querySelectorAll('[data-n]')].map((e) => [e.dataset.n, e.offsetHeight])); // 보던 자리가 튀지 않게(04-read.css)
   $('#log-list').innerHTML = hist.items.map((h) => `
-    <div class="commit">
-      <div class="m"><span class="sha">#${h.n}</span><span>${new Date(h.at).toLocaleString(LOCALE)}</span><span class="tools">${t('tools {n}×', { n: h.tools })}</span></div>
-      ${askBubble(h.prompt, h.from, `p${h.n}`)}
-      ${h.reply ? `<div class="who">CLAUDE</div>${foldable('r', h.reply, `r${h.n}`)}` : ''}
+    <div class="commit" data-n="${h.n}"${was.has(String(h.n)) ? ` style="--h:${was.get(String(h.n))}px"` : ''}>
+      <div class="m"><span class="sha">#${h.n}</span><span>${new Date(h.at).toLocaleString(LOCALE)}</span></div>
+      ${askBubble(h.prompt, h.from)}
+      ${h.reply ? `<div class="who">CLAUDE</div><div class="r md">${md(h.reply)}</div>` : ''}
     </div>`).join('') + more || emptyLine(hist.q ? t('No matching prompts') : t('No prompts yet'));
 }
 $('#log-list').addEventListener('click', async (e) => {

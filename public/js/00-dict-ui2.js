@@ -29,7 +29,6 @@ const KO_UI2 = {
   "Could not deliver the first message — the text is back in New task": "첫 메시지를 넣지 못했어요 — 쓴 글은 「새 작업」 창에 돌려놨어요",
   "Could not read the log": "기록을 읽지 못했어요",
   "Show {n} earlier ({left} left)": "이전 기록 {n}개 더 보기 ({left}개 남음)",
-  "tools {n}×": "도구 {n}회",
   "No prompts yet": "아직 프롬프트가 없어요",
   "Results for “{q}”": "“{q}” 검색 결과",
   "No matching prompts": "맞는 프롬프트가 없어요",

@@ -6,7 +6,7 @@ import claude from '../adapters/claude.mjs';
 import { historyFull } from './_history-full.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
-// 기록 · 지금 탭 · 검색이 같은 세션의 기록을 동시에 부르면, 증분 캐시가 같은 줄을 두 번 읽어
+// 기록 · 검색이 같은 세션의 기록을 동시에 부르면, 증분 캐시가 같은 줄을 두 번 읽어
 // 답변 문단 · 요청이 두 번씩 붙던 버그(2026-11-13). 동시에 불러도 한 번 부른 결과와 같아야 한다.
 const at = '2026-11-13T00:00:00Z';
 const user = (text) => ({ type: 'user', timestamp: at, message: { role: 'user', content: text } });

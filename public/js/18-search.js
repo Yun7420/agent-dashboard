@@ -1,5 +1,5 @@
 // 맨 위 가운데 기록 검색: 칸에 바로 치면 모든 세션의 요청 · 답변에서 찾아 칸 바로 아래 목록으로 보여 준다(combobox + listbox).
-// 고르면 그 세션의 기록 탭을 같은 검색어로 연다. 좁은 화면(860 이하)은 🔍 를 누르면 칸이 머리 폭으로 펼쳐진다(12-narrow.css)
+// 고르면 그 세션의 읽기 창을 같은 검색어로 연다. 좁은 화면(860 이하)은 🔍 를 누르면 칸이 머리 폭으로 펼쳐진다(12-narrow.css)
 // active = 화살표로 고른 줄(-1 = 없음) · q = 지금 목록을 만든 검색어 · seq = 늦게 온 응답을 버리는 번호
 const gs = { timer: null, seq: 0, active: -1, q: '', results: [] };
 const gsQ = $('#gs-q'), gsList = $('#gs-list'), gsBox = $('#gs');
@@ -54,7 +54,7 @@ async function runSearch() {
   gsActive(-1);
 }
 
-// 고르면: 목록을 닫고 그 세션의 기록 탭을 목록을 만든 검색어로
+// 고르면: 목록을 닫고 그 세션의 읽기 창을 목록을 만든 검색어로
 async function gsPick(i) {
   const r = gs.results[i];
   if (!r) return;

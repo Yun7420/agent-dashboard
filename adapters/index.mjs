@@ -21,7 +21,7 @@
 //       cwdKey, currentDir, lastPromptFrom({ kind: 'peer', name }),
 //       model, contextUsed(토큰), contextWindow(토큰), turnClipped(boolean)
 //     }>
-//   history(s) → Promise<[{ at, prompt, tools, reply, from? }]>
+//   history(s) → Promise<[{ at, prompt, reply, from? }]>
 //                              요청 · 답변 기록(오래된 순). reply 는 한 턴의 글 덩어리를 이어 붙인 것(lib/util.mjs 의 joinReply)
 //
 // ── 선택(없으면 그 기능만 꺼짐) ──────────────────────────────────────

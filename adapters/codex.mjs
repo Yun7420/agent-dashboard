@@ -16,12 +16,11 @@ const ROOT = path.join(CODEX_DIR, 'sessions');
 // 한 줄 = { timestamp, type, payload }. 이번 턴 요청 = event_msg 의 user_message
 export const isTurnStartLine = (line) => line.includes('"type":"user_message"');
 
-// 기록 탭(lib/history-core.mjs 의 턴 묶기)에 넘길 이벤트
+// 읽기 창(lib/history-core.mjs 의 턴 묶기)에 넘길 이벤트
 function historyEvent(d) {
   const p = d.payload ?? {};
   if (d.type === 'event_msg' && p.type === 'user_message') return { type: 'turn', at: d.timestamp, prompt: p.message };
   if (d.type === 'event_msg' && p.type === 'agent_message' && p.message?.trim()) return { type: 'reply', text: p.message }; // 도구 사이 설명(commentary) + 마지막 답(final_answer)
-  if (d.type === 'response_item' && p.type === 'function_call') return { type: 'tool', at: d.timestamp }; // 고친 파일은 기록에서 못 읽음(옆 칸에 안 보임)
   return null;
 }
 
@@ -31,7 +30,7 @@ const historyReader = createIncremental({
   max: 30,
   init: newTurns,
   onLine(h, line) {
-    if (!line.includes('"event_msg"') && !line.includes('"function_call"')) return;
+    if (!line.includes('"event_msg"')) return;
     const ev = historyEvent(parse(line) ?? {});
     if (ev) addTurnEvent(h, ev);
   },
