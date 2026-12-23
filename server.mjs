@@ -48,6 +48,7 @@ import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
 import { cleanOldShare } from './lib/old-share.mjs';
 import { createLockApi } from './lib/lock-api.mjs';
+import { createTermApi } from './lib/term-api.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
 const DEMO = process.env.DEMO === '1'; // 가짜 데이터로 화면만 보여 주는 모드(스크린샷용)
 const PORT = Number(process.env.PORT ?? 4545);
@@ -123,6 +124,10 @@ const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 �
   },
 });
 
+// 터미널 창(시험, lib/term-api.mjs). 끌 때 tmux 창 크기를 되돌릴 틈을 준 뒤 같은 신호로 다시 끝낸다(끝난 이유가 그대로 남게)
+const term = createTermApi({ demo: DEMO, demoTerm: demo.demoTerm, findSession, loggedIn: auth.loggedIn, deniedFor: lock.deniedFor });
+for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => term.closeAll().finally(() => process.kill(process.pid, sig)));
+
 // ---------- HTTP: 보안 입구 · 경로 표 ----------
 // 로그인 쿠키 + 같은 출처: Origin 이 있으면 이 서버, 브라우저가 붙이는 Sec-Fetch-Site 가 있으면 same-origin 이어야 한다
 // (같은 Mac 의 다른 포트 페이지는 쿠키가 같이 가는 「같은 사이트」라 SameSite 만으론 못 막는다).
@@ -194,6 +199,7 @@ const ROUTES = [
   { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
   { path: '/api/pane', handler: getPane },
   { prefix: '/api/rules', handler: rules.route }, // 「읽는 규칙」: 목록 · 에디터로 열기 · 앞부분 보기(lib/rules-api.mjs)
+  { prefix: '/api/term/', handler: term.route },
   { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },

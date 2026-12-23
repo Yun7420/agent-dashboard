@@ -1,0 +1,264 @@
+// 터미널 창의 tmux 연결(lib/term-control.mjs · term-api.mjs): 글 읽기는 단위로, 나머지는 따로 띄운 진짜 tmux 서버(임시 소켓)의 셸로.
+// 사용자의 tmux 서버에는 닿지 않는다. tmux 가 없거나 3.2 보다 낮으면 진짜 tmux 시험은 건너뛴다
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpDir } from './_helpers/tmp.mjs';
+import { until, wait } from './_helpers/until.mjs';
+
+// ---------- 진짜 tmux ----------
+let ver = 0;
+try { ver = Number(execFileSync('tmux', ['-V']).toString().match(/(\d+\.\d+)/)[1]); } catch {}
+const skip = ver >= 3.2 ? false : 'tmux 3.2 이상이 없음';
+const env = { ...process.env, LANG: 'C', LC_ALL: 'C', TMUX: '/nope,1,0', TMUX_PANE: '%9' }; // launchd 처럼 LANG 없이, tmux 안에서 켠 서버처럼
+const SOCK = path.join(tmpDir('adt-'), 's');
+process.env.DASHBOARD_TMUX_SOCKETS = SOCK;
+const clean = { ...process.env }; delete clean.TMUX; delete clean.TMUX_PANE;
+const T = (...a) => execFileSync('tmux', ['-S', SOCK, '-f', '/dev/null', ...a], { env: clean, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+const target = (pane) => `${SOCK}\t${pane}`;
+let n = 0;
+const session = (cmd, x = 90, y = 20) => T('new-session', '-d', '-P', '-F', '#{pane_id}', '-x', String(x), '-y', String(y), '-s', `t${n += 1}`, cmd);
+const alive = (pane) => T('list-panes', '-a', '-F', '#{pane_id}').split('\n').includes(pane);
+const sizeOf = (pane) => T('display-message', '-p', '-t', pane, '#{window_width}x#{window_height}');
+const clients = () => T('list-clients', '-F', '#{client_pid} #{client_control_mode}').split('\n').filter((l) => l.endsWith(' 1')).map((l) => l.split(' ')[0]);
+let keep = null; // 서버가 꺼지지 않게 세션 하나
+if (!skip) keep = session('cat');
+after(() => { if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
+// 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
+const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
+const { createTermApi, MAX_SESSIONS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
+
+test('control mode 글 읽기: 8진수 풀기 · 조각난 줄 · 우리 답만 · 답 안의 가짜 %end 는 글', () => {
+  assert.equal(unescape('a\\033[1m\\134\\015\\012').toString(), 'a\x1b[1m\\\r\n');
+  assert.equal(unescape(Buffer.from('한').toString('latin1')).toString(), '한');
+  const got = [];
+  const parse = createParser({ output: (p, b) => got.push([p, b.toString()]), block: (l, bad) => got.push([l, bad]), event: (n, r) => got.push([n, ...r]) });
+  const text = '%begin 1 2 0\nnot mine\n%end 1 2 0\n%output %3 a b\\015\n%begin 1 5 1\n%end 9 9 1\n%output %3 x\n%end 1 5 1\n%begin 1 6 1\nno\n%error 1 6 1\n%exit\n';
+  for (const c of text) parse(Buffer.from(c));
+  assert.deepEqual(got, [['%3', 'a b\r'], [['%end 9 9 1', '%output %3 x'], false], [['no'], true], ['%exit']]);
+});
+
+test('처음 화면: 배경색이 다음 줄로 번지지 않게 끄고 다시 켬 · 전체 화면 앱은 지난 줄 뒤에 다른 화면으로', () => {
+  const info = (alt) => [`10 2 3 1 ${alt} 0 1 1 1 0 0 0 0 0 0 1 1`];
+  const a = snapshot([info(0), ['\x1b[41mred', 'still\x1b[0m', 'x'], ['\\033[']]);
+  assert.deepEqual([a.cols, a.rows, a.alt], [10, 2, false]);
+  const t = a.data.toString();
+  assert.ok(t.includes('\x1b[41mred\x1b[0m\r\n\x1b[41mstill\x1b[0m\x1b[0m\r\n\x1b[0mx'), JSON.stringify(t));
+  assert.ok(t.includes('\x1b[2;4H') && t.includes('\x1b[?1003h') && t.includes('\x1b[?1006h') && t.endsWith('\x1b['));
+  const b = snapshot([info(1), ['old', 'A', 'B'], ['']]).data.toString();
+  assert.ok(b.indexOf('old') < b.indexOf('\x1b[?1049h') && b.indexOf('\x1b[?1049h') < b.indexOf('A\x1b[0m\r\nB'));
+});
+
+const textOf = (msgs) => Buffer.concat(msgs.filter((m) => m.d).map((m) => Buffer.from(m.d, 'base64'))).toString();
+
+test('붙는 순간 쏟아지는 출력: 처음 화면과 그 뒤 출력 사이에 빠진 줄도 겹친 줄도 없다', { skip }, async () => {
+  for (let round = 0; round < 6; round += 1) {
+    const pane = session('i=0; while [ $i -lt 6000 ]; do i=$((i+1)); echo N$i.; done; cat', 90, 20);
+    await wait(round * 7); // 쏟아지는 중 서로 다른 때에 붙는다
+    const msgs = [];
+    const ctl = await openControl({ target: target(pane), env });
+    ctl.add((m) => msgs.push(m));
+    assert.ok(await until(() => textOf(msgs).includes('N6000.'), 20000));
+    const nums = [...textOf(msgs).matchAll(/N(\d+)\./g)].map((m) => Number(m[1]));
+    for (let i = 1; i < nums.length; i += 1) assert.equal(nums[i], nums[i - 1] + 1, `${round}: ${nums[i - 1]} 다음 ${nums[i]}`);
+    await ctl.close();
+    assert.ok(alive(pane));
+  }
+});
+
+test('입력은 글자 그대로: 따옴표 · 세미콜론 · 줄바꿈 · 한글 · tmux 명령처럼 생긴 글 — 명령으로 새지 않는다', { skip }, async () => {
+  const out = path.join(tmpDir('adt-'), 'typed');
+  const pane = session(`stty raw -echo; echo ready; exec cat > ${out}`);
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('ready'));
+  const ctl = await openControl({ target: target(pane), env });
+  const evil = `a;b "c" 'd' \\ $HOME #{pid} ~\nkill-server\n; kill-session -t ${pane}\r\n한글 ✅ \x1b[A\x03\t`;
+  ctl.keys(evil);
+  const long = '가나다'.repeat(2000); // 여러 줄로 나뉘어도 글자가 안 깨진다
+  ctl.keys(long);
+  const want = evil + long;
+  assert.ok(await until(() => fs.readFileSync(out, 'utf8').length >= want.length));
+  assert.equal(fs.readFileSync(out, 'utf8'), want);
+  assert.ok(alive(keep) && alive(pane));
+  await ctl.close();
+});
+
+test('크기: 혼자면 창을 맞추고 모두에게 새 화면, 닫으면 열기 전 크기로 · 나뉜 창은 건드리지 않음 · 세션은 그대로', { skip }, async () => {
+  const pane = session('cat', 111, 33);
+  const msgs = [];
+  const ctl = await openControl({ target: target(pane), env });
+  ctl.add((m) => msgs.push(m));
+  ctl.size(70, 15);
+  assert.ok(await until(() => msgs.some((m) => m.t === 'snap' && m.cols === 70 && m.rows === 15)));
+  await ctl.close();
+  assert.equal(sizeOf(pane), '111x33');
+  assert.ok(alive(pane) && !clients().length);
+  T('split-window', '-t', pane, 'cat');
+  const split = await openControl({ target: target(pane), env });
+  split.size(70, 15);
+  await split.settle();
+  assert.equal(sizeOf(pane), '111x33');
+  await split.close();
+});
+
+test('전체 화면 앱이 끝나면 그 아래 원래 화면을 다시 받는다 · 세션이 끝나면 onEnd', { skip }, async () => {
+  const pane = session("echo UNDER; printf '\\033[?1049hFULL'; read x; printf '\\033[?1049l'; read y");
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('FULL'));
+  const msgs = [];
+  let ended = 0;
+  const ctl = await openControl({ target: target(pane), env, onEnd: () => { ended += 1; } });
+  ctl.add((m) => msgs.push(m));
+  await until(() => msgs.length);
+  assert.ok(textOf(msgs).includes('\x1b[?1049h') && !textOf(msgs).includes('UNDER'));
+  ctl.keys('\r');
+  assert.ok(await until(() => msgs.filter((m) => m.t === 'snap').length === 2));
+  assert.ok(textOf(msgs.filter((m) => m.t === 'snap').slice(1)).includes('UNDER'));
+  ctl.keys('\r');
+  assert.ok(await until(() => ended === 1));
+  await ctl.close();
+  assert.equal(ended, 1);
+});
+
+test('아무도 안 붙으면 세션을 없애는 tmux 설정이면 붙지 않는다', { skip }, async () => {
+  const pane = session('cat');
+  T('set-option', '-t', pane, 'destroy-unattached', 'on');
+  if (!alive(pane)) return; // 켜는 순간 사라지는 판도 있다
+  await assert.rejects(openControl({ target: target(pane), env }), (e) => e.refuse === true);
+});
+
+// ---------- 입구: 진짜 http 로 ----------
+async function serve(sessions, extra = {}) {
+  const gate = { login: true, locked: false };
+  const api = createTermApi({ findSession: (k) => sessions[k] ?? null, loggedIn: () => gate.login, deniedFor: () => () => gate.locked, checkMs: 50, open: (o) => openControl({ ...o, env }), ...extra });
+  const srv = http.createServer((q, r) => api.route(q, r, new URL(q.url, 'http://x')));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  const open = (key) => new Promise((resolve, reject) => {
+    const q = http.get({ port, host: '127.0.0.1', path: `/api/term/stream?key=${key}` }, (res) => {
+      const v = { status: res.statusCode, msgs: [], closed: false, cut: () => q.destroy() };
+      let rest = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => { const l = (rest + d).split('\n'); rest = l.pop(); if (res.statusCode === 200) v.msgs.push(...l.map((x) => JSON.parse(x))); });
+      res.on('close', () => { v.closed = true; });
+      res.on('error', () => {});
+      resolve(v);
+    });
+    q.on('error', reject);
+  });
+  const post = (kind, key, body) => new Promise((resolve, reject) => {
+    const q = http.request({ port, host: '127.0.0.1', method: 'POST', path: `/api/term/${kind}?key=${key}` }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    q.on('error', reject);
+    q.end(JSON.stringify(body));
+  });
+  return { api, gate, open, post, stop: () => { srv.closeAllConnections?.(); srv.close(); } };
+}
+const s = (pane) => ({ status: 'idle', tmux: { target: target(pane) } });
+
+test('두 탭이 한 연결을 같이 본다 · 한 탭을 닫아도 다른 탭은 그대로 · 마지막 탭이 닫히면 연결만 정리 · 바로 다시 열어도 크기를 안다', { skip }, async () => {
+  const pane = session('cat', 100, 30);
+  const w = await serve({ a: s(pane) });
+  const [x, y] = await Promise.all([w.open('a'), w.open('a')]);
+  await until(() => x.msgs.length && y.msgs.length);
+  assert.deepEqual([w.api.count(), clients().length], [1, 1]);
+  assert.equal(await w.post('size', 'a', { cols: 60, rows: 12 }), 200);
+  assert.ok(await until(() => [x, y].every((v) => v.msgs.some((m) => m.cols === 60))));
+  x.cut();
+  await wait(100);
+  assert.equal(await w.post('input', 'a', { d: 'still\r' }), 200);
+  assert.ok(await until(() => textOf(y.msgs).includes('still')));
+  y.cut(); // 새로고침: 닫자마자 다시
+  const z = await w.open('a');
+  await until(() => z.msgs.length);
+  z.cut();
+  assert.ok(await until(() => clients().length === 0 && w.api.count() === 0));
+  assert.equal(sizeOf(pane), '100x30');
+  assert.ok(alive(pane));
+  w.stop();
+});
+
+test('빨리 친 키와 붙여넣기의 차례가 섞이지 않는다 · 붙여넣기의 제어 문자는 뺀다', { skip }, async () => {
+  const out = path.join(tmpDir('adt-'), 'typed');
+  const pane = session(`stty raw -echo; echo ready; exec cat > ${out}`);
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('ready'));
+  const w = await serve({ a: s(pane) });
+  const v = await w.open('a');
+  const body = Array.from({ length: 40 }, (_, i) => (i % 5 === 4 ? { d: `[P${i}\x1b\n둘]`, paste: true } : { d: `k${i}.` }));
+  // 화면처럼 앞 답을 받은 뒤 다음을 보내고, 서버에는 붙여넣기 답 전에도 키가 온다
+  await Promise.all(body.map((b, i) => wait(i * 3).then(() => w.post('input', 'a', b))));
+  const want = body.map((b) => (b.paste ? b.d.replace('\x1b', '').replace('\n', '\r') : b.d)).join('');
+  assert.ok(await until(() => fs.readFileSync(out, 'utf8').length >= want.length));
+  assert.equal(fs.readFileSync(out, 'utf8'), want);
+  v.cut();
+  await until(() => clients().length === 0);
+  w.stop();
+});
+
+test('거절: 목록에 없음 · tmux 밖 404, 안 연 세션 409, 틀린 값 400, 너무 큼 413, 너무 많이 열면 429', { skip }, async () => {
+  const panes = Array.from({ length: MAX_SESSIONS + 1 }, () => session('cat'));
+  const w = await serve({ ...Object.fromEntries(panes.map((p, i) => [`k${i}`, s(p)])), plain: { status: 'idle' }, over: { ...s(panes[0]), status: 'ended' } });
+  for (const k of ['none', 'plain', 'over']) assert.equal((await w.open(k)).status, 404, k);
+  assert.equal(await w.post('input', 'k0', { d: 'x' }), 409);
+  const vs = [];
+  for (let i = 0; i < MAX_SESSIONS; i += 1) vs.push(await w.open(`k${i}`));
+  assert.equal((await w.open(`k${MAX_SESSIONS}`)).status, 429);
+  for (let i = 1; i < MAX_VIEWERS; i += 1) vs.push(await w.open('k0'));
+  assert.equal((await w.open('k0')).status, 429);
+  assert.ok(vs.every((v) => v.status === 200));
+  for (const b of [{}, { d: 5 }, { d: '' }, []]) assert.equal(await w.post('input', 'k0', b), 400);
+  for (const b of [{ cols: 80 }, { cols: '80', rows: 20 }, { cols: 5, rows: 20 }, { cols: 80, rows: 9999 }, { cols: 80.5, rows: 20 }]) assert.equal(await w.post('size', 'k0', b), 400);
+  assert.equal(await w.post('input', 'k0', { d: '가'.repeat(30000) }), 413);
+  assert.equal(await w.post('input', 'k0', { d: 'x'.repeat(200000) }), 413);
+  for (const v of vs) v.cut();
+  assert.ok(await until(() => clients().length === 0));
+  w.stop();
+});
+
+test('보는 도중 잠기거나 로그인이 끝나거나 세션이 끝나면 이유를 보내고 끊는다 · 세션은 그대로', { skip }, async () => {
+  const pane = session('cat'), short = session('read x');
+  const w = await serve({ a: s(pane), b: s(short) });
+  const why = async (v) => { assert.ok(await until(() => v.closed)); return v.msgs.at(-1); };
+  let v = await w.open('a');
+  w.gate.locked = true;
+  assert.deepEqual(await why(v), { t: 'end', why: 'locked' });
+  w.gate.locked = false;
+  v = await w.open('a');
+  w.gate.login = false;
+  assert.deepEqual(await why(v), { t: 'end', why: 'login' });
+  w.gate.login = true;
+  v = await w.open('b');
+  await w.post('input', 'b', { d: '\r' });
+  assert.deepEqual(await why(v), { t: 'end', why: 'gone' });
+  assert.ok(await until(() => clients().length === 0));
+  assert.ok(alive(pane));
+  w.stop();
+});
+
+test('서버가 갑자기 죽어도(SIGKILL) tmux 연결은 스스로 끝나고 세션은 산다 · 끄기(closeAll)는 크기까지 되돌린다', { skip }, async () => {
+  const pane = session('cat', 100, 30);
+  const code = `import { openControl } from ${JSON.stringify(new URL('../lib/term-control.mjs', import.meta.url).href)};
+    const c = await openControl({ target: ${JSON.stringify(target(pane))} }); c.add(() => {}); c.size(60, 12); await c.settle(); console.log('up'); setInterval(() => {}, 1000);`;
+  const kid = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...env, DASHBOARD_TMUX_SOCKETS: SOCK }, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((r) => kid.stdout.once('data', r));
+  assert.equal(clients().length, 1);
+  kid.kill('SIGKILL');
+  assert.ok(await until(() => clients().length === 0));
+  assert.ok(alive(pane));
+  assert.equal(sizeOf(pane), '60x12'); // 되돌릴 틈이 없다 — 다음에 터미널로 붙으면 그 크기로 돌아온다
+  const w = await serve({ a: s(pane) });
+  const v = await w.open('a');
+  await w.post('size', 'a', { cols: 50, rows: 10 });
+  await until(() => v.msgs.some((m) => m.cols === 50));
+  await w.api.closeAll();
+  assert.equal(sizeOf(pane), '60x12');
+  assert.equal(clients().length, 0);
+  w.stop();
+});
+
+test('서버 문구: 영어 판이 있고 실제로 쓰는 글이다', async () => {
+  const { EN_TERM } = await import('../lib/i18n-en-term.mjs');
+  const src = fs.readFileSync('lib/term-api.mjs', 'utf8');
+  for (const k of Object.keys(EN_TERM)) assert.ok(src.includes(`'${k}'`), k);
+});
