@@ -186,7 +186,7 @@ test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(
 test('firstPrompts: 열린 연결이 틱(patch)으로 받고, 세션이 안 바뀐 다음 patch 에도 화면이 합친 값이 남는다 · 지워지면 빈 목록이 간다', async () => {
   const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} }, window: { addEventListener() {} }, updateAgo() {} }));
   const applyPatch = run('applyPatch');
-  let st = { sessions: [{ key: 'claude:a', status: 'idle', title: 'a' }], links: [], usage: null, restore: null, firstPrompts: [] };
+  let st = { sessions: [{ key: 'claude:a', status: 'idle', title: 'a' }], links: [], usage: null, restore: null, firstPrompts: [], modelIds: { opus: 'claude-opus-5-6' } };
   const feed = createLiveFeed({ buildState: async () => ({ generatedAt: 'g', host: 'h', home: '/h', tools: [], ...structuredClone(st) }), scanMs: 60_000 });
   feed.stop();
   await feed.start();
@@ -205,6 +205,7 @@ test('firstPrompts: 열린 연결이 틱(patch)으로 받고, 세션이 안 바�
   st = { ...st, sessions: [{ key: 'claude:a', status: 'working', title: 'a' }] };
   await feed.start(); // 세션만 바뀐 patch — firstPrompts 는 싣지 않지만 화면은 지난 값을 이어 받는다
   assert.equal('firstPrompts' in JSON.parse(res.writes.at(-1).slice(6)), false);
+  assert.deepEqual(view.modelIds, { opus: 'claude-opus-5-6' }); // 셀렉트의 판 번호도 전체 때 한 번만 싣고 patch 뒤에 남는다
   sync();
   assert.deepEqual(view.firstPrompts, fp);
   st = { ...st, firstPrompts: [] };

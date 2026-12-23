@@ -117,7 +117,7 @@ test('다시 띄우기: 같은 ID 는 한 번, 홈 밖 · 없는 폴더는 건�
   assert.deepEqual(calls[2].command, [CLAUDE, '--resume', ID(7)]); // 모르는 모델 값은 넘기지 않고 기본 모델로
   assert.equal(calls[0].name, 't1-2'); // t1 이 이미 있음
   assert.deepEqual(calls[0].command, [CLAUDE, '--resume', ID(1)]);
-  assert.deepEqual(calls[1].command, [CLAUDE, '--resume', ID(2), '--name=이름 "따옴표" $(x)', '--model', 'sonnet']);
+  assert.deepEqual(calls[1].command, [CLAUDE, '--resume', ID(2), '--name=이름 "따옴표" $(x)', '--model', 'claude-sonnet-5-6']);
   assert.match(calls[1].name, /^re-[a-zA-Z0-9가-힣_-]+$/);
 });
 

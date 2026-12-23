@@ -140,6 +140,6 @@ $('#msg').addEventListener('keydown', (e) => {
 $('#d-model').addEventListener('change', async (e) => {
   const model = e.target.value;
   if (!selected || !model) return;
-  try { await api('/api/cmd/model', { key: selected, model }); toast(t('Switched this session to {m}. It applies from the next reply (the default model is unchanged)', { m: model })); }
+  try { await api('/api/cmd/model', { key: selected, model }); toast(t('Switched this session to {m}. It applies from the next reply (the default model is unchanged)', { m: aliasName(model) })); }
   catch (err) { toast(err.message); }
 });

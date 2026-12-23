@@ -235,6 +235,7 @@ test('데모면 가짜 상태를 그대로 — 모델 별칭 목록 · 세션마
   const st = await b.buildState(24);
   assert.equal(st.demo, 1);
   assert.deepEqual(st.models, ['fable', 'opus', 'sonnet', 'haiku']);
+  assert.equal(st.modelIds.opus, 'claude-opus-5-6');
   assert.deepEqual([...st.sessions, ...st.en.sessions].map((s) => s.modelAlias), ['fable', null, 'fable', null]);
 });
 

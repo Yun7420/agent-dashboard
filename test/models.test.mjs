@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseModelAliases, orderModels, createModels, readHelp, DEFAULT_MODELS, LIST_FAILED } from '../lib/models.mjs';
+import { parseModelAliases, orderModels, createModels, readHelp, DEFAULT_MODELS, LIST_FAILED, LATEST, fullModel } from '../lib/models.mjs';
 import { newSessionArgs } from '../lib/spawn.mjs';
 import { modelAlias } from '../lib/restore.mjs';
 import { loadFront } from './_helpers/vm.mjs';
@@ -75,16 +75,26 @@ test('검사는 목록 안에서만: 새 세션 인자 · 복구 별칭 — fabl
   assert.equal(m.has('mythos'), true);
   for (const x of ['gpt', '', 'Opus', '--dangerously-skip-permissions', 'opus ', undefined]) assert.equal(m.has(x), false, String(x));
   // 공용 목록(기본): 예전엔 opus · sonnet · haiku 만 적어 둬 fable 을 「알 수 없는 모델」로 거절했다
-  assert.deepEqual(newSessionArgs({ sessionId: 'x', model: 'fable' }), ['claude', '--session-id', 'x', '--model', 'fable']);
+  assert.deepEqual(newSessionArgs({ sessionId: 'x', model: 'fable' }), ['claude', '--session-id', 'x', '--model', 'claude-fable-5-2']);
   assert.deepEqual(newSessionArgs({ sessionId: 'x', model: 'gpt' }), ['claude', '--session-id', 'x']);
   assert.equal(modelAlias('claude-fable-5-1'), 'fable');
 });
 
 test('실제 모델 이름 → 별칭: 통째로 같거나 -·[ 로 나눈 낱말 하나가 같을 때만', () => {
   const m = createModels();
-  for (const [x, a] of [['claude-opus-5-5', 'opus'], ['claude-fable-5-1', 'fable'], ['opus[1m]', 'opus'], ['Sonnet', 'sonnet'], ['claude-haiku-4-5-20251001', 'haiku'], ['gpt-5', null], ['claude-opusx-1', null], ['', null], [null, null]]) {
+  for (const [x, a] of [['claude-opus-5-5', 'opus'], ['claude-opus-5-6', 'opus'], ['claude-sonnet-5-6', 'sonnet'], ['claude-fable-5-1', 'fable'], ['opus[1m]', 'opus'], ['Sonnet', 'sonnet'], ['claude-haiku-4-5-20251001', 'haiku'], ['gpt-5', null], ['claude-opusx-1', null], ['', null], [null, null]]) {
     assert.equal(m.alias(x), a, String(x));
   }
+});
+
+test('보낼 때는 정식 이름(LATEST): 기본 별칭은 모두 표에 있고 다시 그 별칭으로 묶인다 · 표에 없는 별칭은 그대로', () => {
+  assert.deepEqual(Object.keys(LATEST), DEFAULT_MODELS);
+  for (const [a, id] of Object.entries(LATEST)) {
+    assert.match(id, new RegExp(`^claude-${a}-\\d+-\\d+$`));
+    assert.equal(createModels().alias(id), a); // 바꾼 뒤 셀렉트의 지금 칸이 맞게 잡힌다
+  }
+  assert.equal(fullModel('opus'), 'claude-opus-5-6'); // 별칭 opus 는 5.5 로 시작했다(Claude Code 2.1.353)
+  assert.equal(fullModel('mythos'), 'mythos');
 });
 
 test('화면 표시(01-core.js modelName): claude-<계열>-<주>-<부> · /model 결과의 「Fable 5.1」 꼴만 「Opus (5.5)」, 모르는 꼴은 원래 이름 그대로', () => {
@@ -94,17 +104,18 @@ test('화면 표시(01-core.js modelName): claude-<계열>-<주>-<부> · /model
   }
 });
 
-test('셀렉트(06-history.js fillModels): 서버 목록 차례 · 지금 세션 칸만 실제 버전 · 새 작업 창은 별칭만 · 그대로면 다시 그리지 않음', () => {
+test('셀렉트(06-history.js fillModels): 서버 목록 차례 · 지금 세션 칸만 실제 버전 · 나머지는 보낼 판 번호 · 표에 없으면 별칭 · 그대로면 다시 그리지 않음', () => {
   const sel = () => ({ dataset: {}, set innerHTML(v) { this.n = (this.n ?? 0) + 1; this.h = v; }, get innerHTML() { return this.h; } });
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '06-history.js'], { window: {}, document: { querySelector: () => ({ addEventListener() {}, classList: { contains: () => false } }), addEventListener() {}, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
-  run(`state = { models: ['fable', 'opus', 'sonnet', 'haiku'] }`);
+  run(`state = { models: ['fable', 'opus', 'sonnet', 'haiku'], modelIds: ${JSON.stringify(LATEST)} }`);
   ctx.head = sel(); ctx.spawn = sel();
   run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'claude-opus-5-5')`);
-  assert.equal(ctx.head.h, '<option value="" disabled>M</option><option value="fable">Fable</option><option value="opus">Opus (5.5)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option>');
+  assert.equal(ctx.head.h, '<option value="" disabled>M</option><option value="fable">Fable 5.2</option><option value="opus">Opus (5.5)</option><option value="sonnet">Sonnet 5.6</option><option value="haiku">Haiku 5.5</option>');
   run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'claude-opus-5-5')`);
   assert.equal(ctx.head.n, 1); // 2초 틱마다 다시 그리면 펼친 목록이 닫힌다
   run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'opus-preview')`);
   assert.match(ctx.head.h, /<option value="opus">opus-preview<\/option>/); // 모르는 꼴은 그대로
   run(`fillModels(spawn, '<option value="">D</option>')`);
-  assert.equal(ctx.spawn.h, '<option value="">D</option><option value="fable">Fable</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option>');
+  assert.equal(ctx.spawn.h, '<option value="">D</option><option value="fable">Fable 5.2</option><option value="opus">Opus 5.6</option><option value="sonnet">Sonnet 5.6</option><option value="haiku">Haiku 5.5</option>');
+  assert.equal(run(`aliasName('mythos')`), 'Mythos');
 });

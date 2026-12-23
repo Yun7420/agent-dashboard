@@ -75,7 +75,7 @@ test('send · approve · stop · close · model: 상태 검사 뒤 tmux 에 보�
   assert.deepEqual(await i.run('stop', { key: 'claude:a' }), [409, '지금 작업 중이 아니에요']);
   assert.deepEqual(await i.run('close', { key: 'claude:a' }), [200, 'ok']);
   assert.deepEqual(await i.run('model', { key: 'claude:a', model: 'sonnet' }), [200, 'ok']);
-  assert.deepEqual(i.calls, [['text', '%1', '안녕'], ['key', '%1', 'Escape'], ['text', '%1', '/exit'], ['closed', 'a'], ['key', '%1', 'Escape'], ['text', '%1', '/model sonnet'], ['restoreModel']]);
+  assert.deepEqual(i.calls, [['text', '%1', '안녕'], ['key', '%1', 'Escape'], ['text', '%1', '/exit'], ['closed', 'a'], ['key', '%1', 'Escape'], ['text', '%1', '/model claude-sonnet-5-6'], ['restoreModel']]);
 });
 
 test('rename: 줄바꿈 · 제어 · 보이지 않는 서식 문자 · 빈 이름 · 61자는 세션을 찾기 전에 400, tmux 에 아무것도 보내지 않는다', async () => {

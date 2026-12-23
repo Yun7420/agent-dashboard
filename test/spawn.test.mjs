@@ -11,7 +11,7 @@ const READY = ' ✻ Welcome to Claude Code\n\n───────────�
 
 test('새 세션 인자: 첫 프롬프트를 받지 않는다 — 이름 · 모델만 옵션 자리', () => {
   assert.deepEqual(newSessionArgs({ sessionId: ID, name: '이름 "따옴표"', model: 'sonnet', prompt: '비밀 계획 정리해 줘' }),
-    ['claude', '--session-id', ID, '--name=이름 "따옴표"', '--model', 'sonnet']);
+    ['claude', '--session-id', ID, '--name=이름 "따옴표"', '--model', 'claude-sonnet-5-6']);
   assert.deepEqual(newSessionArgs({ sessionId: ID }), ['claude', '--session-id', ID]);
   assert.deepEqual(newSessionArgs({ sessionId: ID, model: '--dangerously-skip-permissions' }), ['claude', '--session-id', ID]);
 });
