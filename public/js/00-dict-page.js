@@ -109,7 +109,6 @@ const KO_PAGE = {
   "Copy": "복사",
   // 세션 잠금(23-lock.js)
   "Lock this session": "이 세션 잠그기",
-  "Lock now": "지금 잠그기",
   "This session is locked": "잠긴 세션이에요",
   "Approval needed — unlock to see it": "승인이 필요해요 — 잠금을 풀어 주세요",
   "Lock password": "잠금 비밀번호",
@@ -118,7 +117,6 @@ const KO_PAGE = {
   "Message": "메시지",
   "Lock all now": "모두 다시 잠그기",
   "Unlocking shows it in this browser for 10 minutes": "풀면 이 브라우저에서 10분 동안 보여요",
-  "Password": "비밀번호",
   "Forgot the password?": "비밀번호를 잊었나요?",
   "In this Mac's terminal:": "이 Mac 의 터미널에서",
   "— the lock password and the locked list are both deleted": "— 잠금 비밀번호와 잠긴 목록이 모두 지워져요",

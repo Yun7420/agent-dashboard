@@ -81,6 +81,7 @@ const KO_UI = {
   "Session: {title}": "세션: {title}",
   // 세션 잠금(23-lock.js · 02-lock.js)
   "Locked session": "잠긴 세션",
+  "Lock now": "지금 잠그기",
   "Unlocked · {m} min left": "풀림 · {m}분 남음",
   "Too many wrong tries — try again in {m} min": "여러 번 틀렸어요 — {m}분 뒤 다시 해 주세요",
   "Wrong password — {n} tries left": "비밀번호가 맞지 않아요 — {n}번 남았어요",

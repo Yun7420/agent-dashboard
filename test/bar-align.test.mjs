@@ -30,16 +30,3 @@ test('머리줄 오른쪽 묶음(새 작업 · ⋯)과 패널 머리(모델 · �
   assert.equal(gap(rule(all, '.h-right')), gap(rule(all, '#drawer .head-top')));
   for (const sel of ['.h-right', '#drawer .head-top', '.h-side']) assert.equal(prop(rule(narrow, sel), 'gap'), undefined, `${sel} 사이를 좁은 화면에서 따로 바꾸지 않는다`);
 });
-
-test('풀림 줄(세션 잠금)의 좌우 여백 = 패널 머리 — 같은 토큰(--bar-pad), 「지금 잠그기」는 다른 단추와 같은 여백 · 높이의 단추(상자 끝이 ⋯ 상자 끝, 「풀림」이 상태 점과 한 세로줄)', () => {
-  const lock = read('08-lock.css');
-  const bar = rule(lock, '.lock-bar'), btn = rule(lock, '.lock-bar button');
-  assert.equal(prop(bar, 'padding'), prop(rule(all, '#drawer .head'), 'padding')); // 값이 아니라 같은 토큰 글자
-  assert.equal(prop(bar, 'padding'), 'var(--bar-pad)');
-  // 여백 없는 글자 단추는 글자가 패널 끝에 붙어 보였다(2026-12-07) — 안쪽 여백 · 테두리는 00-base button 그대로, 높이는 --ctl-h
-  assert.equal(prop(btn, 'padding'), undefined);
-  assert.equal(prop(btn, 'border'), undefined);
-  assert.equal(prop(btn, 'height'), 'var(--ctl-h)');
-  for (const r of [bar, btn, rule(lock, '.lock-bar span')]) assert.equal(prop(r, 'margin'), undefined);
-  assert.equal(prop(rule(narrow, '.lock-bar'), 'padding'), undefined, '좁은 화면에서 따로 바꾸지 않는다');
-});

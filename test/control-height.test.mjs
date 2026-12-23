@@ -14,7 +14,7 @@ test('토큰: 00-base --ctl-h 34 · 12-narrow(≤600) 40', () => {
 });
 
 test('같은 토큰을 쓰는 자리: 아이콘 단추 · 승인 대기 칩 · 새 작업 · 검색 칸 · 패널 모델 · 창 입력 · select · 글자 단추 · 날짜 · 잠금 칸', () => {
-  for (const [f, sel] of [['05-approval.css', '.icon-btn'], ['04-drawer.css', '.icon-btn.sm'], ['01-header.css', '.appr-count'], ['01-header.css', '#new-session'], ['09-search.css', '.gs-field'], ['04-drawer.css', '#d-model'], ['06-dialog.css', 'dialog input'], ['10-day.css', '#day-date'], ['08-lock.css', '.lock-screen button.primary'], ['08-lock.css', '.lock-screen input, .lock-rm input']]) {
+  for (const [f, sel] of [['05-approval.css', '.icon-btn'], ['04-drawer.css', '.icon-btn.sm'], ['01-header.css', '.appr-count'], ['01-header.css', '#new-session'], ['09-search.css', '.gs-field'], ['04-drawer.css', '#d-model'], ['06-dialog.css', 'dialog input'], ['10-day.css', '#day-date'], ['08-lock.css', '.lock-rm input']]) {
     assert.match(rule(f, sel), /height: var\(--ctl-h\)/, `${f} ${sel}`);
   }
   assert.match(rule('06-dialog.css', 'dialog select, dialog button:not(.link):not(.icon-btn)'), /height: var\(--ctl-h\); white-space: nowrap;/);

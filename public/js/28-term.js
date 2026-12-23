@@ -54,16 +54,15 @@ function termMenu(key) {
   renderLock(); // 잠그기 · 종료를 보일지(23-lock.js)
 }
 $('#more-menu').addEventListener('click', (e) => { if (!e.target.closest('#d-info-btn')) term?.x.focus(); }, true); // 여는 창이 닫히면 터미널로 돌아온다
-window.addEventListener('live-state', () => {
-  const s = term && menuSel();
-  if (s) { $('#tv-t').textContent = s.title; renderInfo(); }
-});
+window.addEventListener('live-state', () => { if (term && menuSel()) { $('#tv-t').textContent = menuSel().title; renderInfo(); } });
 
 // openSession(02-lock.js)이 부른다. 다른 세션의 터미널이 떠 있으면(알림을 누름) 닫고 바꾼다
 window.addEventListener('open-session', ({ detail: key }) => {
+  const s = state?.sessions.find((v) => v.key === key);
+  askUnlock(sealed(s) ? s : null); // 잠겼으면 비밀번호부터(23-lock.js) — 풀리면 이리로 다시 온다
   if (term?.key === key) return;
   closeTermView();
-  if (termable(state?.sessions.find((s) => s.key === key))) openTermView(key); else select(key);
+  if (termable(s)) openTermView(key); else if (!sealed(s)) select(key);
 });
 async function openTermView(key) {
   const s = state.sessions.find((v) => v.key === key);
@@ -113,7 +112,7 @@ const termOpen = (me) => termInLine(async () => {
     if (!on()) break;
     if (res?.ok) { termFit(me); return; }
     if (res?.status === 410) { connect(); return; } // 번호가 이 로그인 것이 아니다 — 새로 연결하면 다시 연다
-    if (res?.status === 423) { closeTermView(); select(me.key); return; }
+    if (res?.status === 423) { closeTermView(); lockLost(me.key); return; }
     if (res && !(me.seen && [404, 409].includes(res.status))) { const text = await res.text(); if (term === me) { closeTermView(); toast(text); } return; }
     await new Promise((r) => setTimeout(r, 1000)); // 다시 켜진 서버가 아직 세션 목록을 못 읽음
   }
@@ -135,7 +134,7 @@ async function termShow(me, m) {
   if (term !== me) return;
   if (m.t === 'end') {
     closeTermView();
-    if (m.why === 'login') loginNeeded(); else if (m.why === 'locked') select(me.key); else toast(t('This terminal has ended'));
+    if (m.why === 'login') loginNeeded(); else if (m.why === 'locked') lockLost(me.key); else toast(t('This terminal has ended'));
     return;
   }
   const bytes = Uint8Array.from(atob(m.d), (c) => c.charCodeAt(0));

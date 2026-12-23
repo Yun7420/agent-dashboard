@@ -13,7 +13,7 @@ const doc = { querySelector: () => null, hidden: false, ...listen };
 const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu } : q === '#tv-note' ? { after: () => at.push('터미널 창') } : any()), renderLock() {}, window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
-test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남 · 잠김은 대화 패널', () => {
+test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남은 대화 패널, 잠김은 비밀번호부터', () => {
   const live = { tmux: { target: '%1' }, status: 'idle' };
   const ok = (s) => run(`termable(${JSON.stringify(s)})`);
   assert.equal(ok(live), true);
@@ -21,15 +21,15 @@ test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남 · 잠김
   assert.equal(ok({ ...live, locked: true, unlockedView: true }), true);
 });
 
-test('세션 열기는 한 길: 터미널로 열 수 있으면 터미널, 아니면 대화 패널 — 다른 세션의 터미널은 닫고 바꾸고, 같은 세션이면 그대로', () => {
+test('세션 열기는 한 길: 터미널로 열 수 있으면 터미널, 잠겼으면 비밀번호부터, 아니면 대화 패널 — 다른 세션의 터미널은 닫고 바꾸고, 같은 세션이면 그대로', () => {
   const did = [];
   const live = { tmux: { target: '%1' }, status: 'idle' };
   ctx.state = { sessions: [{ ...live, key: 'a' }, { ...live, key: 'b' }, { ...live, key: 'locked', locked: true }, { key: 'plain', status: 'idle' }] };
-  Object.assign(ctx, { did, liveLink: null, select: (k) => did.push(['panel', k]) });
+  Object.assign(ctx, { did, selected: null, liveLink: null, select: (k) => did.push(['panel', k]), askUnlock: (s) => { if (s) did.push(['password', s.key]); } });
   run("var realOpen = openTermView; openTermView = (key) => { did.push(['term', key]); term = { key, x: { dispose() { did.push(['closed', key]); } }, queue: [] }; }");
   for (const key of ['a', 'a', 'b', 'locked', 'plain']) on['open-session']({ detail: key });
-  run('openTermView = realOpen');
-  assert.deepEqual(plain(did), [['term', 'a'], ['closed', 'a'], ['term', 'b'], ['closed', 'b'], ['panel', 'locked'], ['panel', 'plain']]);
+  run('term = null; termKey = null; openTermView = realOpen');
+  assert.deepEqual(plain(did), [['term', 'a'], ['closed', 'a'], ['term', 'b'], ['password', 'locked'], ['closed', 'b'], ['panel', 'plain']]);
 });
 
 test('⋯ 메뉴는 하나: 터미널 창이 열려 있는 동안 그 머리로 옮겨 그 세션을 가리키고, 닫으면 패널로 돌아가 고른 세션', () => {
@@ -65,10 +65,10 @@ test('막는 것: 저절로 답하기 · 클립보드(52) · 링크(8)', () => {
   assert.deepEqual(got.map((g) => g[1]), ['c', '>c', '=c', 'n', '?n', '>q', '$p', '?$p', 't', '$q', 4, 8, 10, 11, 12, 52]);
 });
 
-test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫기 · 다시 보이면 열기 · 번호가 거절되면 새로 연결 · 잠겼으면 닫고 잠긴 화면', async () => {
+test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫기 · 다시 보이면 열기 · 번호가 거절되면 새로 연결 · 잠겼으면 닫고 비밀번호부터', async () => {
   const sent = [], did = [];
   let status = 200;
-  Object.assign(ctx, { liveLink: null, loginShown: false, connect: () => { did.push('connect'); ctx.liveLink = null; }, select: (k) => did.push(k), toast: (m) => did.push(m),
+  Object.assign(ctx, { liveLink: null, loginShown: false, connect: () => { did.push('connect'); ctx.liveLink = null; }, lockLost: (k) => did.push(k), toast: (m) => did.push(m),
     apiFetch: async (p, { body }) => { sent.push([p.split(/[/?]/)[3], JSON.parse(body).id]); return { ok: status === 200, status, text: async () => 'x' }; } });
   const settle = () => new Promise((r) => setTimeout(r, 5));
   const take = async () => { await settle(); return sent.splice(0).filter(([k]) => k !== 'size'); };
