@@ -28,7 +28,7 @@ test('영어 판은 새 값: 한국어 원본은 그대로 · 바꾸지 않는 �
   assert.ok(HANGUL.test(JSON.stringify(demo.DEMO_HISTORY)));
   assert.deepEqual(demoEn({ a: [1, null, 'x', { b: '새 알림 없음' }], c: true }), { a: [1, null, 'x', { b: 'No new notifications' }], c: true });
   assert.equal(demoEn('알림 확인 (12회차)'), 'Notification check (#12)');
-  assert.equal(demoEn("  name: '갯벌',"), "  name: 'Tidal Flat',");
+  assert.equal(demoEn('> 상품 목록에 가격 필터를 넣어 줘'), '> Add a price filter to the product list');
 });
 
 test('SSE: 상태에 영어 판(en)이 있으면 영어 탭엔 그것을, 한국어 탭엔 원본을 — 첫 상태와 틱 모두, en 자체는 보내지 않는다', async () => {

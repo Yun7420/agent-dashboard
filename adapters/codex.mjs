@@ -4,7 +4,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { CODEX_DIR } from '../lib/paths.mjs';
-import { clip, findHeadLine, joinReply, mapLimit, parse, statOrNull } from '../lib/util.mjs';
+import { clip, findHeadLine, mapLimit, parse, statOrNull } from '../lib/util.mjs';
 import { createIncremental, readTurnTail, newTurns, addTurnEvent } from '../lib/history-core.mjs';
 // 이 어댑터의 조각들(adapters/codex/). 밖(서버 · lib)은 이 파일만 부른다
 import { daySummary } from './codex/day.mjs';
@@ -72,7 +72,7 @@ export default {
     // 끝에서부터 이번 턴의 요청(user_message)이 나올 때까지 읽는 범위를 넓힌다 — 끝 256KB 만 보면 도구 출력이 큰 턴에서 요청 · 작업 시작이 잘려 제목 · 상태가 틀렸다
     const { lines, clipped } = await readTurnTail(s.file, isTurnStartLine);
     let contextUsed = null, contextWindow = null;
-    let cwd = meta.cwd ?? null, lastPrompt = null, lastPromptAt = null, lastText = '', lastTool = null, turnState = 'idle', lastAt = null;
+    let cwd = meta.cwd ?? null, lastPrompt = null, lastPromptAt = null, lastTool = null, turnState = 'idle', lastAt = null;
     const rows = lines.map(parse).filter(Boolean);
     watchRecordLines(rows); // 형식이 바뀌었나(이미 읽은 줄로만, adapters/codex/format.mjs)
     for (const d of rows) {
@@ -81,13 +81,11 @@ export default {
       if (d.type === 'turn_context' && p.cwd) cwd = p.cwd;
       if (d.type === 'event_msg') {
         if (p.type === 'user_message') {
-          // 새 요청: 답변 · 도구는 이번 턴 것만(앞 턴 답변이 새 요청 아래 남지 않게)
+          // 새 요청: 도구는 이번 턴 것만(앞 턴 도구가 새 요청 아래 남지 않게)
           lastPrompt = p.message;
           lastPromptAt = d.timestamp;
-          lastText = '';
           lastTool = null;
-        } else if (p.type === 'agent_message' && p.message?.trim()) lastText = joinReply(lastText, p.message, 8000);
-        else if (p.type === 'task_started') {
+        } else if (p.type === 'task_started') {
           turnState = 'working';
           if (p.model_context_window) contextWindow = p.model_context_window;
         } else if (p.type === 'token_count' && p.info?.last_token_usage) {
@@ -103,7 +101,6 @@ export default {
       named: false,
       lastPrompt: clip(lastPrompt, 300),
       lastPromptAt,
-      lastText,
       lastTool,
       turnState,
       turnClipped: clipped, // 이번 턴 요청이 끝 8MB 보다 앞이라 못 읽음(Claude 와 같은 뜻)

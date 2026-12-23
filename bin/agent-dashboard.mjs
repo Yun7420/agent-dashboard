@@ -36,7 +36,7 @@ ${usage([
 ])}
   포트 바꾸기: PORT=4546 ${BASE} (open 도 같은 PORT 로)
 
-필요한 것: macOS(Linux 는 실험적 · Windows 미지원) · Node 18 이상 · tmux(채팅 · 승인 · 새 세션) · Claude Code
+필요한 것: macOS(Linux 는 실험적 · Windows 미지원) · Node 18 이상 · tmux(터미널 창 · 새 작업) · Claude Code
 터미널에서 켜면 로그인된 브라우저가 저절로 열려요(안 열리면 터미널의 로그인 링크나 ${BASE} open) — 켠 터미널은 그대로 두고, 끌 때는 Ctrl+C
 설명서: ${homepage}`; // npx 로 받으면 패키지 폴더는 캐시 안 긴 경로라 GitHub 주소로
 const HELP_EN = `Agent Dashboard ${version} — a local dashboard that shows the AI coding sessions (Claude Code, Codex) on your Mac in one screen
@@ -56,7 +56,7 @@ ${usage([
 ])}
   Another port: PORT=4546 ${BASE} (use the same PORT for open)
 
-Needs: macOS (Linux experimental, Windows not supported) · Node 18 or later · tmux (chat, approval, new sessions) · Claude Code
+Needs: macOS (Linux experimental, Windows not supported) · Node 18 or later · tmux (terminal window, new tasks) · Claude Code
 Started from a terminal, it opens a logged-in browser for you (if not, use the login link in the terminal or ${BASE} open) — leave that terminal running, Ctrl+C to stop
 Docs: ${homepage}`;
 const HELP = termLang() === 'ko' ? HELP_KO : HELP_EN;

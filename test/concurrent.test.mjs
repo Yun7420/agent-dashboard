@@ -72,21 +72,6 @@ test('peers: 동시에 불러도 메시지가 한 번씩', async () => {
   for (const r of rs2) assert.equal(r.msgs.length, 101);
 });
 
-test('describe: 동시에 불러도 이번 턴 변경 · 명령이 한 번씩', async () => {
-  const lines = [user('지금 요청')];
-  for (let i = 0; i < 100; i++) lines.push({ type: 'assistant', timestamp: at, message: { id: `e${i}`, content: [{ type: 'tool_use', id: `te${i}`, name: 'Edit', input: { file_path: `/p/f${i}.js`, old_string: 'a', new_string: 'b' } }] } });
-  const file = makeFile(lines);
-  const rs = await Promise.all([1, 2, 3].map(() => claude.describe(stat(file))));
-  const once = (d) => new Set(d.changes.edits.map((e) => e.file)).size === d.changes.edits.length;
-  for (const d of rs) assert.ok(once(d), `edits ${d.changes.edits.length}`);
-  fs.appendFileSync(file, jsonl([tool('끝')]));
-  const rs2 = await Promise.all([1, 2, 3].map(() => claude.describe(stat(file))));
-  for (const d of rs2) {
-    assert.ok(once(d));
-    assert.equal(d.changes.commands.length, 1);
-  }
-});
-
 test('createSerial: 같은 열쇠는 차례로, 다른 열쇠는 따로, 앞 일이 실패해도 뒤 일은 돈다', async () => {
   const { createSerial } = await import('../lib/serial.mjs');
   const serial = createSerial();

@@ -184,29 +184,15 @@ test('선택창 확인: 화면은 두 틱에 한 번, 선택창이 뜬 세션은
   assert.deepEqual(t.captures, []); // 닫힌 뒤엔 다시 두 틱에 한 번
 });
 
-test('승인 감지 엇갈림: 공식 상태는 승인인데 화면에 선택창이 없으면 두 번 연속일 때만 기록하고 카드에 표시', async () => {
+test('승인 감지 엇갈림: 공식 상태는 승인인데 화면에 선택창이 없으면 두 번 연속일 때만 기록', async () => {
   const live = [{ pid: 1, sessionId: 'w', status: 'waiting' }];
   const t = builder({ records: [rec('w')], describe: { w: { title: 'w', cwd: '/w/a', lastAt: ago(0) } }, procs: [proc(1)], live, panes: { 1: pane(1) }, screens: { '%1': '> 입력 칸만' } });
   await t.run(); // 쉬는 틱(처음 본 세션)
   assert.equal(t.b.dialogIssues.size, 0);
-  const s2 = await t.run(); // 한 번 — 화면이 막 바뀌는 순간일 수 있어 넘김
+  await t.run(); // 한 번 — 화면이 막 바뀌는 순간일 수 있어 넘김
   assert.equal(t.b.dialogIssues.size, 0);
-  assert.equal(s2[0].dialogIssue, undefined);
-  const s3 = await t.run(); // 승인 중이라 쉬는 틱에도 본다 → 두 번 연속
+  await t.run(); // 승인 중이라 쉬는 틱에도 본다 → 두 번 연속
   assert.equal(t.b.dialogIssues.size, 1);
-  assert.equal(s3[0].dialogIssue, 'official-only');
-});
-
-test('승인 카드 내용: 승인 중일 때만, 기록의 결과 없는 도구 호출을 요약해 싣는다', async () => {
-  const live = [{ pid: 1, sessionId: 'w', status: 'waiting' }, { pid: 2, sessionId: 'i', status: 'idle' }];
-  const pendingTool = { name: 'Bash', input: { command: 'ls', description: '목록' } };
-  const describe = { w: { title: 'w', cwd: '/w/a', lastAt: ago(0), pendingTool }, i: { title: 'i', cwd: '/w/a', lastAt: ago(0), pendingTool } };
-  const { run } = builder({ records: [rec('w'), rec('i')], describe, procs: [proc(1), proc(2)], live });
-  const by = Object.fromEntries((await run()).map((s) => [s.id, s]));
-  assert.equal(by.w.pendingTool.tool, 'Bash');
-  assert.equal(by.w.pendingTool.main, 'ls');
-  assert.equal(by.i.pendingTool, null);
-  assert.ok(!('screenTool' in by.w));
 });
 
 test('세션 사이 메시지: 보낸 이름(대소문자 · 공백 · _ 무시) 또는 PID 로 찾고, 기간 밖 · 자기 자신은 뺀다', async () => {
@@ -229,14 +215,14 @@ test('projectName: 홈은 「~ (홈)」, 폴더가 없으면 기록 폴더 열�
   assert.equal(t.b.projectName(path.join(HOME, 'x'), null), 'x');
 });
 
-test('데모면 가짜 상태를 그대로 — 모델 별칭 목록 · 세션마다 별칭만 실제와 같은 규칙으로 붙인다(영어 판도)', async () => {
+test('데모면 가짜 상태를 그대로 — 모델 별칭 목록만 실제와 같은 규칙으로 붙인다', async () => {
   const S = () => [{ tool: 'claude', model: 'claude-fable-5-1' }, { tool: 'codex', model: 'gpt-5' }];
   const b = createStateBuilder({ demo: true, demoState: () => ({ demo: 1, sessions: S(), en: { sessions: S() } }), adapters: [] });
   const st = await b.buildState(24);
   assert.equal(st.demo, 1);
   assert.deepEqual(st.models, ['fable', 'opus', 'sonnet', 'haiku']);
   assert.equal(st.modelIds.opus, 'claude-opus-5-6');
-  assert.deepEqual([...st.sessions, ...st.en.sessions].map((s) => s.modelAlias), ['fable', null, 'fable', null]);
+  assert.deepEqual(st.sessions, S());
 });
 
 // 첫 프롬프트를 들고 기다리는 새 세션(점검 C5 뒤): 카드에 「확인 뒤 보내요」, 넣지 못한 글은 상태(firstPrompts)로 — 받으면 지움

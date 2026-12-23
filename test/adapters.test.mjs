@@ -48,7 +48,7 @@ const strOrNull = (v) => v === null || typeof v === 'string';
 // describe 필수 칸과 종류(adapters/index.mjs 와 같게)
 const DESCRIBE = {
   cwd: strOrNull, title: str, named: (v) => typeof v === 'boolean',
-  lastPrompt: strOrNull, lastPromptAt: strOrNull, lastText: strOrNull, lastTool: strOrNull,
+  lastPrompt: strOrNull, lastPromptAt: strOrNull, lastTool: strOrNull,
   turnState: (v) => v === 'idle' || v === 'working', lastAt: strOrNull, subagents: Array.isArray,
 };
 const OPTIONAL = ['liveSessions', 'peers', 'lastCompact', 'daySummary', 'formatIssues'];

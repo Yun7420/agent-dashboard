@@ -13,7 +13,7 @@ const DEMO_ENV = {
   items: [
     { name: '운영체제', level: 'ok', detail: 'macOS' },
     { name: 'Claude Code', level: 'ok', detail: '2.1.311 (Claude Code) /Users/secret-person/.local/bin/claude' },
-    { name: 'tmux', level: 'warn', detail: '없어요 — 보기만 돼요. brew install tmux 로 설치하면 채팅·승인이 켜져요' }, // 사전 그대로인 고정 문장은 넣어도 된다
+    { name: 'tmux', level: 'warn', detail: '없어요 — 보기만 돼요. brew install tmux 로 설치하면 터미널 창 · 새 작업이 켜져요' }, // 사전 그대로인 고정 문장은 넣어도 된다
     { name: '사용 한도 연동', level: 'warn', code: 'node-broken', detail: '상태줄이 쓰는 node(/Users/secret-person/.nvm/node)를 실행하지 못해요 — node 를 올린 뒤라면 대시보드를 다시 켜면 지금 node 로 맞춰요' },
     { name: 'Codex', level: 'info', code: 'token deadbeefcafebabe0123456789abcdef', detail: '설치 안 됨 (쓰면 자동으로 잡혀요)' }, // 코드에 실수로 값이 들어가도 걸러진다
     { name: '/Users/secret-person 의 줄', level: 'ok', detail: 'x' }, // 이름에 경로가 들어간 줄은 통째로 뺀다
@@ -43,7 +43,7 @@ test('report: 버전 · 줄 이름 · 단계 · 고정 코드 · 사전 그대�
     assert.deepEqual([r.os, r.node, r.claude, r.tmux, r.codex], ['darwin 25.6.0', 'v22.11.0', '2.1.311', null, null]); // 모양이 버전이 아니면 null
     const by = Object.fromEntries(r.items.map((x) => [x.code ?? x.name, x]));
     assert.ok(by['mismatch:noDialog'] && by['unknown-status:thinking'] && by['content-shape:user,no-known-lines'] && by['fields:cwd,status(number)'] && by['node-broken']);
-    assert.equal(r.items.find((x) => x.name === 'tmux').note, lang === 'en' ? 'Missing — view only. Install with brew install tmux to turn on chat and approval' : '없어요 — 보기만 돼요. brew install tmux 로 설치하면 채팅·승인이 켜져요');
+    assert.equal(r.items.find((x) => x.name === 'tmux').note, lang === 'en' ? 'Missing — view only. Install with brew install tmux to turn on the terminal window and new tasks' : '없어요 — 보기만 돼요. brew install tmux 로 설치하면 터미널 창 · 새 작업이 켜져요');
     assert.equal(r.items.find((x) => x.name === 'Codex').code, null);
     assert.equal(r.items.length, 10); // 경로가 든 이름의 줄은 빠짐(6 - 1 = 5, + 승인 · 상태 · 기록 · 세션 파일 · Codex 기록 5)
     assert.ok(!r.items.some((x) => x.name.includes("secret")));

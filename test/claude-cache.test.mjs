@@ -47,7 +47,6 @@ test('inode 가 바뀌면(같은 경로에 다른 파일) history · describe ·
   assert.deepEqual(await prompts(b), ['새 요청 하나', '새 요청 둘 — 예전 파일보다 길게 만든다']); // 예전 요청이 섞이지 않음
   const x = await claude.describe(b);
   assert.equal(x.lastPrompt, '새 요청 둘 — 예전 파일보다 길게 만든다');
-  assert.equal(x.lastText, '새 답 둘');
   assert.deepEqual((await claude.peers(b)).msgs.map((m) => m.text), ['새 지시']);
 });
 
@@ -112,9 +111,9 @@ test('중단(Esc) 줄은 턴 끝 — 작업 중으로 남지 않는다', async (
   assert.equal((await claude.describe(scanned(file))).turnState, 'idle');
 });
 
-test('/compact(로컬 명령) 턴은 결과 줄로 끝 · 압축 앞 도구 호출은 넘어오지 않음 — 실제 기록 줄 순서(경계 → 요약 → 명령 → 결과 → 첨부)', async () => {
+test('/compact(로컬 명령) 턴은 결과 줄로 끝 — 실제 기록 줄 순서(경계 → 요약 → 명령 → 결과 → 첨부)', async () => {
   const file = makeSession([user('목록 화면 고쳐 줘'), { type: 'assistant', timestamp: ts(), message: { id: 'c1', model: 'claude-x', content: [{ type: 'tool_use', id: 'tc1', name: 'Bash', input: { command: 'npm run dev' } }], stop_reason: 'tool_use' } }]);
-  assert.equal((await claude.describe(scanned(file))).pendingTool?.name, 'Bash');
+  assert.equal((await claude.describe(scanned(file))).turnState, 'working');
   const at = ts();
   fs.appendFileSync(file, jsonl([
     { type: 'system', subtype: 'compact_boundary', timestamp: at, content: 'Conversation compacted' },
@@ -128,7 +127,6 @@ test('/compact(로컬 명령) 턴은 결과 줄로 끝 · 압축 앞 도구 호�
   const d = await claude.describe(scanned(file));
   assert.equal(d.lastPrompt, '/compact');
   assert.equal(d.turnState, 'idle', '결과 줄 = 턴 끝(공식 대기를 1분 보정이 덮지 않게)');
-  assert.equal(d.pendingTool, null, '압축 앞 Bash 가 넘어오지 않음');
 });
 
 test('/model 결과 줄(「Set model to `…`」)이 지금 모델 — 다음 답 전에도 바뀐 모델, 다음 답이 오면 그 model 이 우선 · 못 읽는 꼴은 그대로', async () => {

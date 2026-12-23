@@ -54,7 +54,7 @@ async function assertLocked(auth) {
   const s = ev.sessions.find((x) => x.key === KEY);
   assert.equal(s.locked, true);
   assert.equal(s.title, TITLE);
-  for (const k of ['lastPrompt', 'lastText', 'lastTool', 'waitingFor', 'pendingTool', 'changesSig', 'context', 'currentDir']) assert.ok(s[k] == null || s[k] === '', `${k}: ${json(s[k])}`);
+  for (const k of ['lastPrompt', 'lastTool', 'waitingFor', 'context', 'currentDir']) assert.ok(s[k] == null || s[k] === '', `${k}: ${json(s[k])}`);
   assert.deepEqual(s.subagents, []);
   for (const l of ev.links ?? []) if (l.from === KEY || l.to === KEY) assert.equal(l.lastText, '');
   for (const p of KEYED) assert.equal((await hit(auth, p)).status, 423, p);
@@ -114,7 +114,7 @@ test('터미널: 다른 로그인의 연결 번호는 없는 번호와 똑같이
 });
 
 test('막는 key 경로 목록 · 영어 문구', () => {
-  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/open', '/api/term/close', '/api/term/input', '/api/term/size']);
+  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/open', '/api/term/close', '/api/term/input', '/api/term/size']);
   assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
 });
 

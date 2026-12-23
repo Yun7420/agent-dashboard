@@ -12,7 +12,6 @@ import { usageOf, contextOf, DROP } from '../lib/usage.mjs';
 // 이 어댑터의 조각들(adapters/claude/). 밖(서버 · lib)은 이 파일만 부른다
 import { peerBody, turnStart } from './claude/prompts.mjs';
 import { historyEvents } from './claude/turns.mjs';
-import { collectChange, attachResult, trackPending } from './claude/changes.mjs';
 import { createLiveSessions } from './claude/live.mjs';
 import { daySummary } from './claude/day.mjs';
 import { newRecordCount, watchRecordLine, formatIssues } from './claude/format.mjs';
@@ -50,15 +49,14 @@ async function liveSessions() {
 }
 
 // ---------- 세션 상태(describe): 마지막 턴부터, 새로 붙은 줄만 ----------
-// 예전엔 끝 256KB 만 읽어서, 마지막 요청 뒤에 큰 출력(스크린샷 · 긴 로그)이 쌓이면 요청 · 이번 턴 변경 목록을 잃었다.
+// 예전엔 끝 256KB 만 읽어서, 마지막 요청 뒤에 큰 출력(스크린샷 · 긴 로그)이 쌓이면 요청을 잃었다.
 // 처음 한 번은 뒤에서부터 256KB → 512KB → … 넓혀 가며 마지막 턴 시작 줄을 찾고(상한 8MB), 그 뒤로는 파일별 상태에 새 줄만 더한다.
 export const describeStats = { reads: 0, scans: 0 }; // 테스트용: 파일을 몇 번 읽었는지 · 마지막 턴 시작을 몇 번 찾았는지
 const isTurnStartLine = (line) => line.includes('"type":"user"') && Boolean(turnStart(parse(line) ?? {}));
 
 const newDescribeState = () => ({
   currentDir: null, aiTitle: null, titlePrompt: null, lastPrompt: null, lastPromptAt: null, lastPromptFrom: null,
-  lastText: null, lastTool: null, turnState: 'idle', lastAt: null, model: null, contextUsed: null,
-  changes: { edits: [], commands: [] }, pending: new Map(),
+  lastTool: null, turnState: 'idle', lastAt: null, model: null, contextUsed: null,
 });
 // 로컬 명령(/compact · /model …)의 결과 줄 — 모델이 답하지 않는 명령이라 이 줄이 그 턴의 끝이다.
 // 예전엔 명령 줄이 턴을 열고 닫는 줄이 없어 작업 중으로 남아, 공식 상태가 대기여도 1분 보정(lib/state.mjs LIVE_LAG_MS)이 작업 중으로 덮었다(실사용 0.1.33 /compact)
@@ -69,9 +67,6 @@ const localOut = (d) => {
   return text.trimStart().startsWith('<local-command-stdout>') ? text : null;
 };
 function applyLine(st, d) {
-  // 압축 경계: 그 앞 도구 호출은 끝났거나 버려진 것 — 승인 카드 · 작업 중 도구로 넘어오지 않게
-  if (d.type === 'system' && d.subtype === 'compact_boundary') st.pending.clear();
-  trackPending(d, st.pending);
   if (d.cwd) st.currentDir = d.cwd;
   if (d.type === 'ai-title') st.aiTitle = d.aiTitle;
   if (d.timestamp) st.lastAt = d.timestamp;
@@ -86,10 +81,8 @@ function applyLine(st, d) {
     st.lastPromptFrom = t.from; // 다른 세션이 보낸 메시지로 시작한 턴이면 { kind: 'peer', name }
     if (!t.from && !t.prompt.startsWith('/')) st.titlePrompt = t.prompt; // 제목은 사람이 친 요청으로만
     st.turnState = 'working';
-    st.changes = { edits: [], commands: [] }; // 새 요청이 오면 이번 턴 변경 목록을 새로 시작
   } else if (d.type === 'user' && Array.isArray(d.message?.content) && !d.isSidechain) {
     st.turnState = 'working'; // 도구 결과가 막 돌아옴 → 다음 응답 생성 중
-    attachResult(d, st.changes);
   } else if (d.type === 'assistant' && !d.isSidechain) {
     if (d.message?.model && !d.message.model.startsWith('<')) st.model = d.message.model;
     // 이번 답변을 만들 때 읽은 토큰 = 지금 대화 창에 들어 있는 양
@@ -97,17 +90,10 @@ function applyLine(st, d) {
     const u = usageOf(d);
     if (u) st.contextUsed = contextOf(u);
     for (const c of d.message?.content ?? []) {
-      if (c.type === 'tool_use') {
-        st.lastTool = c.name;
-        collectChange(c, d.timestamp, st.changes);
-      }
-      if (c.type === 'text' && c.text?.trim()) st.lastText = c.text.trim();
+      if (c.type === 'tool_use') st.lastTool = c.name;
     }
     st.turnState = d.message?.stop_reason === 'end_turn' ? 'idle' : 'working';
   }
-  // 아주 긴 턴에서도 기억이 끝없이 늘지 않게(화면에는 마지막 40 · 20개만 보낸다)
-  if (st.changes.edits.length > 200) st.changes.edits = st.changes.edits.slice(-80);
-  if (st.changes.commands.length > 100) st.changes.commands = st.changes.commands.slice(-40);
 }
 
 // 이번 턴 상태: 마지막 턴 시작(사람 요청 · 다른 세션 메시지)부터 읽고, 그 뒤로는 새로 붙은 줄만 더한다(lib/history-core.mjs)
@@ -158,7 +144,7 @@ const historyReader = createIncremental({
   name: 'history',
   max: 30,
   // 기록을 읽는 김에 응답마다의 대화 창 토큰을 앞 응답과 견줘, 절반 넘게 줄어든 마지막 시각(자동 요약 = compactAt)만 기억한다
-  // (같은 응답이 여러 줄이면 한 번만). 패널 머리 대화 창 줄의 마우스 설명이 쓴다
+  // (같은 응답이 여러 줄이면 한 번만). 세션 정보의 대화 창 줄 설명이 쓴다
   init: () => ({ ...newTurns(), last: 0, compactAt: null, seen: new Set() }),
   onLine(h, line) {
     if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"')) return;
@@ -214,7 +200,7 @@ export default {
 
   async describe(s) {
     const c = await describeReader.read(s);
-    const { currentDir, aiTitle, titlePrompt, lastPrompt, lastPromptAt, lastPromptFrom, lastText, lastTool, turnState, lastAt, model, contextUsed, changes, pending } = c.st;
+    const { currentDir, aiTitle, titlePrompt, lastPrompt, lastPromptAt, lastPromptFrom, lastTool, turnState, lastAt, model, contextUsed } = c.st;
     // 프로젝트는 세션을 시작한 폴더로 묶는다(중간에 cd 해도 흔들리지 않게). 바뀌지 않는 값이라 파일당 한 번만 읽는다.
     // 첫 cwd 가 나올 때까지 앞에서부터 이어 읽는다(맨 앞 스냅숏 한 줄이 수백 KB). 8MB 안에 없으면 '' 로 캐시해 매번 다시 읽지 않고 최근 폴더로 대신한다
     let cwd = startCwd.get(s.file);
@@ -234,14 +220,11 @@ export default {
       lastPrompt: clip(lastPrompt, 300),
       lastPromptAt,
       lastPromptFrom,
-      lastText: clip(lastText, 8000),
       lastTool,
-      pendingTool: [...pending.values()].at(-1) ?? null,
       turnState,
       lastAt,
       model,
       contextUsed,
-      changes: { edits: changes.edits.slice(-40), commands: changes.commands.slice(-20) },
       turnClipped: c.clipped && !lastPromptAt, // 마지막 턴 시작이 끝에서 8MB 넘게 앞이라 못 찾음
       subagents: await this.subagents(sessionDir),
     };

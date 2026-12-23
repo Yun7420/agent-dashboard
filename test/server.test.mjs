@@ -61,8 +61,6 @@ test('경로 표의 모든 경로는 로그인 쿠키가 없거나 틀리면 403
 
 test('로그인하면 열린다 (쿠키 + 머리글 · SSE 는 쿠키만) — 예전 방식(주소 ?token= · X-Dashboard-Token)은 이제 통하지 않는다', async () => {
   assert.equal(await req('/api/perf', { headers: AUTH }), 200);
-  assert.equal(await req('/api/changes?key=claude:x', { headers: AUTH }), 200); // 변경 본문 경로도 같은 입구 검사(아래 쿠키 없음 403 과 짝)
-  assert.equal(await req('/api/changes?key=claude:x'), 403);
   assert.equal(await req('/events', { headers: { cookie: AUTH.cookie } }), 200);
   assert.equal(await req(`/events?token=${TOKEN}`), 403);
   assert.equal(await req('/api/perf', { headers: { 'x-dashboard-token': TOKEN } }), 403);
@@ -190,7 +188,7 @@ test('다른 사이트(Origin)에서 온 요청은 로그인돼 있어도 403', 
   assert.equal(await req('/api/perf', { headers: { ...AUTH, origin: `http://localhost:${PORT + 1}` } }), 403); // 같은 컴퓨터의 다른 포트도
 });
 
-test('같은 출처(Origin) 요청은 열린다 — 브라우저는 POST 에 Origin 을 붙이므로 이게 막히면 채팅 · 승인이 모두 403', async () => {
+test('같은 출처(Origin) 요청은 열린다 — 브라우저는 POST 에 Origin 을 붙이므로 이게 막히면 새 작업 · 닫기가 모두 403', async () => {
   const H = { ...AUTH, 'content-type': 'application/json' };
   for (const origin of [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]) {
     assert.equal(await req('/api/perf', { headers: { ...H, origin } }), 200, origin);
@@ -222,7 +220,7 @@ test('환경 점검에 「승인 감지」 줄이 붙는다(엇갈림이 없으�
   assert.equal(row?.level, 'ok');
 });
 
-test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환경 점검 · 승인 카드 이유가 영어, 모르는 값 · 머리글 없음도 영어', async () => {
+test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환경 점검이 영어, 모르는 값 · 머리글 없음도 영어', async () => {
   const HANGUL = /[\uAC00-\uD7A3]/;
   const get = (p, lang) => fetch(`http://127.0.0.1:${PORT}${p}`, { headers: { ...AUTH, 'x-dashboard-lang': lang } });
   const long = await get(`/api/search?q=${'가'.repeat(201)}`, 'en');
@@ -232,9 +230,6 @@ test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환�
   assert.ok(env.items.some((x) => x.name === 'Approval detection' && x.level === 'ok'));
   assert.ok(env.items.every((x) => !HANGUL.test(x.name + x.detail)), JSON.stringify(env.items));
   const st = await firstEvent(PORT, { ...AUTH, lang: 'en' });
-  const card = st.sessions.find((x) => x.pendingTool?.risks.length)?.pendingTool;
-  assert.equal(card.kind, 'Run command');
-  assert.ok(card.risks.every((r) => !HANGUL.test(r)), card.risks.join(' | '));
   assert.ok(st.sessions.some((x) => x.project === '~ (home)'));
   assert.ok((await firstEvent(PORT, AUTH)).sessions.some((x) => x.project === '~ (홈)')); // 한국어 탭은 그대로
   const host = await request(PORT, '/', { headers: { host: 'evil.example', 'x-dashboard-lang': 'en' } });

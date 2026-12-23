@@ -191,7 +191,6 @@ const ROUTES = [
   { path: '/api/recent', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecent() : await recentInfo({ recent, liveIds: liveIdSet(), capture: tmux.capture })) },
   { path: '/api/recent/list', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecentList() : await recentList({ recent, liveIds: liveIdSet(), scan: adapters.find((a) => a.id === 'claude').scan, denied: lock.deniedFor(req) })) },
   { path: '/api/perf', handler: feed.getPerf },
-  { path: '/api/changes', handler: feed.getChanges }, // 고른 세션의 이번 턴 변경 본문(목록엔 표식만)
   { path: '/api/history', handler: history.getHistory },
   { path: '/api/day', handler: history.getDay },
   { path: '/api/search', handler: history.getSearch },

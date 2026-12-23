@@ -19,13 +19,12 @@ function write(lines) {
   return { file, id: 'sess', size: fs.statSync(file).size, mtimeMs: fs.statSync(file).mtimeMs };
 }
 
-test('턴 시작 뒤에 큰 출력(256KB 넘음)이 쌓여도 마지막 요청 · 이번 턴 첫 변경을 잃지 않는다', async () => {
+test('턴 시작 뒤에 큰 출력(256KB 넘음)이 쌓여도 마지막 요청을 잃지 않는다', async () => {
   const s = write([user('예전 요청'), said('예전 답'), user('지금 요청'), edit('e1', '/p/first.js'), big('e1', 600 * 1024), edit('e2', '/p/second.js'), big('e2', 300 * 1024), said('끝')]);
   const d = await claude.describe(s);
   assert.equal(d.lastPrompt, '지금 요청');
   assert.equal(d.lastPromptFrom, null);
-  assert.deepEqual(d.changes.edits.map((e) => e.file), ['/p/first.js', '/p/second.js']);
-  assert.equal(d.lastText, '끝');
+  assert.equal(d.lastTool, 'Edit');
   assert.equal(d.turnState, 'idle');
   assert.equal(d.turnClipped, false);
 });
@@ -35,7 +34,6 @@ test('다른 세션이 보낸 메시지로 시작한 턴도 같은 규칙', asyn
   const d = await claude.describe(s);
   assert.equal(d.lastPrompt, '예시 지시');
   assert.deepEqual(d.lastPromptFrom, { kind: 'peer', name: '예시 매니저' });
-  assert.equal(d.changes.edits[0].file, '/p/a.js');
 });
 
 test('턴 시작이 끝에서 8MB 보다 앞이면 끝 8MB 만 보고 그 사실을 알린다', async () => {
@@ -43,8 +41,7 @@ test('턴 시작이 끝에서 8MB 보다 앞이면 끝 8MB 만 보고 그 사실
   const d = await claude.describe(s);
   assert.equal(d.turnClipped, true);
   assert.ok(!d.lastPrompt); // 못 찾으면 빈 글자(예전과 같음)
-  assert.equal(d.lastText, '끝'); // 끝쪽 상태는 그대로 읽는다
-  assert.deepEqual(d.changes.edits.map((e) => e.file), ['/p/b.js']);
+  assert.deepEqual([d.lastTool, d.turnState], ['Edit', 'idle']); // 끝쪽 상태는 그대로 읽는다
 });
 
 test('파일이 자라지 않으면 다시 읽지 않고, 자라면 새로 붙은 줄만 읽는다', async () => {
@@ -56,12 +53,11 @@ test('파일이 자라지 않으면 다시 읽지 않고, 자라면 새로 붙�
   fs.appendFileSync(s.file, JSON.stringify(said('이어진 답')) + '\n');
   const d = await claude.describe({ ...s, size: fs.statSync(s.file).size });
   assert.deepEqual([describeStats.reads, describeStats.scans], [reads + 1, scans]); // 처음부터 다시 찾지 않음
-  assert.equal(d.lastText, '이어진 답');
+  assert.equal(d.turnState, 'idle');
   assert.equal(d.lastPrompt, '요청');
   fs.appendFileSync(s.file, JSON.stringify(user('새 요청')) + '\n');
   const d2 = await claude.describe({ ...s, size: fs.statSync(s.file).size });
   assert.equal(d2.lastPrompt, '새 요청');
-  assert.deepEqual(d2.changes.edits, []); // 새 턴이라 변경 목록 새로
 });
 
 test('시작 폴더: 맨 앞 스냅숏 한 줄이 커서 첫 cwd 가 256KB 뒤에 있어도 그 cwd 를 쓴다(최근 폴더로 떨어지지 않게)', async () => {

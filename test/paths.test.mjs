@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HOME, DATA_DIR, dirOf, isInside, isInsideReal, tildify, expandHome } from '../lib/paths.mjs';
-import { relPath } from '../lib/approval.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 import { request } from './_helpers/http.mjs';
 import { ROOT, demoEnv, startServer } from './_helpers/server.mjs';
@@ -44,11 +43,10 @@ test('isInside: 자기 자신 · 아래는 안, 옆 폴더 · 부모 · .. 로 �
   assert.equal(isInside('/', '/etc'), true);
 });
 
-test('tildify · relPath: 홈 아래만 ~ 로, 옆 폴더와 「..foo」 파일 이름은 그대로', () => {
+test('tildify: 홈 아래만 ~ 로, 옆 폴더와 「..foo」 파일 이름은 그대로', () => {
   assert.equal(tildify(path.join(HOME, 'p')), '~/p');
   assert.equal(tildify(HOME), '~');
   assert.equal(tildify(`${HOME}-other/p`), `${HOME}-other/p`);
-  assert.deepEqual(relPath('/p/app/..foo', '/p/app'), { path: '..foo', outside: false });
 });
 
 // 저장소를 공백 · 한글이 들어간 임시 폴더에 복사해 데모로 띄우고 화면 파일이 열리는지(예전엔 404)
