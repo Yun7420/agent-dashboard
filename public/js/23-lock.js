@@ -76,10 +76,9 @@ function renderLock() {
   const open = Boolean(s?.locked && !shut && lockLive(s.key)); // 이 세션의 풀림만(다른 잠긴 세션과 따로)
   $('#lock-bar').hidden = !open;
   if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until.get(s.key) - Date.now()) / 60_000) });
-  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 터미널 · 종료도 숨김(서버도 거절)
+  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 종료도 숨김(서버도 거절)
   $('#lock-open').hidden = !s || Boolean(s.locked);
   $('#end-session').hidden = shut;
-  if (shut) $('#open-term').hidden = true;
 }
 
 // 1초마다: 남은 시간 · 만료(만료면 풀린 전체 상태를 버리고 잠긴 화면) · 고른 세션이 바뀌면 받기 시작

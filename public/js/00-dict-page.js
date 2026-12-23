@@ -68,7 +68,6 @@ const KO_PAGE = {
   "✕ only clears it from this list. The conversation log stays.": "✕는 목록에서만 치워요. 대화 기록은 남아요",
   "Session info": "세션 정보",
   "End session": "세션 종료",
-  "Open in terminal": "터미널에서 열기",
   "Working folder": "작업 폴더",
   "Close session": "세션 닫기",
   "Check again": "다시 점검",

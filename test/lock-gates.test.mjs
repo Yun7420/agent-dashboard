@@ -35,7 +35,7 @@ const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
 const hit = (auth, p) => (p.startsWith('/api/term/stream') ? request(PORT, p, { headers: auth, statusOnly: true }) // 끝나지 않는 응답
   : p.startsWith('/api/term/input') ? post(auth, p, { d: 'x' }) : p.startsWith('/api/term/size') ? post(auth, p, { cols: 80, rows: 24 })
   : p.startsWith('/api/rules/open') ? post(auth, p, { i: 0, app: 'finder' }) : p.startsWith('/api/rules/peek') ? post(auth, p, { i: 0 }) : get(auth, p));
-const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['open-terminal', { key: KEY, app: 'terminal' }], ['first-prompt-ack', { key: KEY }]];
+const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['first-prompt-ack', { key: KEY }]];
 
 test('잠그기: 비밀번호를 정해 잠그면 잠근 브라우저도 바로 잠긴 화면 · 파일은 600 · 비밀번호 원문 없음', async () => {
   const r = await post(A, '/api/lock/add', { key: KEY, password: PW, confirm: PW });
