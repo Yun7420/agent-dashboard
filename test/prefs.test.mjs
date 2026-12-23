@@ -77,8 +77,8 @@ test('이상한 저장값 표: 전체가 객체가 아니면 통째로 기본값
   assert.equal(ok.saved.length, 0); // 고친 게 없으면 저장도 안 한다
 });
 
-test('터미널 창의 기억(termSplit): 칸은 1 · 2 · 4 뿐 · 열쇠는 글만 · 칸 수만큼 · 같은 세션은 한 칸에만 · 그 밖의 값은 버린다', () => {
+test('터미널 창의 기억(termSplit): 세션 열쇠 목록 — 글만 · 겹치지 않게 · 4개까지. 예전 모양({ n, keys })은 버린다', () => {
   const clean = (termSplit) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termSplit }), setItem() {} } })); return plain(run('pref')).termSplit; };
-  assert.deepEqual(clean({ n: 4, keys: ['a', null, 'a', 5, 'z'], title: 'x' }), { n: 4, keys: ['a', null, null, null] });
-  assert.deepEqual([clean({ n: 3, keys: 'x' }), clean({ n: 2, keys: ['a', 'b', 'c'] }), clean([])], [{ n: 1, keys: [] }, { n: 2, keys: ['a', 'b'] }, undefined]);
+  assert.deepEqual(clean(['a', null, 'a', 5, 'z', 'b', 'c', 'd']), ['a', 'z', 'b', 'c']);
+  assert.deepEqual([clean({ n: 4, keys: ['a', null, 'b', null] }), clean('x'), clean([])], [undefined, undefined, []]);
 });

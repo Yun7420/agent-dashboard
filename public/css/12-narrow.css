@@ -14,13 +14,13 @@
 @media (max-width: 860px) {
   body { --aw: 64px; grid-template-rows: 56px 1fr; }
   aside { display: block; }
-  #tv-n { display: none; } /* 터미널 창은 1칸만 */
   #closed-btn { display: none; } /* 서랍의 「종료」 탭이 같은 일을 한다 */
   header { gap: var(--sp-2); padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 */
   .brand h1 span { display: none; }
   #conn { font-size: 0; gap: 0; }
   /* 목록 서랍: 띠 맨 위 단추로 목록을 조직도 위에 덮어 펼친다(14-collapse.js) — 조직도 칸(--aw)은 그대로, 판만 넓어짐 */
   #aside-peek { display: inline-grid; }
+  #term-view #tv-add { display: none; } #term-view #tv-panes { margin-right: 0; } /* 터미널 창은 늘 한 칸 — ＋ 도, 그 자리도 없다 */
   body.aside-peek aside { position: fixed; top: 56px; left: 0; bottom: 0; width: min(320px, calc(100vw - 48px)); z-index: var(--z-head); box-shadow: var(--shadow-panel); animation: peek-in var(--slide); }
   body.aside-peek #aside-scrim { display: block; position: fixed; inset: 56px 0 0; z-index: var(--z-scrim); background: color-mix(in srgb, var(--shade) 45%, transparent); }
   /* 검색은 🔍 하나로 — 누르면(또는 /) 칸이 머리 폭을 덮으며 펼쳐지고, 결과 목록은 그 아래 머리 폭 그대로 */
@@ -62,6 +62,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pulse, .spinner, .node.bump rect, .node .water.moving, .node .water-top.moving { animation: none !important; }
   .spot { display: none; } /* 바탕 스포트라이트 없음 — 점 격자만 */
+  #term-view #tv-panes .pane { transform: none !important; } #term-view::after { display: none; } /* 터미널 창의 ＋ 는 밀림 없이 글자만 */
   body.aside-peek aside { animation: none; } /* 목록 서랍은 미끄러지지 않고 바로 */
   *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
 }

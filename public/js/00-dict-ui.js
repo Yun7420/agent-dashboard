@@ -46,8 +46,6 @@ const KO_UI = {
   "Session: {title}": "세션: {title}",
   // 세션 잠금(23-lock.js · 02-lock.js)
   "Locked session": "잠긴 세션",
-  "Close this pane": "이 칸 닫기",
-  "Choose a session": "세션 고르기",
   "No other tmux sessions running": "더 고를 수 있는 tmux 세션이 없어요",
   "Lock now": "지금 잠그기",
   "Unlocked · {m} min left": "풀림 · {m}분 남음",

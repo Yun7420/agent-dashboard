@@ -241,7 +241,7 @@
 | `26-rules.js` | 「읽는 규칙」: 조직도 Claude 세션 칸마다 「기억」 꼬리표(늘, 잠긴 · 끝난 세션 빼고) → 창. 창 위 에디터 고르기 한 곳(기억) · 켤 때 · 열면서 두 덩어리 · 요약 · 파일마다 한 줄(이름 · 폴더 · 종류 · 토큰 · 고친 날 — 색은 고친 날에만) · 줄을 누르면 앞 40줄(`/api/rules/peek`, 번호만 보냄) · ↗ 고른 에디터로 열기 |
 | `27-term-esc.js` | 터미널 창에서 Esc: 작업 중인 세션이면 2초 안에 두 번 눌러야 보냄(`termEsc`) |
 | `28-term.js` | 터미널 하나(`termStart` · `termStop`): xterm.js 로 그리기 · 친 키를 차례대로 보내기 · 붙여넣기 · 크기 맞추기 · 끊기면 다시 붙기. 상태를 터미널마다 따로 들어(`terms`) 키 · 글이 다른 칸으로 가지 않음 |
-| `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 1 · 2 · 4칸: 칸마다 제목 · ⋯ · ✕, 빈 칸의 세션 목록, 잠긴 칸(글자까지 지움), 칸 수 · 세션 기억(`pref.termSplit` — 칸 수와 열쇠만). 좁은 화면은 한 칸 |
+| `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 칸 1 ~ 4개 — 칸 수는 세션 수: ＋(`#tv-add`) → 「세션 고르기」로 하나씩 늘고, 닫거나 끝나면 당겨서 준다(`paneLay` 하나가 맞춤 — 남는 칸은 다시 연결하지 않고, 크기는 움직임이 끝난 뒤 한 번). 카드 · 알림으로 연 세션은 누른 칸을 바꾸고, 3칸이면 빈 자리에 들어간다. 잠긴 칸은 글자까지 지우고 자리를 지킨다. 기억은 세션 열쇠만(`pref.termSplit`). 좁은 화면은 한 칸 |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
@@ -420,7 +420,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 파일 | 지키는 것 |
 |---|---|
 | `test/dialog.test.mjs` | 선택창 감지: 맨 아래 안내 문구만, 대화 속 같은 문구에 속지 않기 |
-| `test/term-control.test.mjs` · `term-ui.test.mjs` · `term-esc.test.mjs` · `term-split.test.mjs` | 터미널 창: 제어 모드 글 풀기 · 연결 번호 · 상한 · 잠김/로그아웃이면 끊기 / 키 차례 · 붙여넣기 · 크기 / 작업 중 Esc 두 번 / 나눠 보기: 키 · 글 · 붙여넣기가 그 칸에만, 줄일 때 남는 칸, 잠긴 칸, 기억 |
+| `test/term-control.test.mjs` · `term-ui.test.mjs` · `term-esc.test.mjs` · `term-split.test.mjs` | 터미널 창: 제어 모드 글 풀기 · 연결 번호 · 상한 · 잠김/로그아웃이면 끊기 / 키 차례 · 붙여넣기 · 크기 / 작업 중 Esc 두 번 / 나눠 보기: 키 · 글 · 붙여넣기가 그 칸에만, ＋ 로 1 → 4 · 취소, 닫을 때 당기기, 잠긴 칸, 기억 |
 | `test/history.test.mjs` · `describe.test.mjs` · `day.test.mjs` | 기록 읽기 · 답변 이어 붙이기 · 커밋 제목 · 오늘 한 일 |
 | `test/concurrent.test.mjs` | 같은 세션을 동시에 불러도 한 번 부른 결과와 같음(7절) |
 | `test/adapters.test.mjs` | 어댑터마다 필수 함수 · describe/history 결과 모양(`adapters/index.mjs` 머리 주석과 같게) |
