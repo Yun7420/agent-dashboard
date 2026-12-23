@@ -35,7 +35,6 @@ const KO_PAGE = {
   "Use default": "기본 설정 따르기",
   "macOS": "macOS 알림",
   "Checking environment…": "환경 점검 중…",
-  "Search prompts": "프롬프트 검색",
   "Copy Markdown": "마크다운 복사",
   "Checking environment": "환경 점검 중",
   "Today's work": "오늘 한 일",

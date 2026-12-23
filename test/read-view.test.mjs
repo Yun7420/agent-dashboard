@@ -13,24 +13,27 @@ function load(sessions) {
   const document = { querySelector: (q) => (q.startsWith('.card') || q.includes('.show') || q.includes('data-key') ? null : el(q)), querySelectorAll: () => [], addEventListener() {}, hidden: true };
   const front = loadFront(['00-md.js', '01-core.js', '02-lock.js', '04-list.js', '06-history.js', '12-panel.js'], { window: { addEventListener() {}, dispatchEvent: (e) => did.push(['open-session', e.detail]) }, CustomEvent: class { constructor(n, o) { this.detail = o.detail; } }, document, asideW: () => 0, setInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} } });
   Object.assign(front.ctx, { __s: sessions });
-  front.run(`state = { sessions: __s }; renderList = renderGraph = renderInfo = renderHistory = () => {}; loadHistory = async () => true; openModal = (d) => { d.open = true; };`);
+  front.run(`state = { sessions: __s }; renderList = renderGraph = renderInfo = renderHistory = () => {}; asked = []; fetch = async (u) => { asked.push(String(u)); const r = { items: [], total: 0, nextOffset: null }; return { ok: true, status: 200, json: async () => r, text: async () => JSON.stringify(r) }; }; openModal = (d) => { d.open = true; };`);
   return { ...front, els, did };
 }
 
-test('창 안에는 글을 쓰는 칸이 검색 · 이름 바꾸기뿐 — 채팅 입력 · 첨부 · 승인 단추 없음, ⋯ 메뉴는 문서에 하나', () => {
+test('창 안에는 글을 쓰는 칸이 이름 바꾸기뿐 — 채팅 입력 · 첨부 · 승인 단추 없음, ⋯ 메뉴는 문서에 하나', () => {
   const html = read('index.html'), dlg = html.match(/<dialog id="read-view"[\s\S]*?<\/dialog>/)[0];
-  assert.deepEqual([...dlg.matchAll(/<(?:input|textarea|select)[^>]*id="([^"]+)"/g)].map((m) => m[1]).sort(), ['d-name', 'd-search']);
+  assert.deepEqual([...dlg.matchAll(/<(?:input|textarea|select)[^>]*id="([^"]+)"/g)].map((m) => m[1]).sort(), ['d-name']);
   assert.doesNotMatch(dlg, /composer|approve|attach/);
   assert.equal(html.match(/id="more-menu"/g).length, 1);
   assert.match(dlg, /id="more-menu"[\s\S]*data-close-modal/); // ✕ 는 맨 뒤
 });
 
-test('열기: 그 세션 제목 · 상태 · 까닭, 검색 결과면 검색어를 넣고 연다 — 다시 카드로 열면 검색어가 비워진다', async () => {
+test('열기: 그 세션 제목 · 상태 · 까닭, 검색 결과면 상태 자리에 검색어 — 다시 카드로 열면 전체 기록(앞 검색어가 남지 않음)', async () => {
   const { run, els } = load([{ key: 'c:a', id: 'a', tool: 'claude', title: 'A', status: 'ended', reopen: true, tmux: null }]);
   await run("select('c:a', '찾는 말')");
-  assert.deepEqual([els['#read-view'].open, els['#rv-t'].textContent, els['#d-search'].value, els['#view-note'].hidden, run('selected')], [true, 'A', '찾는 말', false, 'c:a']);
+  assert.deepEqual([els['#read-view'].open, els['#rv-t'].textContent, els['#rv-note'].textContent, els['#view-note'].hidden, run('selected')], [true, 'A', '“찾는 말” 검색 결과', false, 'c:a']);
+  assert.match(run('asked.at(-1)'), /&q=%EC/);
+  run('closeRead()');
   await run("select('c:a')");
-  assert.equal(els['#d-search'].value, '');
+  assert.equal(els['#rv-note'].textContent, '종료');
+  assert.doesNotMatch(run('asked.at(-1)'), /&q=/);
 });
 
 test('닫기: 고른 세션을 비운다 · 늦게 온 닫힘 소식은 그 사이 다시 연 창을 닫지 않는다', async () => {

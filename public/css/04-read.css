@@ -28,21 +28,13 @@
 .rename button.primary:disabled { background: transparent; border-color: var(--border-strong); } /* 정보 창 바탕(surface-3)이 꺼진 primary 바탕과 같아 글자만 남았다 — .reopen:disabled 처럼 회색 테두리 */
 .rename-note { font-size: var(--fs-sm); line-height: 1.45; color: var(--dim); } .rename-note.warn { color: var(--waiting); }
 #d-meta .path { font-family: var(--mono); font-size: var(--fs-xs); color: var(--dim); word-break: break-all; }
-#log-view .search { position: relative; margin-top: var(--sp-3); }
-#log-view .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
-#log-view .search input { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; height: var(--ctl-h); padding: 0 var(--sp-3) 0 var(--sp-6); /* 다른 입력 칸과 한 높이 · 32 는 돋보기 자리 */ outline: none; }
-#log-view .search input:focus { border-color: var(--accent); }
 #read-view { --fade: var(--term-bg); } /* 접은 글의 흐림이 창 바탕으로 */
 #read-view .modal-b { display: flex; flex-direction: column; }
-#read-view .modal-b > * { width: 100%; max-width: 900px; margin-inline: auto; } /* 읽는 글이라 줄이 너무 길지 않게 */
-#log-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#log-view .search { margin: var(--sp-3) var(--sp-4) var(--sp-1); }
 #log-list { outline: none; overflow-y: auto; flex: 1; min-height: 60px; }
-.view-note { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); }
+.view-note { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0 0; border-top: 1px solid var(--border); }
 .view-note[hidden] { display: none; }
-.view-note .vn-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.view-note .vn-title { font-size: var(--fs-md); font-weight: 600; } /* #restore .r-title(재시동 복구 안내 제목)과 같은 굵기 · 크기 */
-.view-note p { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--dim); }
+.view-note .vn-title { flex: none; font-size: var(--fs-md); font-weight: 600; } /* #restore .r-title(재시동 복구 안내 제목)과 같은 굵기 · 크기 */
+.view-note p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--dim); }
 /* 요청 말풍선(06-history.js 의 askBubble): 사람 · 다른 세션 모두 같은 모양 — 위 흐린 이름표(「나」 / 「↙ 세션」)만 다르다. 4줄 넘으면 접고 「더 보기」 */
 .ask { display: flex; flex-direction: column; align-items: flex-end; max-width: 88%; margin-left: auto; }
 .ask-who { margin: 0 var(--sp-1) var(--sp-1); font-size: var(--fs-xs); color: var(--faint); }
@@ -52,7 +44,7 @@
 .ask .more { margin-top: var(--sp-1); }
 .ask-acts { display: flex; gap: var(--sp-2); align-items: center; }
 .ask-acts:empty { display: none; }
-.commit { padding: var(--sp-4); border-bottom: 1px solid var(--border); }
+.commit { padding: var(--sp-4) 0; border-bottom: 1px solid var(--border); }
 /* 화면 밖 기록 항목은 레이아웃 · 그리기를 건너뛴다(점검 P8 — 300턴에 190ms 긴 작업). 크기는 한 번 그린 뒤 기억(auto), 처음엔 어림값이라 스크롤 막대가 덜 흔들린다 */
 #log-list > .commit { content-visibility: auto; contain-intrinsic-size: auto 240px; }
 .commit .m { display: flex; gap: var(--sp-2); align-items: center; color: var(--faint); font-size: var(--fs-xs); margin-bottom: var(--sp-2); }

@@ -101,7 +101,7 @@ function closeTermView() {
 
 // ---------- 화면 받기 ----------
 // 화면 글은 상태 연결(17-live.js)로 같이 온다. 연결마다 새 번호가 오고(live-hello), 열기 · 닫기는 그 번호로 한 줄로 보낸다 —
-// 닫자마자 다시 열어도 앞의 닫기가 새 것을 닫지 않게
+// 닫자마자 다시 열어도 앞의 닫기가 새 것을 닫지 않게. 방금 잠근 세션은 서버가 스스로 닫으니 보내지 않는다(보내면 423)
 let termLine = Promise.resolve();
 const termInLine = (fn) => (termLine = termLine.then(fn, fn));
 const termOpen = (me) => termInLine(async () => {
@@ -119,7 +119,7 @@ const termOpen = (me) => termInLine(async () => {
   if (term === me && loginShown) closeTermView();
   else if (on()) { closeTermView(); toast(t('The terminal connection was lost')); }
 });
-const termLeave = (me) => { me.live = false; const id = liveLink; if (id) termInLine(() => termPost(me, 'close', { id }).catch(() => {})); };
+const termLeave = (me) => { me.live = false; const id = liveLink; if (id && !sealedKey(me.key)) termInLine(() => termPost(me, 'close', { id }).catch(() => {})); };
 window.addEventListener('live-hello', () => { if (term) termOpen(term); });
 window.addEventListener('live-term', ({ detail: m }) => { const me = term; if (me?.live && me.key === m.key) me.line = me.line.then(() => termShow(me, m)); });
 // 끊기면 다시 붙을 때까지 그대로 두고 알린다. 로그인이 끝난 것이면 글자까지 지운다

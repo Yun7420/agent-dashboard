@@ -119,12 +119,6 @@ $('#log-list').addEventListener('click', async (e) => {
   e.target.textContent = t('Reading…');
   if (await loadHistory(selected, true)) renderHistory();
 });
-// 기록 탭 검색: 서버에서 거른다(입력이 멎은 뒤 한 번)
-let histSearchTimer = null;
-$('#d-search').addEventListener('input', () => {
-  clearTimeout(histSearchTimer);
-  histSearchTimer = setTimeout(async () => { if (selected && (await loadHistory(selected))) renderHistory(); }, 200);
-});
 // 읽기 창 닫기(✕ · Esc · 바깥 누름은 창의 close 로, 다른 세션을 열 때는 바로) — 초점은 그 세션 카드로(06-history.js select)
 function closeRead() {
   if (!selected) return;

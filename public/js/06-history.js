@@ -8,13 +8,12 @@ const fetchHistory = (key, { offset = 0, limit = 80, q = '' } = {}) => (sealedKe
 // more = 다음 묶음을 뒤에 붙이기. 다시 받을 때는 지금까지 펼쳐 본 만큼(최대 200)을 한 번에 → 새 요청이 맨 위에 붙어도 펼친 게 줄지 않게
 async function loadHistory(key, more = false) {
   const seq = ++hist.seq;
-  const q = $('#d-search').value.trim();
-  const same = hist.key === key && hist.q === q;
+  const same = hist.key === key, { q } = hist;
   const offset = more ? hist.items.length : 0;
   const limit = more ? 80 : Math.min(200, Math.max(80, same ? hist.items.length : 0));
   const r = await fetchHistory(key, { offset, limit, q });
   if (seq !== hist.seq || selected !== key) return false; // 그사이 다른 세션 · 검색어로 바뀌었으면 늦게 온 응답은 버린다
-  Object.assign(hist, { key, q, items: more ? hist.items.concat(r.items) : r.items, total: r.total, next: r.nextOffset, error: r.error ?? null });
+  Object.assign(hist, { key, items: more ? hist.items.concat(r.items) : r.items, total: r.total, next: r.nextOffset, error: r.error ?? null });
   if (!q && !more) Object.assign(compact, { key, at: r.compactAt ?? null });
   return true;
 }
@@ -74,8 +73,7 @@ async function select(key, q = '') {
   renderList();
   renderGraph();
   if (key !== lastSelected) { hist.key = null; hist.items = []; lastSelected = key; openFolds.clear(); }
-  if (hist.q !== q) hist.key = null; // 앞서 찾던 결과를 보여 주지 않게
-  $('#d-search').value = q;
+  if (hist.q !== q) { hist.key = null; hist.q = q; } // 앞서 찾던 결과를 보여 주지 않게
   renderRead(s);
   renderHistory();
   openModal($('#read-view'), { isConnected: true, focus: () => focusCard(key) }); // 닫으면 그 세션 카드로
@@ -105,7 +103,7 @@ function renderInfo() {
 function renderRead(s) {
   if (!$('#view-note').hidden && termable(s)) { openSession(s.key); return; }
   $('#rv-t').textContent = s.title;
-  $('#rv-note').textContent = STATUS_KO[s.status];
+  $('#rv-note').textContent = hist.q ? t('Results for “{q}”', { q: hist.q }) : STATUS_KO[s.status]; // 검색으로 열면 왜 일부만 보이는지
   renderInfo();
   const note = viewNoteHtml(s);
   setHtml($('#view-note'), note);
@@ -122,5 +120,5 @@ function viewNoteHtml(s) {
     : `${s.ide ? t('Close it in the editor and you can reopen it in tmux.') : t('Close it in its original terminal and you can reopen it in tmux.')} ${t('After it closes, reopen it here or from the closed sessions.')}`; // 끄면 조직도에서 빠져 「없어졌네」 할 수 있어 미리(사용자)
   const off = live ? (s.ide ? t('Turns on once you close the session in the editor') : t('Turns on once you close the session in its original terminal')) : '';
   const btn = live ? `<button type="button" class="reopen" disabled title="${off}" aria-describedby="vn-off">` : `<button type="button" class="reopen" data-reopen="${esc(s.id)}">`;
-  return `<div class="vn-head"><b class="vn-title">${live ? t('View-only session') : t('Ended session')}</b>${btn}${t('Reopen')}</button></div><p>${desc}</p>${live ? `<span id="vn-off" hidden>${off}</span>` : ''}`;
+  return `<b class="vn-title">${live ? t('View-only session') : t('Ended session')}</b><p>${desc}</p>${btn}${t('Reopen')}</button>${live ? `<span id="vn-off" hidden>${off}</span>` : ''}`;
 }

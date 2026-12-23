@@ -31,6 +31,7 @@ const KO_UI2 = {
   "Show {n} earlier ({left} left)": "이전 기록 {n}개 더 보기 ({left}개 남음)",
   "tools {n}×": "도구 {n}회",
   "No prompts yet": "아직 프롬프트가 없어요",
+  "Results for “{q}”": "“{q}” 검색 결과",
   "No matching prompts": "맞는 프롬프트가 없어요",
   "Show in {app}": "{app}에서 보기",
   "File manager": "파일 관리자",

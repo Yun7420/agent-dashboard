@@ -38,6 +38,7 @@
   .appr-count { font-size: 0; gap: var(--sp-1); } .appr-count em { font-size: var(--fs-md); } /* 점 + 숫자만(글자는 화면 읽기용으로 남김) */
   #new-session { padding: 0 var(--sp-3); }
   .sysload .mem { display: none; } /* 휴대폰 폭: 머리 칩은 CPU 만(메모리는 마우스 올림 · 누르기 글) */
+  .view-note { flex-wrap: wrap; } .view-note p { flex-basis: 100%; order: 1; } .view-note .reopen { margin-left: auto; } /* 읽기 창 안내: 좁으면 설명만 다음 줄 */
   #new-session span { display: none; } /* 「+」만(이름은 title · aria-label) */
   header { gap: var(--sp-1); }
   /* 휴대폰은 손가락으로 누르니 아이콘 · 주 단추의 누를 자리를 40px 로(docs/CONVENTIONS.md 「화면 디자인 규칙」) */
