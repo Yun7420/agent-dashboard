@@ -27,7 +27,8 @@ const sizeOf = (pane) => T('display-message', '-p', '-t', pane, '#{window_width}
 const clients = () => T('list-clients', '-F', '#{client_pid} #{client_control_mode}').split('\n').filter((l) => l.endsWith(' 1')).map((l) => l.split(' ')[0]);
 let keep = null; // 서버가 꺼지지 않게 세션 하나
 if (!skip) keep = session('cat');
-after(() => { if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
+const servers = []; // 시험이 중간에 실패해도 닫는다 — 안 그러면 끝나지 않고 매달린다
+after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
 // 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
 const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
 const { createTermApi, MAX_SESSIONS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
@@ -134,6 +135,7 @@ async function serve(sessions, extra = {}) {
   const gate = { login: true, locked: false };
   const api = createTermApi({ findSession: (k) => sessions[k] ?? null, loggedIn: () => gate.login, deniedFor: () => () => gate.locked, checkMs: 50, open: (o) => openControl({ ...o, env }), ...extra });
   const srv = http.createServer((q, r) => api.route(q, r, new URL(q.url, 'http://x')));
+  servers.push(srv);
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   const open = (key) => new Promise((resolve, reject) => {
@@ -253,6 +255,7 @@ test('서버가 갑자기 죽어도(SIGKILL) tmux 연결은 스스로 끝나고 
   await until(() => v.msgs.some((m) => m.cols === 50));
   await w.api.closeAll();
   assert.equal(sizeOf(pane), '60x12');
+  assert.ok(!v.msgs.some((m) => m.t === 'end')); // 「끝남」이 아니다 — 화면은 서버가 다시 켜지면 다시 붙는다
   assert.equal(clients().length, 0);
   w.stop();
 });

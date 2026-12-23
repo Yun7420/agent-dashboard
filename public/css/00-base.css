@@ -41,7 +41,7 @@
   --peer-text: #cfe5ee;
   --code-text: #bfc6c2;
   --code-inline: #e3c8a4;
-  --reply-text: #bcc2bf;
+  --reply-text: #bcc2bf; --term-bg: #171a19; --term-text: #bec4c1; --term-cursor: #86c2a6; --term-sel: #35564a; /* 뒤 넷: 터미널 창(28-term.js) — 모든 테마가 같은 값 */
   --on-status: #171a19;
   --claude: #d39072;
   --codex: #8db6e6;
