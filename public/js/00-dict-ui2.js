@@ -66,6 +66,7 @@ const KO_UI2 = {
   "“{s}” exited right away. The folder may have moved or the log may be missing": "「{s}」 세션이 바로 꺼졌어요. 폴더가 옮겨졌거나 기록이 없을 수 있어요",
   "Live": "실시간",
   "Reconnecting…": "재연결 중…",
+  "Press Esc again to stop the task": "한 번 더 누르면 작업을 멈춰요",
   "Searching…": "찾는 중…",
   "Search failed": "찾지 못했어요",
   "{n} found": "{n}개",

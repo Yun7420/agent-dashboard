@@ -80,7 +80,9 @@ async function openTermView(key) {
   x.open($('#tv-b'));
   termGuard(x);
   me.cell = termCell(x);
-  x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O') termSend(me, d); }); // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다)
+  x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; return true; });
+  // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다) · 작업 중의 Esc 는 두 번(27-term-esc.js)
+  x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d); });
   x.focus();
   termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
 }
@@ -90,7 +92,7 @@ function closeTermView() {
   const me = term;
   if (!me) return;
   term = null;
-  me.queue.length = 0;
+  me.queue.length = 0; clearTimeout(me.esc);
   termLeave(me);
   me.x.dispose();
   termMenu(null);
