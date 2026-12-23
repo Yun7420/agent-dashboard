@@ -96,3 +96,11 @@ test('엇갈림 기억: 카드 표시는 지금 엇갈리는 동안만, 목록�
   await w.dialogPass([]); // 세션이 목록에서 사라짐
   assert.equal(w.dialogIssues.size, 0);
 });
+
+// 제보(2026-12-23): 새 세션이 폴더 신뢰 확인에서 멈췄는데 대시보드는 「대기 · 아직 답변이 없어요」만 보였다 — 공식 상태가 idle 이라 화면으로만 알 수 있다
+test('2.1.356 폴더 신뢰 확인에서 멈춘 새 세션: 공식 상태가 idle 이어도 승인 필요(선택 창)로', async () => {
+  const w = createDialogWatch({ tmux: fakeTmux({ '%1': fs.readFileSync(new URL('./fixtures/dialog-2.1.356/trust.txt', import.meta.url), 'utf8') }) });
+  let s;
+  for (let i = 0; i < 2; i++) await w.dialogPass(s = [{ key: 'a', status: 'idle', tmux: { target: '%1' } }]);
+  assert.deepEqual([s[0].status, s[0].waitingFor], ['waiting', '선택 창']);
+});

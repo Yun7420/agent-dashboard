@@ -1,0 +1,25 @@
+✻ Baked for 3s · done 1:43 PM
+
+❯ Use the Write tool to create b.txt with the text hi
+
+⏺ Write(b.txt)
+  ⎿  Wrote 1 line to b.txt
+      1 hi
+
+⏺ I created /Users/me/ad-sample/b.txt with the text hi. The Write tool reported success.
+
+✻ Crunched for 1s · done 1:43 PM
+
+❯ Use the AskUserQuestion tool to ask me one single-select question: favorite color? options Green, Blue
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Color
+
+  What is your favorite color?
+    1. Green
+       Green
+    2. Blue
+       Blue
+  ❯ 3. Type something else
+
+  ↑/↓ to navigate · enter to submit · ctrl+g to edit in VS Code · esc to cancel

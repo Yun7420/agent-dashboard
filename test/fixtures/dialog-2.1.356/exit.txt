@@ -1,0 +1,26 @@
+❯ Run this exact command with the Bash tool with run_in_background true: sleep 300
+
+  Ran 1 shell command
+
+⏺ The sleep 300 command is running in the background (ID boazclbv7). I'll be notified when it finishes.
+
+✻ Sautéed for 2s · done 1:44 PM
+
+❯ 1/exit
+
+⏺ I can't run /exit. It's a Claude Code CLI command, and I only have the tools listed here. To close the session, type /exit in the prompt yourself.
+
+  The background sleep 300 (ID boazclbv7) is still running. It will finish on its own in about five minutes, or I can stop it now if you want.
+
+✻ Baked for 1s · done 1:45 PM · 1 shell still running
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Background work is running
+  The following will stop when you exit:
+
+  shell · Run a 300-second sleep in the background
+
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+
+  enter to confirm · esc to cancel

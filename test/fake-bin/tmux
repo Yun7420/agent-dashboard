@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 가짜 tmux: list-panes · capture-pane 은 정해 둔 답, 나머지(send-keys · new-session)는 기록만.
 // 붙여넣기 버퍼는 이름별 파일(FAKE_DIR/buffer-<이름>)로 흉내: load-buffer 가 쓰고, paste-buffer 는 붙인 글을 기록하고 -d 면 지운다(버퍼 섞임 시험).
+// FAKE_DIR/cursor-moves 가 있으면 send-keys Up · Down 이 화면의 커서(❯)를 진짜 선택창처럼 한 칸 옮긴다(없으면 화면 그대로 — 커서가 안 움직인 창).
 // FAKE_DIR/fail.txt 에 적힌 하위 명령은 실패(종료 코드 1)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +29,14 @@ if (sub === 'load-buffer') {
   fs.rmSync(buf(opt('-b') ?? 'default'), { force: true });
 } else record('tmux', all);
 if (answer('fail.txt').split('\n').includes(sub)) process.exit(1);
+if (sub === 'send-keys' && ['Up', 'Down'].includes(args.at(-1)) && fs.existsSync(path.join(process.env.FAKE_DIR ?? '', 'cursor-moves'))) {
+  const ls = answer('screen.txt').split('\n');
+  const at = ls.findIndex((l) => l.includes('❯'));
+  const to = at + (args.at(-1) === 'Down' ? 1 : -1);
+  ls[at] = ls[at].replace('❯', ' ');
+  ls[to] = ls[to].replace(/^( *) (?=\s\S)/, '$1❯');
+  fs.writeFileSync(path.join(process.env.FAKE_DIR, 'screen.txt'), ls.join('\n'));
+}
 if (sub === '-V') process.stdout.write('tmux 3.4\n');
 else if (sub === 'list-panes') process.stdout.write(answer(sock ? `panes-${sock}.txt` : 'panes.txt'));
 else if (sub === 'capture-pane') process.stdout.write(answer('screen.txt', '> '));

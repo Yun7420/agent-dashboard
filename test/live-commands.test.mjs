@@ -79,6 +79,8 @@ test('close · model: 선택 창이 떠 있으면 409 이고 tmux 에 아무것�
 test('approve: 미리보기가 붙은 질문 창은 숫자 대신 커서(❯)에서 고른 번호까지 화살표 + Enter, 보통 창은 숫자 그대로', async () => {
   const PREVIEW = [' 어느 쪽으로 할까요?', ' ❯ 1. 버튼 A      │ 미리보기', '   2. 버튼 B      │', '   3. 버튼 C      │', ' Enter to select · ↑/↓ to navigate · Esc to cancel'];
   setScreen(PREVIEW.join('\n'));
+  const MOVES = path.join(home.FAKE_DIR, 'cursor-moves');
+  fs.writeFileSync(MOVES, ''); // 화살표를 받으면 화면의 ❯ 도 움직인다
   try {
     let n = tmuxCalls('send-keys').length;
     assert.equal((await cmd('approve', { key: `claude:${B}`, choice: '3', label: '버튼 C' })).status, 200);
@@ -91,6 +93,49 @@ test('approve: 미리보기가 붙은 질문 창은 숫자 대신 커서(❯)에
     n = tmuxCalls('send-keys').length;
     assert.equal((await cmd('approve', { key: `claude:${B}`, choice: '2', label: 'No' })).status, 200);
     assert.deepEqual(sentKeys('%2', n), ['2']);
+  } finally {
+    fs.rmSync(MOVES, { force: true });
+    setScreen('> ');
+  }
+});
+
+// 폴더 신뢰 확인(2.1.356 실측 — 숫자 키를 무시하고 기본 커서가 「No, exit」): 화살표로 옮기고, 커서가 고른 줄에 닿은 것을 화면으로 확인한 뒤에만 Enter
+test('approve: 번호 없는 신뢰 창 — 고른 줄까지 화살표 + Enter, 커서가 안 움직이거나 글자가 다르면 Enter 를 보내지 않고 409', async () => {
+  const TRUST = fs.readFileSync(new URL('./fixtures/dialog-2.1.356/trust.txt', import.meta.url), 'utf8');
+  const MOVES = path.join(home.FAKE_DIR, 'cursor-moves');
+  const yes = { key: `claude:${B}`, choice: '2', label: 'Yes, I trust this folder' };
+  setScreen(TRUST);
+  try {
+    let n = tmuxCalls('send-keys').length;
+    assert.equal((await cmd('approve', { ...yes, choice: '1' })).status, 409); // 번호와 글자가 어긋남
+    assert.deepEqual(sentKeys('%2', n), []);
+    const r = await cmd('approve', yes); // 화살표를 보냈는데 커서가 그대로(「No, exit」)
+    assert.deepEqual([r.status, r.text], [409, '화면이 바뀌었어요 — 다시 확인해 주세요']);
+    assert.deepEqual(sentKeys('%2', n), ['Down']);
+    fs.writeFileSync(MOVES, '');
+    n = tmuxCalls('send-keys').length;
+    assert.equal((await cmd('approve', yes)).status, 200);
+    assert.deepEqual(sentKeys('%2', n), ['Down', 'Enter']);
+    setScreen(TRUST);
+    n = tmuxCalls('send-keys').length;
+    assert.equal((await cmd('approve', { ...yes, choice: '1', label: 'No, exit' })).status, 200);
+    assert.deepEqual(sentKeys('%2', n), ['Enter']);
+  } finally {
+    fs.rmSync(MOVES, { force: true });
+    setScreen('> ');
+  }
+});
+
+test('approve: 질문 창 「Submit」 줄의 Enter 는 커서가 그 줄에 있을 때만', async () => {
+  const f = (n) => fs.readFileSync(new URL(`./fixtures/dialog-2.1.356/${n}.txt`, import.meta.url), 'utf8');
+  const enter = () => cmd('approve', { key: `claude:${B}`, choice: 'enter', label: 'submit' });
+  try {
+    const n = tmuxCalls('send-keys').length;
+    for (const x of ['ask-multi1', 'bash']) { setScreen(f(x)); assert.equal((await enter()).status, 409, x); }
+    assert.deepEqual(sentKeys('%2', n), []);
+    setScreen(f('ask-multi1-right'));
+    assert.equal((await enter()).status, 200);
+    assert.deepEqual(sentKeys('%2', n), ['Enter']);
   } finally {
     setScreen('> ');
   }

@@ -1,4 +1,4 @@
-// 승인 창 선택지 읽기(public/js/05-approval.js 의 approvalChoices). 화면 파일을 node:vm 으로 불러,
+// 승인 창 선택지 읽기(public/js/05-approval-read.js 의 approvalChoices). 화면 파일을 node:vm 으로 불러,
 // 서버의 lib/dialog.mjs dialogOptions(승인 직전 다시 읽어 맞춰 보는 쪽)와 같은 화면 예시에서 같은 번호 · 같은 글자를 읽는지 함께 본다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { DEMO_PANE } from '../lib/demo.mjs';
 
 function load() {
   const el = () => ({ addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} }, dataset: {}, style: {} });
-  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: el, hidden: true } }));
+  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js'], browserStub({ document: { querySelector: el, hidden: true } }));
   return (text, focus) => JSON.parse(JSON.stringify(run('approvalChoices')(text, focus)));
 }
 const choices = load();
@@ -45,7 +45,7 @@ test('고른 답(✔)은 표시를 떼고 picked', () => {
 
 // 단추 경고색(choiceTone): 서버 위험 판정 + 번호로만 — 위험 요청이면 허락 쪽(마지막 번호가 아닌 것)만, 거절 · 위험 아닌 요청 · 질문 창은 보조
 test('단추 경고색: 위험 요청은 허락 쪽(1 · 2)만 경고, 거절(맨 끝)은 보조 · 글자에 속지 않음 · 위험 아님 · 질문 창은 모두 보조', () => {
-  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {} }, dataset: {}, style: {} }), hidden: true } }));
+  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {} }, dataset: {}, style: {} }), hidden: true } }));
   const tone = run('choiceTone');
   const opts = choices(FAKE).options;
   const risky = { tool: 'Bash', risks: ['rm -rf — 폴더째 지우고 되돌릴 수 없음'] };
@@ -121,11 +121,11 @@ test('질문 줄 모양: .q-nav 는 min-width 0 · 이름 칸은 flex 1 + min-wi
 
 // 터미널 화면 보여 주기(paneView): 창 전체에 오른쪽 테두리(│)가 있을 때만 줄 끝 │ 를 뗀다 — 판정은 원래 글자 그대로
 test('터미널 화면 보여 주기: 테두리 화면은 줄 끝 │ 만 떼고(줄 앞 │ · 판정 그대로), 테두리 없는 화면 · 일부 상자는 한 글자도 안 바뀐다', async () => {
-  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} }, dataset: {}, style: {} }), hidden: true } }));
+  const { run } = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js'], browserStub({ document: { querySelector: () => ({ addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} }, dataset: {}, style: {} }), hidden: true } }));
   const view = run('paneView');
   const fs = await import('node:fs');
   const dir = new URL('./fixtures/', import.meta.url);
-  const plain = [...fs.readdirSync(new URL('ask/', dir)).filter((f) => !f.startsWith('e-border')).map((f) => `ask/${f}`), ...fs.readdirSync(new URL('dialog-2.1.323/', dir)).map((f) => `dialog-2.1.323/${f}`), 'approve-2.1.323.txt'];
+  const plain = [...fs.readdirSync(new URL('ask/', dir)).filter((f) => !f.startsWith('e-border')).map((f) => `ask/${f}`), ...['dialog-2.1.323', 'dialog-2.1.356'].flatMap((d) => fs.readdirSync(new URL(`${d}/`, dir)).map((f) => `${d}/${f}`)), 'approve-2.1.323.txt'];
   for (const f of plain) { const x = fs.readFileSync(new URL(f, dir), 'utf8'); assert.equal(view(x), x, f); }
   for (const x of [DEMO_PANE, BOXED, PREVIEW, FAKE, `${'⏺ 대화\n'.repeat(12)}${BOXED}`]) assert.equal(view(x), x); // 테두리 없는 화면 · 아래쪽 일부 상자 · 미리보기 상자
   for (const f of ['e-border-q1.txt', 'e-border-multi.txt']) {
@@ -144,7 +144,7 @@ function panel(screen, pendingTool = { tool: 'Bash', kind: '명령 실행', main
   const el = (s) => (els[s] ??= { s, hidden: true, innerHTML: '', textContent: '', dataset: {}, style: {}, scrollHeight: 0, scrollTop: 0, clientHeight: 0,
     classList: { set: new Set(), toggle() {}, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } },
     addEventListener(ev, fn) { (on[`${s}:${ev}`] ??= []).push(fn); }, querySelectorAll: () => [], querySelector: () => null });
-  const { run, ctx } = loadFront(['00-md.js', '01-core.js', '05-approval.js'], browserStub({ document: { querySelector: el, hidden: true }, setTimeout: () => 0, clearTimeout() {} }));
+  const { run, ctx } = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js'], browserStub({ document: { querySelector: el, hidden: true }, setTimeout: () => 0, clearTimeout() {} }));
   Object.assign(ctx, { __screen: screen, __calls: calls, __toasts: toasts });
   run('apiFetch = async () => ({ ok: true, text: async () => __screen, headers: { get: () => "" } }); api = async (p, b) => { __calls.push(b); return "ok"; }; toast = (m) => __toasts.push(m);');
   const s = { key: 'claude:a', status: 'waiting', tmux: { target: '%1' }, pendingTool };
@@ -205,4 +205,31 @@ test('기록 보기 중의 승인 창: 「번호 없는 창」 단추 · 「거�
   await p.render();
   assert.match(p.html(), /data-choice="1"/);
   assert.match(p.html(), /data-choice="esc"/);
+});
+
+// 2.1.356 실측 화면: 단추 · 질문 줄 · 글 칸이 서버와 같은 규칙인지
+test('2.1.356 화면: 서버와 같은 선택지 · 신뢰 창 단추 · 새 탭 줄의 이전/다음 · 「Submit」 줄이면 답 제출(Enter) · accept edits 는 두 번', async () => {
+  const fs = await import('node:fs');
+  const dir = new URL('./fixtures/dialog-2.1.356/', import.meta.url);
+  const f = (n) => fs.readFileSync(new URL(`${n}.txt`, dir), 'utf8');
+  for (const n of fs.readdirSync(dir).map((x) => x.slice(0, -4))) {
+    assert.deepEqual(choices(f(n)).options.map((o) => [o.n, o.label]), dialogOptions(f(n)).filter((o) => !o.free).map((o) => [o.n, o.label]), n);
+  }
+  const trust = panel(f('trust'), null);
+  await trust.render();
+  assert.match(trust.html(), /data-choice="1" data-label="No, exit"/);
+  assert.match(trust.html(), /data-choice="2" data-label="Yes, I trust this folder"/);
+  assert.doesNotMatch(trust.html(), /data-choice="enter"/);
+  const q1 = choices(f('ask-multi'), 'Fruit'), q2 = choices(f('ask-q2'), 'Color'), rv = choices(f('ask-review'), 'Submit');
+  assert.deepEqual([q1.tabs.steps, q1.tabs.cur, q1.tabs.canNext], [[{ done: false, label: 'Fruit' }, { done: false, label: 'Color' }], 0, true]);
+  assert.deepEqual([q2.tabs.steps[0].done, q2.tabs.cur, q2.tabs.canPrev, q2.tabs.canNext], [true, 1, true, false]);
+  assert.equal(rv.tabs.canPrev, true);
+  for (const n of ['ask-typing', 'ask-typed', 'plan-typing']) assert.equal(choices(f(n)).typing, true, n);
+  const one = panel(f('ask-multi1'), null), row = panel(f('ask-multi1-right'), null);
+  await one.render(); await row.render();
+  assert.match(one.html(), /data-choice="right" class="primary"/);
+  assert.match(row.html(), /data-choice="enter" data-label="submit" class="primary"/);
+  const edit = panel(f('edit'));
+  await edit.render();
+  assert.match(edit.html(), /data-choice="2"[^>]*data-twice="1"/); // 예전 「allow all edits」 자리
 });

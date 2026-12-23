@@ -104,6 +104,7 @@ const KO_UI2 = {
   "The terminal is in transcript view (Ctrl+O) — press Ctrl+O in the terminal to go back and see the options": "터미널이 기록 보기(Ctrl+O) 중이에요 — 터미널에서 Ctrl+O 를 눌러 돌아가야 선택지가 보여요",
   "This is a text field — please answer in the terminal (or ↑ to go back to the options)": "글을 치는 칸이에요 — 터미널에서 답해 주세요(↑ 로 선택지로 돌아갈 수 있어요)",
   "Go to submit": "제출 화면으로",
+  "Submit answers": "답 제출",
   "Toggle": "고르기 켜고 끄기",
   "Typing your own answer or chatting needs the keyboard in the terminal": "직접 쓴 답 · 대화는 터미널에서 키보드로 해야 해요",
   "Own answer: in the terminal": "직접 쓴 답은 터미널에서",

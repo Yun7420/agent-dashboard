@@ -1,0 +1,25 @@
+❯ Use the WebFetch tool to fetch https://example.com and tell me the title
+
+                                                                                                                                      01:44 PM claude-haiku-5-5
+⏺ WebFetch isn't among my tools here, so I'll use the web-fetch agent for this.
+
+⏺ Fetch(Fetch example.com page title)
+  ⎿  Prompt:
+       Fetch https://example.com and report the page's <title> text exactly as it appears. Reply with only the title.
+
+     Fetch(url: "https://example.com", prompt: "Return the exact text content of the page's <title> element, verbatim, with nothing else.")
+  ⎿  Interrupted · What should Claude do instead?
+
+                                                                                                                                      01:44 PM claude-haiku-5-5
+⏺ The fetch was interrupted before it returned, so I don't have the title yet. I also couldn't use the WebFetch tool itself, since it isn't in my tool list. Do
+  you want me to try the fetch again through the web-fetch agent?
+
+✻ Cogitated for 3s · done 1:44 PM
+
+❯ Run this exact shell command with the Bash tool: touch probe-view.txt
+
+⏺ Bash(touch probe-view.txt)
+  ⎿  Waiting…
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  dialog waiting · Showing detailed transcript · ctrl+o to toggle · ↑/↓ to scroll · v to open in code · ? for shortcuts

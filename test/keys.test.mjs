@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 // 브라우저 파일이지만 판정 함수는 화면에 닿지 않는다 → 불러올 때 필요한 document.addEventListener 만 흉내 내고 node:vm 으로 시험
-const { ignoreKey, nextKey, armTwice, canApprove, needsTwice } = loadFront(['00-md.js', '01-core.js', '05-approval.js', '20-keys.js'], browserStub({ document: { addEventListener() {}, querySelector: () => ({ addEventListener() {}, classList: { toggle() {} }, dataset: {}, style: {} }), hidden: true } })).run('({ ignoreKey, nextKey, armTwice, canApprove, needsTwice })'); // armTwice 는 05-approval.js(마우스도 씀)
+const { ignoreKey, nextKey, armTwice, canApprove, needsTwice } = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js', '20-keys.js'], browserStub({ document: { addEventListener() {}, querySelector: () => ({ addEventListener() {}, classList: { toggle() {} }, dataset: {}, style: {} }), hidden: true } })).run('({ ignoreKey, nextKey, armTwice, canApprove, needsTwice })'); // armTwice 는 05-approval.js(마우스도 씀)
 const key = (k, extra = {}) => ({ key: k, keyCode: 0, ...extra });
 const body = { tagName: 'BODY' };
 

@@ -1,0 +1,12 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Fruit ✔   Color   Submit
+
+  Which fruits?
+    1. [ ] Apple
+           Apple
+  ❯ 2. [ ] Banana
+           Banana
+    3. [✔] z
+       Next
+
+  ↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel

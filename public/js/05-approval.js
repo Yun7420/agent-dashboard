@@ -21,56 +21,6 @@ $('#approve-card').addEventListener('click', (e) => {
   const closed = $('#approve-card .ac-main').classList.toggle('closed');
   b.textContent = closed ? `${t('Show all')} ▾` : `${t('Fold')} ▴`;
 });
-// 순수 판정(test/approval-ui.test.mjs): 터미널 화면 글자 → 단추로 만들 번호 선택지 · 여러 질문 창의 이전/다음.
-// 서버의 lib/dialog.mjs dialogOptions 와 같은 규칙(같은 화면 예시로 시험 — 서버는 승인 직전에 화면을 다시 읽어 번호 · 글자를 맞춰 본다):
-//   선택지는 화면 맨 아래 선택창 안에서만(여러 질문 창이면 "← … →" 줄 아래, 아니면 마지막 40줄),
-//   커서(❯ › >) 줄을 기준으로 번호가 1씩 이어지는 묶음만 — 승인 창 속 명령 본문의 가짜 「1. No」 줄은 빠진다(점검 B1).
-//   줄 끝 상자 테두리(│) 떼기 · 고른 답(✔)은 화면 쪽만.
-//   질문 창(Claude Code 2.1.311 실측, test/fixtures/ask): 「[ ]」 · 「[✔]」 = 여러 개 고르기(숫자는 고르기만 — 넘어가기는 →),
-//   「Type something」 · 「Chat about this」(그 바로 앞 번호 포함) = 글을 치는 칸이라 단추로 두지 않는다(누르면 숫자가 그 칸에 쳐져 안 넘어갔다)
-const TAB_LINE = /^[\s│]*←.*(Submit|→)[\s│]*$/; // 줄 앞뒤 테두리 │ 허용(lib/dialog.mjs 와 같게)
-const OPTION_LINE = /^[\s│|]*(❯|›|>)?\s*([1-9])\.\s+(.+?)[\s│|]*$/;
-function approvalChoices(text, focus = '') {
-  const lines = String(text ?? '').split('\n').map((l) => l.slice(0, 500)); // 아주 긴 줄은 앞만 — 선택지 정규식이 오래 걸리지 않게(점검 B7)
-  const tabIdx = lines.map((l) => TAB_LINE.test(l)).lastIndexOf(true);
-  const entries = [];
-  for (const line of tabIdx >= 0 ? lines.slice(tabIdx + 1) : lines.slice(-40)) {
-    const m = line.match(OPTION_LINE);
-    if (!m) continue;
-    // 미리보기 상자가 옆에 붙은 질문 창: 선택지 뒤의 상자 테두리(│ ┌ └ …)는 떼어 낸다
-    const raw = m[3].replace(/\s{2,}[│┌└├].*$/, '').trim();
-    entries.push({ n: m[2], raw, cursor: Boolean(m[1]) });
-  }
-  const BOX = /^\[([ ✔])\]\s+/;
-  // 커서 줄(없으면 맨 아래 줄)에서 앞뒤로 번호가 1씩 이어지는 데까지(서버 cursorRun 과 같게)
-  let a = entries.findLastIndex((x) => x.cursor);
-  if (a < 0) a = entries.length - 1;
-  let b = a;
-  while (a > 0 && Number(entries[a - 1].n) === Number(entries[a].n) - 1) a--;
-  while (b >= 0 && b < entries.length - 1 && Number(entries[b + 1].n) === Number(entries[b].n) + 1) b++;
-  const all = (a < 0 ? [] : entries.slice(a, b + 1)).map(({ n, raw, cursor }) => {
-    const box = raw.match(BOX);
-    const label = raw.replace(BOX, '').replace(/\s*✔\s*$/, '');
-    return { n, label, picked: box ? box[1] === '✔' : /✔\s*$/.test(raw), box: Boolean(box), cursor };
-  });
-  const chat = all.find((o) => o.label === 'Chat about this');
-  for (const o of all) o.free = /^(Type something\.?|Chat about this)$/.test(o.label) || Boolean(chat && Number(o.n) === Number(chat.n) - 1);
-  const options = all.filter((o) => !o.free).map(({ n, label, picked, box }) => ({ n, label, picked, box }));
-  const multi = all.some((o) => o.box);
-  const typing = all.some((o) => o.cursor && o.free); // 커서가 글 칸에 있다 — 숫자가 그 칸에 쳐진다
-  const advance = lines.slice(-40).map((l) => /^[\s│]*\s{2,}(Submit|Next)[\s│]*$/.exec(l)?.[1]).filter(Boolean).at(-1)?.toLowerCase() ?? null;
-  // 질문이 여러 개인 선택창: 맨 위 "←  ☒ 질문1  ☐ 질문2 … ✔ Submit  →" 줄이 보이면 이전/다음 질문으로 오갈 수 있게
-  const tabLine = lines.find((l) => TAB_LINE.test(l));
-  let tabs = null;
-  if (tabLine) {
-    const steps = [...tabLine.matchAll(/([☐☒✔])\s+([^☐☒✔→]+?)(?=\s{2,}|\s*→|$)/g)].map((m) => ({ done: m[1] !== '☐', label: m[2].trim() })).filter((st) => st.label !== 'Submit');
-    const cur = steps.findIndex((st) => st.label === focus);
-    // 다음: 답한 질문(여러 개 고르기는 고르지 않아도) → 다음 질문, 마지막이면 제출 화면(「✔ Submit」 칸)으로 — 예전엔 마지막에서 막혀 제출로 못 갔다
-    const toSubmit = /Submit/.test(tabLine);
-    tabs = { steps, cur, canNext: cur >= 0 && (steps[cur].done || multi) && (cur < steps.length - 1 || toSubmit), canPrev: cur > 0 || (cur < 0 && focus === 'Submit') };
-  }
-  return { options, tabs, multi, advance, typing, free: all.some((o) => o.free) };
-}
 // 단추 경고색: 선택지 글자가 아니라 서버 정보로 정한다(글자는 화면 속 명령 본문으로 꾸밀 수 있어서).
 // 서버가 위험으로 판정한 권한 요청(질문 창 제외)이면 허락하는 쪽 = 마지막 번호가 아닌 선택지에 경고색 — Claude Code 권한 창은 허락(Yes · 다시 묻지 않기)이 앞, 거절(No)이 맨 끝.
 // 거절 · Esc · 위험 아닌 요청은 모두 보조 모양. 순수 판정(test/approval-ui.test.mjs)
@@ -79,10 +29,10 @@ function choiceTone(n, options, pendingTool) {
   const last = Math.max(...options.map((o) => Number(o.n)));
   return risky && options.length > 1 && Number(n) < last ? 'risky' : '';
 }
-// 앞으로의 승인을 넓히는 선택지 — 누르면 다음부터 덜 묻는다: auto mode 로 바꾸기(2.1.323 새 선택지) · 항상 허락 · 다시 묻지 않기 · 모두 허락.
+// 앞으로의 승인을 넓히는 선택지 — 누르면 다음부터 덜 묻는다: auto mode 로 바꾸기(2.1.323 새 선택지) · 항상 허락 · 다시 묻지 않기 · 모두 허락(2.1.356 부터 「accept edits」).
 // 선택지 글자로 정하지만 경고를 「더하기만」 해서, 꾸민 글로 경고를 지우거나 다른 단추를 안전해 보이게 할 수는 없다(choiceTone 은 그대로 서버 정보).
 // 경고색 + 설명(title · aria-describedby) + 마우스 · 키보드 모두 2초 안에 두 번(armTwice). 순수 판정(test/approval-ui.test.mjs)
-const WIDENS = [[/\bauto[- ]mode\b/i, 'auto'], [/\b(always allow|don'?t ask again|allow all)\b/i, 'always']];
+const WIDENS = [[/\bauto[- ]mode\b/i, 'auto'], [/\b(always allow|don'?t ask again|allow all|accept edits)\b/i, 'always']];
 const widens = (label) => WIDENS.find(([re]) => re.test(String(label)))?.[1] ?? null;
 const WIDEN_TIP = { auto: 'Pressing this switches the session to auto mode, which asks for approval less from now on', always: 'Pressing this stops asking about requests like this from now on' };
 // 같은 단추를 2초 안에 한 번 더 눌러야 실행(위험 요청 · 넓히는 선택지 · Esc 거절 — 20-keys.js 키보드도 이것). prev = 지난번 누름 { key, target, at }
@@ -128,7 +78,7 @@ async function renderApproval(s) {
     if (atBottom) pane.scrollTop = pane.scrollHeight; // 처음 열 때와 맨 아래를 보고 있을 때만 따라 내려간다
     pane.dataset.seen = '1';
   }
-  const { options, tabs, multi, advance, typing, free } = approvalChoices(text, focus);
+  const { options, tabs, multi, advance, onAdvance, typing, free } = approvalChoices(text, focus);
   let nav = '';
   if (tabs) {
     const { steps, cur, canPrev, canNext } = tabs;
@@ -148,7 +98,8 @@ async function renderApproval(s) {
     return;
   }
   // 여러 개 고르기: 숫자는 고르기만 바꾼다 → 따로 「다음 질문 · 제출 화면으로」(→ 키)
-  const next = multi && advance && !tabs ? `<button data-choice="right" class="primary" title="${t('Key')} →">${advance === 'submit' ? t('Go to submit') : t('Next question')} →</button>` : '';
+  // 2.1.356 에서 질문이 하나면 → 는 「Submit」 줄까지만 온다 → 그 줄에서는 Enter(서버가 커서 자리를 다시 확인)
+  const next = multi && advance && !tabs ? onAdvance ? `<button data-choice="enter" data-label="${advance}" class="primary" title="${t('Key')} Enter">${t('Submit answers')}</button>` : `<button data-choice="right" class="primary" title="${t('Key')} →">${advance === 'submit' ? t('Go to submit') : t('Next question')} →</button>` : '';
   const asking = s.pendingTool?.tool === 'AskUserQuestion' || multi || Boolean(tabs); // 질문 창의 답은 권한이 아니다 — 넓히는 선택지 규칙 밖
   const btnHtml = nav +
     // 보라색은 실제로 고른 답(✔)에만 — 고르기 전엔 모든 선택지가 같은 모양

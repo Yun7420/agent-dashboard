@@ -161,3 +161,34 @@ test('2.1.323 웹 가져오기 · 계획 끝 승인 창: 안내 문구 없이 �
   const noHint = fs.readFileSync(new URL('./fixtures/approve-2.1.323.txt', import.meta.url), 'utf8').replace(/^.*Esc to cancel.*$/m, '');
   assert.equal(dialogMismatch({ official: true, ...detectDialog(noHint) }), 'options-only');
 });
+
+// Claude Code 2.1.356 실측(시험 tmux · haiku, 2026-12-23 — test/fixtures/dialog-2.1.356, 경로만 /Users/me 로 바꿈): 안내 문구가 소문자가 되고
+// 「esc to cancel」이 줄 끝으로 감 · 폴더 신뢰 확인은 번호가 없어짐 · 질문 창의 탭 줄 · 글 칸 이름이 바뀜
+const f356 = (n) => fs.readFileSync(new URL(`./fixtures/dialog-2.1.356/${n}.txt`, import.meta.url), 'utf8');
+test('2.1.356 선택창: 신뢰 · 명령 · 수정 · 쓰기 · 웹 · 질문 · 계획 창을 모두 안내 문구로 알아보고 엇갈림이 없다', () => {
+  for (const n of ['trust', 'trust-yes', 'bash', 'edit', 'write', 'webfetch', 'exit', 'plan', 'plan-typing', 'ask', 'ask-typing', 'ask-multi', 'ask-q2', 'ask-review', 'ask-multi1', 'ask-multi1-right']) {
+    const d = detectDialog(f356(n));
+    assert.deepEqual([d.dialog, d.by, dialogMismatch({ official: true, ...d })], [true, 'hint', null], n);
+  }
+  assert.deepEqual([detectDialog(f356('transcript')).dialog, detectDialog(f356('transcript')).transcript], [false, true]);
+  // 대화 속 같은 글자: 뒤에 다른 줄이 있거나 입력칸이 살아 있으면 선택창이 아니다
+  const LINE = '─'.repeat(40);
+  const quoted = f356('trust').trimEnd();
+  assert.equal(detectDialog(`${quoted}\n\n⏺ 위 창에서 고르면 돼요`).dialog, false);
+  assert.equal(detectDialog(`${quoted}\n${LINE}\n❯ \n${LINE}\n  ? for shortcuts`).dialog, false);
+});
+test('2.1.356 선택지: 번호 없는 신뢰 창은 위에서 센 차례(plain) · 글 칸(free) · 넘어가기 줄', async () => {
+  const { dialogMode, dialogOptions, TAB_LINE } = await import('../lib/dialog.mjs');
+  const o = (n) => dialogOptions(f356(n)).map((x) => [x.n, x.label.slice(0, 26), x.cursor, Boolean(x.free)]);
+  assert.deepEqual(o('trust'), [['1', 'No, exit', true, false], ['2', 'Yes, I trust this folder', false, false]]);
+  assert.deepEqual(o('trust-yes').map((x) => x[2]), [false, true]);
+  assert.ok(dialogOptions(f356('trust')).every((x) => x.plain));
+  assert.deepEqual(dialogOptions(f356('bash')).map((x) => [x.n, x.plain]), [['1', undefined], ['2', undefined], ['3', undefined], ['4', undefined]]);
+  assert.deepEqual(o('ask-typed').at(-1), ['3', 'x', true, true]); // 친 글이 이름이 되어도 글 칸
+  assert.deepEqual(o('plan').at(-1).slice(1), ['Tell Claude what to change', false, true]);
+  assert.deepEqual(o('ask-review').map((x) => x[3]), [false, false]); // 확인 화면의 마지막(Cancel)은 글 칸이 아니다
+  assert.equal(f356('ask-multi').split('\n').filter((l) => TAB_LINE.test(l)).length, 1);
+  assert.deepEqual(dialogMode(f356('ask-multi1-right')), { box: true, advance: 'submit', typing: false, onAdvance: true });
+  // 안내 문구가 없으면 번호 없는 줄은 선택지로 읽지 않는다
+  assert.deepEqual(dialogOptions(f356('trust').replace(/^ enter to confirm.*$/m, '')), []);
+});

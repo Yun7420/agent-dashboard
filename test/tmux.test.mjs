@@ -43,6 +43,11 @@ test('capture · captureWithFocus: 끝 공백을 떼고, 여러 질문 창 맨 �
   // 창 오른쪽 테두리(│)가 붙은 화면에서도 탭 줄을 알아본다(2026-12-07 실제 화면 — 줄 끝 「   │」 때문에 지금 질문을 못 찾았다)
   answer('screen.txt', `${'←  ☐ 일정  \x1b[30;48;5;12m☒ 방식\x1b[0m  ✔ Submit  →'.padEnd(120)}│\n❯ 1. 빠르게${' '.repeat(100)}│\n`);
   assert.equal((await captureWithFocus('%3')).focus, '방식');
+  // 2.1.356: 지금 질문이 배경색 대신 반전 색(7 · 1;7), 답한 질문은 이름 뒤에 ✔
+  answer('screen.txt', '  \x1b[1mAsk \x1b[7m Fruit ✔ \x1b[0m  Color   Submit\n  Which fruits?\n');
+  assert.equal((await captureWithFocus('%3')).focus, 'Fruit');
+  answer('screen.txt', '  \x1b[1mAsk\x1b[0m  Fruit ✔   Color ✔  \x1b[1;7m Submit \x1b[0m\n');
+  assert.equal((await captureWithFocus('%3')).focus, 'Submit');
   answer('screen.txt', '그냥 화면\n');
   assert.equal((await captureWithFocus('%3')).focus, null);
 });

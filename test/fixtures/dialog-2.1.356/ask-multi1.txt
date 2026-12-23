@@ -1,0 +1,25 @@
+⏺ Your favorite color is Blue.
+
+✻ Cogitated for 1s · done 1:43 PM
+
+❯ Use the AskUserQuestion tool to ask two questions in one call. First: multiSelect true, header Fruit, "Which fruits?" options Apple, Banana, Cherry. Second:
+  single select, header Color, "Which color?" options Green, Blue
+
+⏺ Declined to answer Claude's questions:
+  ⎿  · Which fruits? (Apple / Banana / Cherry)
+     · Which color? (Green / Blue)
+
+❯ Use the AskUserQuestion tool to ask one question with multiSelect true, header Fruit, "Which fruits?" options Apple, Banana
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Fruit
+
+  Which fruits?
+  ❯ 1. [ ] Apple
+           Apple
+    2. [ ] Banana
+           Banana
+    3. [ ] Type something else
+       Submit
+
+  ↑/↓ to navigate · space to toggle · esc to cancel
