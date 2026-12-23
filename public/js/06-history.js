@@ -1,4 +1,4 @@
-// 오른쪽 서랍: 프롬프트 기록(깃 로그처럼)
+// 읽기 창: 프롬프트 기록(깃 로그처럼)
 // 기록은 서버에서 80개씩 받는다(검색어가 있으면 서버가 거른 결과). 기록 탭에 보이는 묶음 = hist
 const hist = { seq: 0, key: null, q: '', items: [], total: 0, next: null, error: null };
 // 실패하면 빈 목록 + 이유(error) — 「프롬프트 없음」으로 보이지 않게 기록 탭이 이유를 보여 준다
@@ -66,8 +66,8 @@ document.addEventListener('click', (e) => {
   foldToggle(b.closest('.ask').querySelector('.ask-p'), b); // 단추는 말풍선 아래 줄(.ask-acts) 안이라 형제가 아니다
 });
 
-// 지금 목록에 없는 세션(오늘 한 일의 24시간 지난 세션 · 그 사이 사라진 검색 결과)이면 아무것도 바꾸지 않는다 — 고름이 없는 세션을 가리키지 않게
-async function select(key) {
+// 읽기 창 열기(터미널로 열 수 없는 세션 · 검색 결과 — q 는 검색어). 지금 목록에 없는 세션(오늘 한 일의 24시간 지난 세션 · 그 사이 사라진 검색 결과)이면 아무것도 바꾸지 않는다 — 고름이 없는 세션을 가리키지 않게
+async function select(key, q = '') {
   const s = state?.sessions.find((x) => x.key === key);
   if (!s) return;
   if (sealed(s)) { openSession(key); return; } // 비밀번호부터
@@ -75,10 +75,12 @@ async function select(key) {
   kbKey = key; // 클릭으로 고른 세션에서 j/k 가 이어지게
   renderList();
   renderGraph();
-  if (!$('#drawer').classList.contains('open')) { $('#drawer').classList.add('open'); $('#drawer').inert = false; renderGraph(); } // 조직도는 맞추지 않는다(가려진 고른 노드만 07-center 가 보이는 칸으로)
-  if (key !== lastSelected) { useDraft(key); setTab('now'); promptLog = []; hist.key = null; hist.items = []; lastSelected = key; delete $('#pane').dataset.seen; openFiles.clear(); fullCmds.clear(); openFolds.clear(); closedCmds = false; }
-  renderDrawerHead(s);
-  if (drawerTab === 'log') $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('Reading log…')}</span></div>`;
+  if (key !== lastSelected) { hist.key = null; hist.items = []; lastSelected = key; openFolds.clear(); }
+  if (hist.q !== q) hist.key = null; // 앞서 찾던 결과를 보여 주지 않게
+  $('#d-search').value = q;
+  renderRead(s);
+  renderHistory();
+  openModal($('#read-view'), { isConnected: true, focus: () => focusCard(key) }); // 닫으면 그 세션 카드로
   if (s.orphan) { Object.assign(hist, { key, q: '', items: [], total: 0, next: null }); $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('This session has no log file yet')}</span></div>`; return; }
   await reloadLog(key);
 }
@@ -86,8 +88,6 @@ async function select(key) {
 async function reloadLog(key) {
   if (state.sessions.find((x) => x.key === key)?.orphan || !(await loadHistory(key))) return;
   renderHistory();
-  const cur = state.sessions.find((x) => x.key === key);
-  if (cur && selected === key) renderNow(cur);
 }
 // 켜진 지 얼마나(서버는 켜진 시각만 보낸다 — 경과 시간을 보내면 매번 바뀌어 전체를 다시 보내게 됨). 머리는 상태가 올 때마다 다시 그려 분 단위면 충분
 const upFor = (iso) => { const m = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor(m / 60) % 24}h` : `${Math.floor(m / 60)}h ${m % 60}m`; };
@@ -104,16 +104,23 @@ function fillHeadModel(sel, { model, modelAlias: a }) {
   fillModels(sel, `<option value="" disabled>${old ? esc(modelName(model)) : t('Model')}</option>`, old ? null : a, model);
   sel.value = old ? '' : a ?? '';
 }
-// ⋯ → 세션 정보(메뉴가 가리키는 세션 — 패널이든 터미널 창이든)
+// ⋯ → 세션 정보(메뉴가 가리키는 세션 — 읽기 창이든 터미널 창이든)
 function renderInfo() {
   const s = menuSel();
   if (!s) return;
   $('#d-meta-info').innerHTML = `<span class="badge tool ${esc(s.tool)}">${esc(s.toolLabel)}</span>${s.model ? `<span class="badge badge-model" tabindex="0" data-tip="${esc(s.model)}">${esc(modelName(s.model))}</span>` : ''}${s.tmux ? '<span class="badge badge-tmux">TMUX</span>' : ''}<span style="display:inline-flex;align-items:center;gap:6px"><span class="dot-s ${esc(s.status)}"></span>${STATUS_KO[s.status]}${s.waitingFor ? ' · ' + esc(s.waitingFor) : ''}</span><span class="path">${esc(s.cwd || '')}</span><span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}${s.ide ? `<span>${t('Editor extension')}</span>` : ''}${s.load ? `<span tabindex="0" data-tip="${t('One core = 100% (same as Activity Monitor). Includes child processes such as tests, builds and dev servers')}">${esc(loadText(s.load))}</span>` : ''}<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}${s.context ? `<span class="ctx-chip" tabindex="0" data-tip="${s.context.estimated ? t('Window size estimated from the model setting. ') : ''}${t('When full, Claude auto-summarizes (compacts) the earlier part')}"><span class="mini"><span class="ctx-bar ${ctxLevel(s.context.percent)}" style="display:block;width:${s.context.percent}%"></span></span>${ctxText(s)}</span>` : ''}`;
 }
+// 읽기 창의 머리 · 안내. 안내(보기만 · 끝남)를 보던 세션이 tmux 로 다시 열리면 그대로 터미널로 바꾼다
+function renderRead(s) {
+  if (!$('#view-note').hidden && termable(s)) { openSession(s.key); return; }
+  $('#rv-t').textContent = s.title;
+  $('#rv-note').textContent = STATUS_KO[s.status];
+  renderInfo();
+  const note = viewNoteHtml(s);
+  setHtml($('#view-note'), note);
+  $('#view-note').hidden = !note;
+}
 function renderDrawerHead(s) {
-  $('#d-title').textContent = s.title;
-  $('#d-title').title = s.title;
-  $('#d-dot').className = `dot-s ${s.status} ${['working', 'waiting', 'background'].includes(s.status) ? 'pulse' : ''}`;
   renderInfo();
   fillHeadModel($('#d-model'), s);
   $('#d-model').disabled = !s.tmux || s.status === 'ended' || s.status === 'waiting';
@@ -131,24 +138,20 @@ function composerHint(s) {
   if (s.status === 'waiting') return t('Answer the approval request above first');
   return t('Send a message');
 }
-// tmux 밖(보기만) Claude 세션 · 다시 열 수 있는 끝난 세션: 입력 칸(.box) 안을 이 안내로 바꾼다 — 테두리 · 높이는 입력 칸 그대로(새 모양 없이).
+// tmux 밖(보기만) Claude 세션 · 다시 열 수 있는 끝난 세션: 읽기 창 아래에 이 안내를 둔다.
 // 제목 + 오른쪽 「다시 열기」(목록 끝난 카드와 같은 .reopen, 16-restore.js 의 data-reopen 길) + 흐린 설명. 까닭 문장(viewWhy)은 꼬리표 말풍선 한 곳에만 —
 // 말풍선에서 까닭을 읽고 「세션을 열면 방법이 나와요」를 따라 온 사람에게 같은 말을 또 하지 않고, 이어지는 말(할 일)만(사용자).
 // 떠 있는 동안은 단추를 꺼 둔다 — 같은 대화를 두 곳에서 열면 한 기록에 두 프로세스가 쓰고, 서버도 떠 있는 세션은 거절한다(lib/recent.mjs pick). 끝나면 켜진다
 function viewNoteHtml(s) {
   const live = s.status !== 'ended';
   if (s.tool !== 'claude' || (live ? s.tmux : !s.reopen)) return '';
-  const desc = !live ? t('This session has ended. Reopen it to chat and approve here.')
+  const desc = !live ? t('This session has ended. Reopen it to continue in the terminal.')
     : `${s.ide ? t('Close it in the editor and you can reopen it in tmux.') : t('Close it in its original terminal and you can reopen it in tmux.')} ${t('After it closes, reopen it here or from the closed sessions.')}`; // 끄면 조직도에서 빠져 「없어졌네」 할 수 있어 미리(사용자)
   const off = live ? (s.ide ? t('Turns on once you close the session in the editor') : t('Turns on once you close the session in its original terminal')) : '';
   const btn = live ? `<button type="button" class="reopen" disabled title="${off}" aria-describedby="vn-off">` : `<button type="button" class="reopen" data-reopen="${esc(s.id)}">`;
   return `<div class="vn-head"><b class="vn-title">${live ? t('View-only session') : t('Ended session')}</b>${btn}${t('Reopen')}</button></div><p>${desc}</p>${live ? `<span id="vn-off" hidden>${off}</span>` : ''}`;
 }
 function renderComposer(s) {
-  const note = viewNoteHtml(s);
-  setHtml($('#view-note'), note);
-  $('#view-note').hidden = !note;
-  $('#composer').classList.toggle('viewing', Boolean(note));
   const can = s.tmux && s.status !== 'ended' && s.status !== 'waiting';
   $('#msg').disabled = !can;
   $('#msg').placeholder = composerHint(s);

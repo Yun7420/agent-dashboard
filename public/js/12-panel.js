@@ -1,4 +1,7 @@
-// 패널 머리: ⋯ 메뉴(세션 정보 · 세션 종료) · 폭 손잡이(넓히기는 손잡이로만 — 간추리기 B8)
+// ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료) — 읽기 창과 터미널 창이 같이 쓴다
+const menuShown = () => Boolean(document.querySelector('#more-menu.show, #d-meta.show'));
+const menuHide = () => { for (const id of ['#more-menu', '#d-meta']) $(id).classList.remove('show'); };
+for (const id of ['#read-view', '#term-view']) $(id).addEventListener('cancel', (e) => { if (menuShown()) { e.preventDefault(); menuHide(); } }); // Esc 는 메뉴 · 세션 정보가 먼저
 // 메뉴 항목을 누르면 메뉴는 닫는다(항목 단추가 stopPropagation 해도 닫히게 잡기 단계에서)
 $('#more-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#d-meta').classList.remove('show'); $('#more-menu').classList.toggle('show'); });
 $('#more-menu').addEventListener('click', () => { $('#more-btn').focus(); $('#more-menu').classList.remove('show'); }, true); // 초점은 ⋯ 로 — 여는 창이 닫히면 여기로 돌아온다
@@ -120,9 +123,8 @@ $('#log-list').addEventListener('click', (e) => {
   foldToggle(b.previousElementSibling, b);
 });
 
-// 기록 탭: 서버에서 받은 묶음(hist)만 그린다. "더 보기"는 다음 묶음을 받아 뒤에 붙인다
+// 읽기 창: 서버에서 받은 묶음(hist)만 그린다. "더 보기"는 다음 묶음을 받아 뒤에 붙인다
 function renderHistory() {
-  if (drawerTab !== 'log') return; // 지금 탭에선 그리지 않는다 — 기록 탭을 열 때 그린다
   if (hist.key !== selected) { $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('Reading log…')}</span></div>`; return; }
   if (hist.error && !hist.items.length) { $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('Could not read the log')} — ${esc(hist.error)}</span></div>`; return; }
   const left = hist.total - hist.items.length;
@@ -146,16 +148,14 @@ $('#d-search').addEventListener('input', () => {
   clearTimeout(histSearchTimer);
   histSearchTimer = setTimeout(async () => { if (selected && (await loadHistory(selected))) renderHistory(); }, 200);
 });
-// 패널 접기: 손잡이 · Esc · 조직도 빈 곳 누르기. 앞 번호 파일(03-graph)은 #drawer 에 'fold' 이벤트를 보내 부른다(함수를 거꾸로 부르지 않게)
-// 닫힌 패널은 화면 밖으로 밀어 둘 뿐 — 초점이 남으면 글자 · Tab 에 main 이 옆으로 밀렸다(점검 2026-12-04) → inert + 초점은 그 세션 카드로
-const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); }; // 둘 중 보이는 쪽만 받는다
-function closeDrawer() {
-  const key = selected, inside = $('#drawer').contains(document.activeElement);
-  clearTimeout(paneTimer); $('#drawer').classList.remove('open'); $('#drawer').inert = true; selected = null; renderList(); renderGraph();
-  if (inside) focusCard(key);
+// 읽기 창 닫기(✕ · Esc · 바깥 누름은 창의 close 로, 다른 세션을 열 때는 바로) — 초점은 그 세션 카드로(06-history.js select)
+function closeRead() {
+  if (!selected) return;
+  selected = null; $('#view-note').hidden = true;
+  if ($('#read-view').open) $('#read-view').close();
+  menuHide(); renderList(); renderGraph();
 }
-$('#drawer').addEventListener('fold', closeDrawer);
-$('#fold-panel').addEventListener('click', closeDrawer); // 좁은 화면(패널이 화면을 덮음)에서만 보이는 ⋯ 메뉴 항목
+$('#read-view').addEventListener('close', () => { if (!$('#read-view').open) closeRead(); }); // 늦게 온 닫힘 — 그 사이 다른 세션을 열었으면 그대로
 document.addEventListener('click', (e) => {
   const tg = e.target.closest('[data-toggle]');
   if (tg) { const k = tg.dataset.toggle; pref.expandSubs[k] = !pref.expandSubs[k]; savePref(); renderGraph(); return; }

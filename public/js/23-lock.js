@@ -41,7 +41,7 @@ function wipeSealed(key) {
   if (wipedKey === key) return;
   wipedKey = key;
   // 그린 기억(setHtml 의 drawn · dataset.sig)도 같이 지운다 — 남아 있으면 다시 풀었을 때 같은 내용이라 다시 그리지 않아, 승인 단추 · 카드가 빈 채였다(2026-12-07 실제 0.1.24)
-  for (const id of ['#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) { $(id).innerHTML = ''; forget($(id)); delete $(id).dataset.sig; }
+  for (const id of ['#rv-t', '#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) { $(id).innerHTML = ''; forget($(id)); delete $(id).dataset.sig; }
   delete $('#pane').dataset.seen;
   promptLog = []; // 01-core
   Object.assign(hist, { key: null, items: [], total: 0, next: null, error: null }); // 06-history
@@ -65,7 +65,7 @@ function openPwDlg(s) {
 
 function renderLock() {
   if (sealedKey(lastSelected)) wipeSealed(lastSelected); else wipedKey = null;
-  if (sealedKey(selected)) { const key = selected; closeDrawer(); openSession(key); } // 보던 세션이 잠겼으면(만료 · 다른 탭) 닫고 다시 묻는다
+  if (sealedKey(selected)) { const key = selected; closeRead(); openSession(key); } // 보던 세션이 잠겼으면(만료 · 다른 탭) 닫고 다시 묻는다
   const p = pwSel();
   if (pwKey && !sealed(p)) { const key = pwKey; askUnlock(null); if (p) openSession(key); } // 풀렸다 — 바로 그 세션으로
   else if (p) {
@@ -113,7 +113,7 @@ $('#lock-forgot').addEventListener('click', () => forgotShow($('#lock-reset').hi
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
 function lockShut(key) {
   if (termKey === key) $('#term-view').close();
-  if (selected === key) closeDrawer();
+  if (selected === key) closeRead();
 }
 async function relock(key) {
   lockShut(key);

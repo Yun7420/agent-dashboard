@@ -9,7 +9,6 @@ function setTab(tab) {
     b.tabIndex = on ? 0 : -1; // 탭 묶음은 Tab 한 번으로 들어가고, 안에서는 ← → 로 옮긴다
   });
   $('#now-view').hidden = tab !== 'now';
-  $('#log-view').hidden = tab !== 'log';
   if (tab === 'log') renderHistory();
 }
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });

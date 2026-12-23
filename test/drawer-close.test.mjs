@@ -6,12 +6,9 @@ import fs from 'node:fs';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('닫힌 패널은 inert: 처음(index.html) · 닫을 때(closeDrawer) inert, 열 때(select)만 푼다', () => {
+test('옆 패널은 이제 열리지 않는다: 처음부터 inert 이고 푸는 곳이 없다', () => {
   assert.match(read('public/index.html'), /<section id="drawer" inert>/);
-  const close = read('public/js/12-panel.js').match(/function closeDrawer\(\) \{[\s\S]*?\n\}/)[0];
-  assert.match(close, /\$\('#drawer'\)\.inert = true/);
-  assert.match(close, /if \(inside\) focusCard\(key\)/); // 패널 안 초점은 그 세션 카드로
-  assert.match(read('public/js/06-history.js'), /classList\.add\('open'\); \$\('#drawer'\)\.inert = false;/);
+  for (const f of fs.readdirSync(new URL('../public/js/', import.meta.url))) assert.doesNotMatch(read(`public/js/${f}`), /'#drawer'\)\.(inert = false|classList\.add\('open'\))/, f);
 });
 
 test('main 은 overflow: clip(스크롤 상자가 아니라 초점 · scrollIntoView 가 옆으로 밀 수 없음)', () => {

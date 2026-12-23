@@ -61,11 +61,7 @@ async function gsPick(i) {
   const q = gs.q;
   gsFold();
   gsQ.blur();
-  await select(r.key);
-  if (selected !== r.key) return; // 그 사이 목록에서 사라진 세션(select 가 고르지 않음)
-  setTab('log');
-  $('#d-search').value = q;
-  if (await loadHistory(r.key)) renderHistory();
+  await select(r.key, q); // 그 사이 목록에서 사라졌으면 아무 일도 없다
 }
 
 // 200ms 동안 더 치지 않으면 보낸다. 치는 순간 번호를 올려, 앞서 보낸 검색의 답이 늦게 와도 그리지 않는다

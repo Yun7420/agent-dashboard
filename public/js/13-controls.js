@@ -20,7 +20,7 @@ function render() {
   renderGraph();
   if (selected) {
     const s = state.sessions.find((x) => x.key === selected);
-    if (s) renderDrawerHead(s);
+    if (s) renderRead(s);
   }
 }
 

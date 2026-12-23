@@ -22,7 +22,7 @@ function setup({ narrow = true } = {}) {
     localStorage: { getItem: () => null, setItem() {} },
     document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle: (c, on) => ((on ?? !body.has(c)) ? body.add(c) : body.delete(c)), contains: (c) => body.has(c), add: (c) => body.add(c), remove: (c) => body.delete(c) } } },
   });
-  run('var DRAWER_DEFAULT = 620; var applyDrawerWidth = () => {}; var renderGraph = () => {}; var revealSel = () => {}; var closeDrawer = () => {}; globalThis.__renders = 0; var render = () => globalThis.__renders++;');
+  run('var DRAWER_DEFAULT = 620; var applyDrawerWidth = () => {}; var renderGraph = () => {}; var revealSel = () => {}; var closeRead = () => {}; globalThis.__renders = 0; var render = () => globalThis.__renders++;');
   run((await_read()));
   return { run, els, body, focused, mq };
 }

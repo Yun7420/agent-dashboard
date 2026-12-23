@@ -45,7 +45,7 @@ const KO_UI2 = {
   "Started from an editor extension, so chat · approve are off here": "에디터 확장에서 시작해 여기선 채팅 · 승인이 안 돼요",
   "View-only session": "보기만 세션",
   "Ended session": "끝난 세션",
-  "This session has ended. Reopen it to chat and approve here.": "이 세션은 끝났어요. 다시 열면 여기서 채팅 · 승인할 수 있어요.",
+  "This session has ended. Reopen it to continue in the terminal.": "이 세션은 끝났어요. 다시 열면 터미널이 열려요.",
   "Close it in its original terminal and you can reopen it in tmux.": "원래 터미널에서 이 세션을 끄면 tmux 로 다시 열 수 있어요.",
   "Close it in the editor and you can reopen it in tmux.": "에디터에서 이 세션을 끄면 tmux 로 다시 열 수 있어요.",
   "After it closes, reopen it here or from the closed sessions.": "끈 뒤에는 여기나 닫은 세션 목록에서 다시 열면 돼요.",

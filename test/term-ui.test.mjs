@@ -8,12 +8,12 @@ const any = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPri
 const on = {}; // 화면이 건 듣기: 이름 → 함수
 const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
 const box = new Proxy(any(), { get: (o, k) => (k === 'addEventListener' ? listen.addEventListener : o[k]) }); // 터미널 칸(#tv-b)
-const at = [], menu = { parentElement: { append: () => at.push('패널') } }; // ⋯ 메뉴가 놓인 곳
+const at = [], menu = {}; // ⋯ 메뉴가 놓인 곳
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu } : q === '#tv-note' ? { after: () => at.push('터미널 창') } : any()), renderLock() {}, window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu, addEventListener() {} } : q === '#tv-note' || q === '#rv-note' ? { after: () => at.push(q === '#tv-note' ? '터미널 창' : '읽기 창') } : any()), renderLock() {}, menuHide() {}, closeRead() {}, window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
-test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남은 대화 패널, 잠김은 비밀번호부터', () => {
+test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남은 읽기 창, 잠김은 비밀번호부터', () => {
   const live = { tmux: { target: '%1' }, status: 'idle' };
   const ok = (s) => run(`termable(${JSON.stringify(s)})`);
   assert.equal(ok(live), true);
@@ -21,18 +21,20 @@ test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남은 대화
   assert.equal(ok({ ...live, locked: true, unlockedView: true }), true);
 });
 
-test('세션 열기는 한 길: 터미널로 열 수 있으면 터미널, 잠겼으면 비밀번호부터, 아니면 대화 패널 — 다른 세션의 터미널은 닫고 바꾸고, 같은 세션이면 그대로', () => {
+test('세션 열기는 한 길: 터미널로 열 수 있으면 터미널, 잠겼으면 비밀번호부터, 아니면 읽기 창 — 다른 세션의 터미널은 닫고 바꾸고, 같은 세션이면 그대로', () => {
   const did = [];
   const live = { tmux: { target: '%1' }, status: 'idle' };
   ctx.state = { sessions: [{ ...live, key: 'a' }, { ...live, key: 'b' }, { ...live, key: 'locked', locked: true }, { key: 'plain', status: 'idle' }] };
-  Object.assign(ctx, { did, selected: null, liveLink: null, select: (k) => did.push(['panel', k]), askUnlock: (s) => { if (s) did.push(['password', s.key]); } });
+  Object.assign(ctx, { did, selected: null, liveLink: null, select: (k) => did.push(['read', k]), closeRead: () => did.push(['read closed']), askUnlock: (s) => { if (s) did.push(['password', s.key]); } });
   run("var realOpen = openTermView; openTermView = (key) => { did.push(['term', key]); term = { key, x: { dispose() { did.push(['closed', key]); } }, queue: [] }; }");
   for (const key of ['a', 'a', 'b', 'locked', 'plain']) on['open-session']({ detail: key });
   run('term = null; termKey = null; openTermView = realOpen');
-  assert.deepEqual(plain(did), [['term', 'a'], ['closed', 'a'], ['term', 'b'], ['password', 'locked'], ['closed', 'b'], ['panel', 'plain']]);
+  const n = did.length; ctx.selected = 'plain'; on['open-session']({ detail: 'plain' });
+  assert.deepEqual(plain(did.splice(n)), [['read', 'plain']]); // 읽던 세션을 다시 열면 닫지 않는다
+  assert.deepEqual(plain(did), [['read closed'], ['term', 'a'], ['read closed'], ['read closed'], ['closed', 'a'], ['term', 'b'], ['read closed'], ['password', 'locked'], ['closed', 'b'], ['read closed'], ['read', 'plain']]);
 });
 
-test('⋯ 메뉴는 하나: 터미널 창이 열려 있는 동안 그 머리로 옮겨 그 세션을 가리키고, 닫으면 패널로 돌아가 고른 세션', () => {
+test('⋯ 메뉴는 하나: 터미널 창이 열려 있는 동안 그 머리로 옮겨 그 세션을 가리키고, 닫으면 읽기 창으로 돌아가 고른 세션', () => {
   ctx.state = { sessions: [{ key: 'a' }, { key: 'b' }] };
   ctx.selected = 'a'; at.length = 0;
   const target = () => run('menuSel()?.key ?? null');
@@ -42,7 +44,7 @@ test('⋯ 메뉴는 하나: 터미널 창이 열려 있는 동안 그 머리로 
   run("termMenu('gone')"); // 목록에서 사라진 세션이면 고른 세션으로 새지 않는다
   assert.equal(target(), null);
   run("term = { key: 'b', x: { dispose() {} }, queue: [] }; closeTermView()");
-  assert.deepEqual([target(), at], ['a', ['터미널 창', '터미널 창', '패널']]);
+  assert.deepEqual([target(), at], ['a', ['터미널 창', '터미널 창', '읽기 창']]);
 });
 
 test('입력 줄: 기다리는 동안 친 키는 합치고, 붙여넣기는 제자리에 따로', () => {

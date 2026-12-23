@@ -82,7 +82,6 @@ const KO_PAGE = {
   "Idle": "대기",
   "Ended": "종료",
   "Active": "활성",
-  "Close panel": "패널 닫기",
   "Sort": "정렬",
   "History": "기록",
   "Stop": "멈추기",

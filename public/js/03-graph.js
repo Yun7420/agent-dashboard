@@ -68,6 +68,8 @@ function layout(node, depth = 0, x0 = 0) {
 
 function fit(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 const focusNode = (key) => document.querySelector(`#graph .node[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true });
+// 세션 창(터미널 · 읽기 · 비밀번호)을 닫으면 그 세션 카드로 — 조직도 · 목록 중 보이는 쪽만 받는다
+const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); };
 function renderGraph() {
   if (!state) return; const tree = buildTree(); // 첫 상태 전(0 키 · 창 크기 바꿈 · 더블클릭 · 정렬)엔 그릴 것이 없다
   $('#empty').hidden = tree.children.length > 0;
@@ -175,13 +177,7 @@ function applyView() { $('#viewport').setAttribute('transform', `translate(${vie
 (() => {
   const svg = $('#graph');
   let drag = null;
-  svg.addEventListener('pointerdown', (e) => { if (e.target.closest('.node')) return; drag = { x: e.clientX - view.x, y: e.clientY - view.y, sx: e.clientX, sy: e.clientY }; svg.classList.add('drag'); });
-  // 빈 곳을 "클릭"(끌지 않고 누름)하면 오른쪽 패널을 접는다
-  svg.addEventListener('pointerup', (e) => {
-    if (!drag || e.target.closest('.node')) return;
-    const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4;
-    if (!moved && $('#drawer').classList.contains('open')) $('#drawer').dispatchEvent(new Event('fold'));
-  });
+  svg.addEventListener('pointerdown', (e) => { if (e.target.closest('.node')) return; drag = { x: e.clientX - view.x, y: e.clientY - view.y }; svg.classList.add('drag'); });
   window.addEventListener('pointermove', (e) => { if (!drag) return; view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; applyView(); });
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { drag = null; svg.classList.remove('drag'); }); // 손가락이 취소돼도 끌기가 남지 않게
   // 휠 · 두 손가락 스크롤 · 오므리기(ctrl) = 마우스 위치 기준 확대 · 축소(옮기기는 끌기). delta 에 비례해서 트랙패드의 잦은 작은 delta 는 조금씩

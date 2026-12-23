@@ -17,18 +17,15 @@ test('떠 있는 tmux 밖 세션: 제목 「보기만 세션」 + 오른쪽 꺼�
   assert.match(ide, /title="에디터의 세션을 끄면 켜져요"/);
 });
 
-test('끝났고 다시 열 수 있으면 「끝난 세션」 + 켜진 「다시 열기」(목록 카드와 같은 .reopen · data-reopen 길) · 그 밖(tmux 세션 · 다시 못 여는 끝 · Codex)은 안내 없음 · 입력 상자 안에서 바꿔 끼움', () => {
+test('끝났고 다시 열 수 있으면 「끝난 세션」 + 켜진 「다시 열기」(목록 카드와 같은 .reopen · data-reopen 길) · 그 밖(tmux 세션 · 다시 못 여는 끝 · Codex)은 안내 없음 · 읽기 창 아래에', () => {
   const h = note({ status: 'ended', reopen: true });
-  assert.equal(h, '<div class="vn-head"><b class="vn-title">끝난 세션</b><button type="button" class="reopen" data-reopen="abc-1">다시 열기</button></div><p>이 세션은 끝났어요. 다시 열면 여기서 채팅 · 승인할 수 있어요.</p>');
+  assert.equal(h, '<div class="vn-head"><b class="vn-title">끝난 세션</b><button type="button" class="reopen" data-reopen="abc-1">다시 열기</button></div><p>이 세션은 끝났어요. 다시 열면 터미널이 열려요.</p>');
   assert.equal(note({ tmux: { target: '%1' } }), '');
   assert.equal(note({ status: 'ended' }), '');
   assert.equal(note({ tool: 'codex' }), '');
   assert.match(note({ status: 'ended', reopen: true, id: '"><img>' }), /data-reopen="&quot;&gt;&lt;img&gt;"/);
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /<form id="composer">\s*<div class="box">\s*<!--[^>]*-->\s*<div id="view-note" class="view-note" hidden><\/div>/); // 같은 상자 안(테두리 · 둥글기 · 여백 그대로)
-  const css = fs.readFileSync(new URL('../public/css/05-approval.css', import.meta.url), 'utf8');
-  assert.match(css, /#composer\.viewing \.box > :not\(#view-note\) \{ display: none; \}/);
-  assert.match(css, /\.view-note \{[^}]*min-height: 92px;/); // 입력 칸 60 + 단추 줄 32
+  assert.match(html, /<dialog id="read-view"[\s\S]*?<div id="log-list"[^>]*><\/div>[\s\S]*?<div id="view-note" class="view-note" hidden><\/div>\s*<\/div>\s*<\/dialog>/);
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
   assert.match(base, /^\.reopen \{/m); // 목록 카드와 같은 모양(공용)
   assert.match(base, /\.reopen:disabled \{ opacity: 1; color: var\(--faint\); border-color: var\(--border-strong\); \}/); // 꺼짐도 또렷한 회색 테두리(흐린 .4 는 넓은 패널에서 안 보였다)

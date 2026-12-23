@@ -59,12 +59,12 @@ const dragVerdict = (startW, dx, min = 380) => (startW - dx < min - FOLD_PX ? 'f
     const fold = dragVerdict(start.w, e.clientX - start.x) === 'fold';
     if (fold) pref.drawerW = Math.round(start.w); // 접기 전 폭을 남겨 다시 열 때 그대로
     start = null; handle.classList.remove('on', 'fold'); $('#drawer').classList.remove('dragging');
-    if (fold) closeDrawer();
+    if (fold) closeRead();
     done();
   });
   handle.addEventListener('dblclick', () => { pref.drawerW = DRAWER_DEFAULT; applyDrawerWidth(); done(); });
   handle.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); closeDrawer(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); closeRead(); return; }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     pref.drawerW = Math.round($('#drawer').getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 40 : -40));

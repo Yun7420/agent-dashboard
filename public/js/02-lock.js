@@ -37,10 +37,10 @@ function lockClear(st = state, key = null) {
 }
 
 // ---------- 세션 열기 ----------
-// 터미널로 열 세션인가: tmux 로 띄웠고 · 안 끝났고 · 잠기지 않음. 아니면 대화 패널
+// 터미널로 열 세션인가: tmux 로 띄웠고 · 안 끝났고 · 잠기지 않음. 아니면 읽기 창
 const termable = (s) => Boolean(s?.tmux && s.status !== 'ended' && !sealed(s));
-// 세션을 여는 한 길: 카드 · 목록 · 단축키 · 알림 · 승인 필요 · 오늘 한 일이 모두 이것(검색 결과만 기록을 보는 것이라 select). 받는 쪽은 28-term.js
+// 세션을 여는 한 길: 카드 · 목록 · 단축키 · 알림 · 승인 필요 · 오늘 한 일이 모두 이것(검색 결과만 기록을 보는 것이라 바로 읽기 창 — select). 받는 쪽은 28-term.js
 const openSession = (key) => window.dispatchEvent(new CustomEvent('open-session', { detail: key }));
-// ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료)는 하나다: 터미널 창이 열려 있으면 그 머리로 옮겨 와(28-term.js) 그 세션 것, 아니면 패널에서 고른 세션 것
+// ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료)는 하나다: 터미널 창이 열려 있으면 그 머리로 옮겨 와(28-term.js) 그 세션 것, 아니면 읽기 창의 세션 것
 let termKey = null; // 터미널 창이 보여 주는 세션
 const menuSel = () => state?.sessions?.find((s) => s.key === (termKey ?? selected)) ?? null;

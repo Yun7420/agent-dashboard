@@ -10,7 +10,7 @@ const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textConte
 const calls = [];
 const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
 // 뒤 번호 파일 몫은 적어 두기만: 패널 닫기 · 세션 열기(28-term.js 가 받아 잠겼으면 다시 askUnlock)
-const STUBS = `var did = []; render = () => {}; openModal = (d) => { d.open = true; }; closeDrawer = () => { did.push('panel closed'); selected = null; };
+const STUBS = `var did = []; render = () => {}; openModal = (d) => { d.open = true; }; closeRead = () => { did.push('reader closed'); selected = null; };
   window.dispatchEvent = (e) => did.push(e.detail); CustomEvent = function (n, o) { this.detail = o.detail; };`;
 run(STUBS);
 const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
@@ -58,7 +58,7 @@ test('비밀번호 창: 잠긴 세션을 열면 뜬다 · 승인 필요 안내 �
   assert.equal(els['#lock-msg'].textContent, '여러 번 틀렸어요 — 5분 뒤 다시 해 주세요');
   run(`lockInfo.blockedFor = 0; askUnlock(null); did.length = 0; selected = 'claude:s'; renderLock();`);
   assert.equal(els['#unlock-dlg'].open, false);
-  assert.equal(run('did.join()'), 'panel closed,claude:s');
+  assert.equal(run('did.join()'), 'reader closed,claude:s');
   // 메뉴는 터미널 창(termKey)이나 고른 세션 기준
   const menu = (s, open) => {
     run(`state.sessions = [${S({ key: 'claude:s', ...s })}]; lockOpen.until.clear(); ${open ? "lockOpen.until.set('claude:s', Date.now() + 9.5 * 60000);" : ''} selected = null; termKey = 'claude:s'; renderLock(); termKey = null;`);
@@ -101,7 +101,7 @@ test('잠그면 보던 창을 닫고 다시 묻지 않는다 · 서버가 잠김
   assert.deepEqual([els['#term-view'].open, run('sealedKey("claude:s")'), run('did.join()')], [false, true, '']);
   run(`termKey = null; put(); selected = 'claude:s';`);
   await run("relock('claude:s')");
-  assert.equal(run('did.splice(0).join()'), 'panel closed');
+  assert.equal(run('did.splice(0).join()'), 'reader closed');
   run("put(); lockLost('claude:s');");
   assert.deepEqual([run('sealedKey("claude:s")'), run('did.splice(0).join()')], [true, 'claude:s']);
   run("state = { sessions: [{ key: 'claude:s' }] }; lockLost('claude:s');");
@@ -150,10 +150,10 @@ test('풀기는 창이 묻는 세션 key 를 보낸다(세션마다 따로)', as
 test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 · 화면 · 지금 탭 DOM 과 기록 · 변경 캐시를 비운다', () => {
   const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
   env.run(STUBS);
-  for (const id of ['#log-list', '#pane', '#now-reply', '#now-prompt']) el(id).innerHTML = '받은 비밀 대화';
+  for (const id of ['#rv-t', '#log-list', '#pane', '#now-reply', '#now-prompt']) el(id).innerHTML = '받은 비밀 대화';
   env.run(`promptLog = [{ prompt: '비밀' }]; Object.assign(hist, { key: 'claude:s', items: [{ prompt: '비밀' }] }); Object.assign(chg, { key: 'claude:s', data: { edits: [1] } });`);
   env.run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lastSelected = 'claude:s'; lockInfo = { hasPassword: true }; renderLock();`);
-  for (const id of ['#log-list', '#pane', '#now-reply', '#now-prompt']) assert.equal(el(id).innerHTML, '', id);
+  for (const id of ['#rv-t', '#log-list', '#pane', '#now-reply', '#now-prompt']) assert.equal(el(id).innerHTML, '', id);
   assert.equal(env.run('promptLog.length + hist.items.length'), 0);
   assert.equal(env.run('chg.data'), null);
 });

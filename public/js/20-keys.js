@@ -37,7 +37,7 @@ function moveCursor(dir) {
   const card = cards.find((c) => c.dataset.key === next);
   if (narrowScreen.matches) card?.scrollIntoView({ block: 'nearest' }); else revealSel(card); // 가려진 노드면 조직도를 옮긴다
   if (focused) card?.focus({ preventScroll: true }); // 카드에 포커스가 있었으면 함께 옮긴다
-  if (open && next !== selected) { if (termable(state.sessions.find((s) => s.key === next)) || sealedKey(next)) closeDrawer(); else select(next); } // 패널이 열려 있으면 바로 그 세션으로 — 터미널로 열 세션이면 지나가기만(여는 것은 Enter)
+  if (open && next !== selected) { if (termable(state.sessions.find((s) => s.key === next)) || sealedKey(next)) closeRead(); else select(next); } // 패널이 열려 있으면 바로 그 세션으로 — 터미널로 열 세션이면 지나가기만(여는 것은 Enter)
 }
 // 순수 판정(test/keys.test.mjs): 위험 표시가 있으면 숫자 키는 모두 두 번 — 단추 모양(빨간 거절)으로 건너뛰지 않는다.
 // 단추 글자는 화면에서 읽은 것이라 승인 창 속 가짜 「1. No」 줄로 거절처럼 꾸밀 수 있었다(점검 B1).
