@@ -45,6 +45,19 @@ export function firstEvent(port, auth) {
   });
 }
 
+// 열어 둔 상태 연결 하나 → { id: 서버가 준 연결 번호(hello), close() }
+export function openLink(port, auth) {
+  return new Promise((resolve, reject) => {
+    const r = http.get({ host: '127.0.0.1', port, path: '/events', headers: { host: `127.0.0.1:${port}`, cookie: auth.cookie } }, (res) => {
+      let t = '';
+      res.on('data', (d) => { const id = (t += d).match(/event: hello\ndata: \{"id":"(\w+)"\}/)?.[1]; if (id) { t = ''; resolve({ id, close: () => r.destroy() }); } });
+      res.on('error', () => {});
+    });
+    r.setTimeout(5000, () => reject(new Error('연결 번호가 오지 않음')));
+    r.on('error', reject);
+  });
+}
+
 // 날 요청(브라우저가 못 만드는 모양)을 그대로 보내고 첫 줄(상태)만 받는다. 3초 안에 답이 없으면 '응답 없음'
 export function rawFirstLine(port, text) {
   return new Promise((resolve, reject) => {

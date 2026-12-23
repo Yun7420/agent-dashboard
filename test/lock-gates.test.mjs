@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startServer, demoEnv } from './_helpers/server.mjs';
-import { request, loginHeaders, firstEvent } from './_helpers/http.mjs';
+import { request, loginHeaders, firstEvent, openLink } from './_helpers/http.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 import { KEYED_PATHS } from '../lib/lock-api.mjs';
 import { EN_LOCK } from '../lib/i18n-en-lock.mjs';
@@ -16,6 +16,7 @@ const home = tmpDir('ad-lockgate-');
 const KEY = 'claude:demo-fe', TITLE = 'Frontend Manager';
 const PW = 'lock-pass-123';
 let srv, A, B;
+const links = new Map(); // 로그인 → 그 상태 연결의 번호(터미널 경로가 본문에 단다)
 const json = (o) => JSON.stringify(o);
 const post = (auth, p, body = {}) => request(PORT, p, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: json(body) });
 const get = (auth, p) => request(PORT, p, { headers: auth });
@@ -27,13 +28,14 @@ before(async () => {
   await new Promise((r) => setTimeout(r, 5));
   B = await loginHeaders(PORT, token); // 다른 브라우저(쿠키가 다름)
   assert.notEqual(A.cookie, B.cookie);
+  for (const x of [A, B]) links.set(x, await openLink(PORT, x));
 });
-after(() => srv?.stop());
+after(() => { for (const l of links.values()) l.close(); srv?.stop(); });
 
 const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
 // 터미널 창의 입력 · 크기와 「읽는 규칙」 에디터로 열기 · 앞부분 보기만 POST(본문은 번호 · 앱) — 나머지는 GET
-const hit = (auth, p) => (p.startsWith('/api/term/stream') ? request(PORT, p, { headers: auth, statusOnly: true }) // 끝나지 않는 응답
-  : p.startsWith('/api/term/input') ? post(auth, p, { d: 'x' }) : p.startsWith('/api/term/size') ? post(auth, p, { cols: 80, rows: 24 })
+const hit = (auth, p) => (p.startsWith('/api/term/open') || p.startsWith('/api/term/close') ? post(auth, p, { id: links.get(auth).id })
+  : p.startsWith('/api/term/input') ? post(auth, p, { id: links.get(auth).id, d: 'x' }) : p.startsWith('/api/term/size') ? post(auth, p, { id: links.get(auth).id, cols: 80, rows: 24 })
   : p.startsWith('/api/rules/open') ? post(auth, p, { i: 0, app: 'finder' }) : p.startsWith('/api/rules/peek') ? post(auth, p, { i: 0 }) : get(auth, p));
 const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['first-prompt-ack', { key: KEY }]];
 
@@ -103,8 +105,16 @@ test('빼기는 비밀번호 확인 뒤: 틀리면 그대로 · 맞으면 풀림
   assert.ok(JSON.parse((await get(B, `/api/day?date=${new Date().toISOString().slice(0, 10)}`)).text).some((x) => x.key === KEY));
 });
 
+test('터미널: 다른 로그인의 연결 번호는 없는 번호와 똑같이 거절(진짜 로그인 쿠키로)', async () => {
+  const ask = async (auth, id) => { const { status, text } = await post(auth, '/api/term/open?key=claude:demo-lead', { id }); return { status, text }; };
+  const other = await ask(B, links.get(A).id);
+  assert.equal(other.status, 410);
+  assert.deepEqual(await ask(B, 'f'.repeat(32)), other);
+  assert.equal((await ask(B, links.get(B).id)).status, 200);
+});
+
 test('막는 key 경로 목록 · 영어 문구', () => {
-  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/stream', '/api/term/input', '/api/term/size']);
+  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/open', '/api/term/close', '/api/term/input', '/api/term/size']);
   assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
 });
 

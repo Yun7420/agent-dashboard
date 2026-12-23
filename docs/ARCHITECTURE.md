@@ -120,6 +120,7 @@
 | `lib/spawn.mjs` | 새 세션 claude 인자(`newSessionArgs`, 첫 프롬프트 없음) · 첫 프롬프트 넣기(`deliverFirstPrompt`: 입력칸이 보이면 tmux 버퍼로 — 인자는 `ps` 에 보여서, 점검 C5) · 연 세션 기억(`createSpawned`: 이름 · 첫 프롬프트 기다림 / 못 넣은 글은 상태 `firstPrompts` 로 화면 입력 칸에 돌려놓고 ack · 30분 뒤 지움) |
 | `lib/open-dir.mjs` | 폴더를 VS Code · Cursor · Finder 로 열기(`openDir`), 설치된 앱 찾기(`detectEditors`) |
 | `lib/env.mjs` | 환경 점검(`createEnvCheck`) · 시작 로그 안내(`startupNotices`) |
+| `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창(시험): 세션의 tmux 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나) |
 | `lib/node-check.mjs` | 켤 때 Node 버전 확인(`nodeCheck`): engines 보다 낮으면 한국어 안내 후 종료, 지원 끝난 버전(짝수 LTS 중 18 · 20, 홀수 전부 — `isEol`)은 한 줄 안내. bin · server.mjs 가 맨 앞에서 `checkNode()` 를 부른다(불러오기만 해서는 아무것도 안 함) |
 | `lib/launch.mjs` | 켠 방법(npx · 설치된 명령 · 저장소)에 맞는 다시 켜기 명령(`startCommand`) · 포트 충돌 안내(`portInUseMessage`) |
 | `lib/lock.mjs` | 한 번에 하나만(`createLock`) — 복구를 두 번 눌러도 한 번만 |

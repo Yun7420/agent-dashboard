@@ -1,10 +1,10 @@
 // 터미널 창(시험 — 화면 설정에서 켠다, 기본 꺼짐): 조직도 카드를 누르면 그 세션의 진짜 tmux 화면을 창으로 연다.
-// 서버(lib/term-api.mjs)가 화면을 끝나지 않는 응답으로 보내고, 친 키 · 붙여넣기 · 크기는 POST 로 보낸다. 화면이 보내는 것은 세션 key 와 그 값뿐.
+// 서버(lib/term-api.mjs)가 화면 글을 상태 연결(/events)에 실어 보내고, 친 키 · 붙여넣기 · 크기는 POST 로 보낸다. 화면이 보내는 것은 세션 key 와 그 값뿐.
 // 그리기는 xterm.js(public/vendor/xterm) — 처음 열 때만 불러온다. 닫힘 · 잠김 · 로그아웃이면 그려 둔 글자까지 지운다(가림막)
 const TERM_FONT = 13, TERM_FONT_MIN = 10; // 남의 크기를 따라야 할 때 여기까지만 줄이고, 그래도 넘치면 스크롤
 const TERM_PASTE_MAX = 64 * 1024; // 서버의 입력 상한과 같다
-const TERM_RETRY = 5; // 연결이 끊기면(서버 다시 켜기 · 못 따라감) 1초 간격으로 다시 붙는 횟수
-let term = null; // 열린 창 { key, x: xterm, reader, queue, sending, cell }
+const TERM_RETRY = 5; // 서버가 다시 켜졌을 때 1초 간격으로 다시 여는 횟수
+let term = null; // 열린 창 { key, x: xterm, queue, sending, cell, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
 
 // ---------- 순수한 부분(test/term-ui.test.mjs) ----------
 // 카드를 누르면 터미널로 열 세션인가: 켜 두었고 · tmux 로 띄웠고 · 안 끝났고 · 잠기지 않음. 아니면 전처럼 대화 패널
@@ -49,13 +49,13 @@ async function openTermView(key) {
     fontSize: TERM_FONT, fontFamily: color('--mono'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
     theme: { background: color('--term-bg'), foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
   });
-  const me = term = { key, x, reader: null, queue: [], sending: false, cell: null };
+  const me = term = { key, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };
   x.open($('#tv-b'));
   termGuard(x);
   me.cell = termCell(x);
   x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O') termSend(me, d); }); // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다)
   x.focus();
-  termRead(me);
+  termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
 }
 
 // 그린 글자 · 지난 줄 · 못 보낸 입력까지 버린다
@@ -64,7 +64,7 @@ function closeTermView() {
   if (!me) return;
   term = null;
   me.queue.length = 0;
-  me.reader?.cancel().catch(() => {});
+  termLeave(me);
   me.x.dispose();
   $('#tv-b').replaceChildren();
   $('#tv-t').textContent = $('#tv-note').textContent = '';
@@ -73,62 +73,63 @@ function closeTermView() {
 }
 
 // ---------- 화면 받기 ----------
-async function termRead(me) {
-  const q = `?key=${encodeURIComponent(me.key)}`;
-  for (let left = TERM_RETRY; term === me && left > 0; left -= 1) {
-    try {
-      const res = await apiFetch(`/api/term/stream${q}`);
-      if (me.reader && [404, 409].includes(res.status)) throw new Error('not yet'); // 다시 켜진 서버가 아직 세션 목록을 못 읽음
-      if (!res.ok) { const text = await res.text(); if (term === me) { closeTermView(); toast(text); } return; }
-      me.reader = res.body.getReader();
-      if (term !== me) { me.reader.cancel(); return; }
-      left = TERM_RETRY;
-      termFit(me);
-      let rest = '';
-      const dec = new TextDecoder();
-      for (;;) {
-        const { done, value } = await me.reader.read();
-        if (done || term !== me) break;
-        const lines = (rest + dec.decode(value, { stream: true })).split('\n');
-        rest = lines.pop();
-        for (const l of lines) if (await termShow(me, JSON.parse(l))) return;
-      }
-    } catch { /* 서버가 꺼졌거나 끊김 — 다시 붙는다. 로그인이 끝났으면 apiFetch 가 안내를 띄웠다 */ }
-    if (term !== me) return;
-    if (loginShown) break; // 01-core
-    $('#tv-note').textContent = t('Reconnecting…');
-    await new Promise((r) => setTimeout(r, 1000));
+// 화면 글은 상태 연결(17-live.js)로 같이 온다. 연결마다 새 번호가 오고(live-hello), 열기 · 닫기는 그 번호로 한 줄로 보낸다 —
+// 닫자마자 다시 열어도 앞의 닫기가 새 것을 닫지 않게
+let termLine = Promise.resolve();
+const termInLine = (fn) => (termLine = termLine.then(fn, fn));
+const termOpen = (me) => termInLine(async () => {
+  const on = () => term === me && liveLink && !loginShown && !document.hidden;
+  for (let left = TERM_RETRY; on() && left > 0; left -= 1) {
+    me.live = true; // 이보다 먼저 온 글은 방금 닫은 창의 것
+    const res = await termPost(me, 'open').catch(() => null);
+    if (!on()) break;
+    if (res?.ok) { termFit(me); return; }
+    if (res?.status === 410) { connect(); return; } // 번호가 이 로그인 것이 아니다 — 새로 연결하면 다시 연다
+    if (res?.status === 423) { closeTermView(); select(me.key); return; }
+    if (res && !(me.seen && [404, 409].includes(res.status))) { const text = await res.text(); if (term === me) { closeTermView(); toast(text); } return; }
+    await new Promise((r) => setTimeout(r, 1000)); // 다시 켜진 서버가 아직 세션 목록을 못 읽음
   }
-  if (term === me) { closeTermView(); toast(t('The terminal connection was lost')); }
-}
+  if (term === me && loginShown) closeTermView();
+  else if (on()) { closeTermView(); toast(t('The terminal connection was lost')); }
+});
+const termLeave = (me) => { me.live = false; const id = liveLink; if (id) termInLine(() => termPost(me, 'close', { id }).catch(() => {})); };
+window.addEventListener('live-hello', () => { if (term) termOpen(term); });
+window.addEventListener('live-term', ({ detail: m }) => { const me = term; if (me?.live && me.key === m.key) me.line = me.line.then(() => termShow(me, m)); });
+// 끊기면 다시 붙을 때까지 그대로 두고 알린다. 로그인이 끝난 것이면 글자까지 지운다
+window.addEventListener('live-lost', () => {
+  if (loginShown) closeTermView(); else if (term) { term.live = false; $('#tv-note').textContent = t('Reconnecting…'); }
+});
+// 안 보이는 탭은 화면 글을 받지 않는다 — 다시 보이면 새 화면부터
+document.addEventListener('visibilitychange', () => { if (term) (document.hidden ? termLeave : termOpen)(term); });
 
-// 메시지 하나 → 끝이면 true. 크기가 바뀌는 새 화면(snap)은 앞에 쓴 글이 다 그려진 뒤에
+// 메시지 하나. 크기가 바뀌는 새 화면(snap)은 앞에 쓴 글이 다 그려진 뒤에
 async function termShow(me, m) {
+  if (term !== me) return;
   if (m.t === 'end') {
     closeTermView();
     if (m.why === 'login') loginNeeded(); else if (m.why === 'locked') select(me.key); else toast(t('This terminal has ended'));
-    return true;
+    return;
   }
   const bytes = Uint8Array.from(atob(m.d), (c) => c.charCodeAt(0));
   if (m.t === 'snap') {
     await new Promise((r) => me.x.write('', r));
-    if (term !== me) return true;
+    if (term !== me) return;
+    me.seen = true;
     $('#tv-note').textContent = '';
     me.x.reset();
     me.x.options.fontSize = termFont(me.cell, termBox(), m.cols, m.rows);
     me.x.resize(m.cols, m.rows);
   }
   me.x.write(bytes);
-  return false;
 }
 
 // ---------- 보내기 ----------
-const termPost = (me, kind, body) => api(`/api/term/${kind}?key=${encodeURIComponent(me.key)}`, body);
+const termPost = (me, kind, body) => apiFetch(`/api/term/${kind}?key=${encodeURIComponent(me.key)}`, { method: 'POST', body: JSON.stringify({ id: liveLink, ...body }) });
 async function termSend(me, d, paste) {
   termQueue(me.queue, d, paste);
   if (me.sending) return;
   me.sending = true;
-  try { while (term === me && me.queue.length) await termPost(me, 'input', me.queue.shift()); }
+  try { while (term === me && me.queue.length) { const res = await termPost(me, 'input', me.queue.shift()); if (!res.ok) throw new Error(await res.text()); } }
   catch (err) { me.queue.length = 0; if (term === me) toast(err.message); } // 못 보낸 뒤의 키만 나중에 들어가지 않게 같이 버린다
   me.sending = false;
 }

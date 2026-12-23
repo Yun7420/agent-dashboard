@@ -2,6 +2,7 @@
 // 끊기면: 서버가 꺼져 있는 동안은 브라우저가 알아서 다시 시도한다(「재연결 중…」).
 // 로그인이 안 됐거나 지났으면 403 → 브라우저가 멈추므로, 이유를 확인해 안내하거나(403) 잠시 뒤 새로 연결한다(01-core.js 의 sseOnError · probeVerdict)
 let liveES = null;
+let liveLink = null; // 이 연결의 번호(서버가 hello 로 준다) — 터미널을 열고 닫을 때 단다
 // 연결 상태는 끊겼을 때만 머리에 경고로 보인다(잘 붙어 있으면 아무것도 안 보임)
 const connState = (cls, text) => { $('#conn').innerHTML = `<span class="dot-s ${cls}"></span>${text}`; $('#conn').title = text; $('#conn').hidden = cls === 'live'; };
 // 서버는 보통 바뀐 세션만 담은 patch 를 보낸다(lib/live-feed.mjs) — order 순서대로 지난 상태와 합친다. links · usage · restore · firstPrompts · modelIds 는 없으면 그대로.
@@ -17,9 +18,12 @@ function applyPatch(prev, d) {
 }
 function connect() {
   liveES?.close();
+  liveLink = null;
   const es = (liveES = new EventSource(`/events?lang=${LANG}`)); // 로그인 쿠키가 같이 간다(주소에 비밀을 싣지 않음)
   es.onopen = () => connState('live', t('Live'));
   es.onerror = () => {
+    liveLink = null;
+    window.dispatchEvent(new Event('live-lost'));
     if (loginShown) { es.close(); connState('waiting', t('Login needed')); return; }
     connState('waiting', t('Reconnecting…'));
     if (sseOnError(es.readyState, EventSource.CLOSED) !== 'probe') return;
@@ -27,10 +31,13 @@ function connect() {
       .then((r) => r.status, () => 0) // 서버가 아직 안 켜졌으면 0
       .then((status) => {
         if (es !== liveES) return; // 그사이 새로 연결했으면 그대로
-        if (probeVerdict(status) === 'gone') { loginNeeded(); connState('waiting', t('Login needed')); }
+        if (probeVerdict(status) === 'gone') { loginNeeded(); connState('waiting', t('Login needed')); window.dispatchEvent(new Event('live-lost')); }
         else setTimeout(() => es === liveES && connect(), 3000);
       });
   };
+  // 터미널 창 몫(28-term.js): 이 연결의 번호 · 화면 글
+  es.addEventListener('hello', (e) => { if (es !== liveES) return; liveLink = JSON.parse(e.data).id; window.dispatchEvent(new Event('live-hello')); });
+  es.addEventListener('term', (e) => { if (es === liveES) window.dispatchEvent(new CustomEvent('live-term', { detail: JSON.parse(e.data) })); });
   es.onmessage = (e) => {
     const next = applyPatch(state, JSON.parse(e.data));
     if (!next) { connect(); return; }

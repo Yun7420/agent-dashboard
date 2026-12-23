@@ -111,7 +111,7 @@ const liveIdSet = () => (feed.latest() ? new Set(feed.latest().sessions.filter((
 
 // ---------- 2초 틱: 상태 → 바뀐 것만 SSE (lib/live-feed.mjs) ----------
 // 만든 직후 · 보내기 전에: 알림, 재시동 복구(재시동 전 목록 중 지금 없는 세션을 알리고 떠 있는 tmux 목록을 저장 — 이 순서여야 첫 틱이 재시동 전 목록을 덮지 않는다)
-const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 — 잠긴 세션은 이름 · 상태 · CPU 만
+const feed = createLiveFeed({ onOpen: (...a) => term.link(...a), view: lock.view, // 밖으로(SSE) 보내는 판 — 잠긴 세션은 이름 · 상태 · CPU 만
   buildState,
   afterBuild(latest) {
     notify.tick(lock.forNotify(latest.sessions)); // 잠긴 세션 알림은 「잠긴 세션」으로만
@@ -124,7 +124,7 @@ const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 �
 });
 
 // 터미널 창(시험, lib/term-api.mjs). 끌 때 tmux 창 크기를 되돌릴 틈을 준 뒤 같은 신호로 다시 끝낸다(끝난 이유가 그대로 남게)
-const term = createTermApi({ demo: DEMO, demoTerm: demo.demoTerm, findSession, loggedIn: auth.loggedIn, deniedFor: lock.deniedFor });
+const term = createTermApi({ demo: DEMO, open: DEMO ? demo.demoTermOpen : undefined, findSession, loggedIn: auth.loggedIn, loginOf: auth.loginOf, deniedFor: lock.deniedFor });
 for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => term.closeAll().finally(() => process.kill(process.pid, sig)));
 
 // ---------- HTTP: 보안 입구 · 경로 표 ----------

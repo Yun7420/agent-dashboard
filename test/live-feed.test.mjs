@@ -119,7 +119,7 @@ test('changes: SSE 엔 표식만(처음 · 틱 · 영어 탭 모두), 본문은 
 // 점검 P3: 틱은 바뀐 세션만(patch). 화면(17-live.js 의 applyPatch)이 합친 상태가 새로 연 탭이 받는 전체와 늘 같아야 한다.
 // 전체를 다시 받는 길(처음 연결 · invalidate · 머리 바뀜 · 못 보낸 틱 뒤)도 여기서 확인
 test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(추가 · 사라짐 · 순서 · links · usage, 한국어 · 영어 탭), 전체를 다시 받는 길', async () => {
-  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} }, window: { addEventListener() {} }, updateAgo() {} }));
+  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} addEventListener() {} }, window: { addEventListener() {} }, updateAgo() {} }));
   const applyPatch = run('applyPatch');
   const S = (key, status, extra = {}) => ({ key, status, title: key, changes: null, ...extra });
   let st = { sessions: [S('a', 'idle'), S('b', 'idle'), S('c', 'working')], links: [], usage: { five: 10 }, restore: null, firstPrompts: [], sysload: null }; // 실제 상태처럼 firstPrompts 는 늘 목록(lib/state.mjs) · sysload 는 켠 직후 null(lib/sysload.mjs)
@@ -184,7 +184,7 @@ test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(
 
 // B2: 넣지 못한 첫 프롬프트(firstPrompts)는 새로 연 탭만이 아니라 **이미 열린 연결**이 틱으로 받아야 한다(못 받으면 30분 뒤 글이 사라졌다)
 test('firstPrompts: 열린 연결이 틱(patch)으로 받고, 세션이 안 바뀐 다음 patch 에도 화면이 합친 값이 남는다 · 지워지면 빈 목록이 간다', async () => {
-  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} }, window: { addEventListener() {} }, updateAgo() {} }));
+  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} addEventListener() {} }, window: { addEventListener() {} }, updateAgo() {} }));
   const applyPatch = run('applyPatch');
   let st = { sessions: [{ key: 'claude:a', status: 'idle', title: 'a' }], links: [], usage: null, restore: null, firstPrompts: [], modelIds: { opus: 'claude-opus-5-6' } };
   const feed = createLiveFeed({ buildState: async () => ({ generatedAt: 'g', host: 'h', home: '/h', tools: [], ...structuredClone(st) }), scanMs: 60_000 });

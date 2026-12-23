@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 const any = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'dataset' ? {} : any()), set: () => true, apply: () => any() });
-const { run } = loadFront(['28-term.js'], browserStub({ $: any, window: { addEventListener() {} }, setTimeout, clearTimeout }));
+const on = {}; // 화면이 건 듣기: 이름 → 함수
+const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
+const doc = { querySelector: () => null, hidden: false, ...listen };
+const { run, ctx } = loadFront(['28-term.js'], browserStub({ $: any, window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('기본은 꺼짐. 켜면 tmux 세션만 — tmux 밖 · 끝남 · 잠김은 대화 패널', () => {
@@ -35,4 +38,31 @@ test('막는 것: 저절로 답하기 · 클립보드(52) · 링크(8)', () => {
   run('termGuard')({ parser });
   assert.ok(got.every((g) => g[2] === true));
   assert.deepEqual(got.map((g) => g[1]), ['c', '>c', '=c', 'n', '?n', '>q', '$p', '?$p', 't', '$q', 4, 8, 10, 11, 12, 52]);
+});
+
+test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫기 · 다시 보이면 열기 · 번호가 거절되면 새로 연결 · 잠겼으면 닫고 잠긴 화면', async () => {
+  const sent = [], did = [];
+  let status = 200;
+  Object.assign(ctx, { liveLink: null, loginShown: false, connect: () => { did.push('connect'); ctx.liveLink = null; }, select: (k) => did.push(k), focusNode() {}, toast: (m) => did.push(m),
+    apiFetch: async (p, { body }) => { sent.push([p.split(/[/?]/)[3], JSON.parse(body).id]); return { ok: status === 200, status, text: async () => 'x' }; } });
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  const take = async () => { await settle(); return sent.splice(0).filter(([k]) => k !== 'size'); };
+  run("term = { key: 'k', x: { dispose() {} }, queue: [], cell: { w: 8, h: 16 }, line: Promise.resolve() }");
+  const tab = (hidden) => { doc.hidden = hidden; on.visibilitychange(); };
+  tab(false);
+  assert.deepEqual(await take(), []); // 아직 번호가 없다
+  ctx.liveLink = 'n1'; on['live-hello']();
+  assert.deepEqual(await take(), [['open', 'n1']]);
+  tab(true);
+  assert.deepEqual(await take(), [['close', 'n1']]);
+  assert.equal(run('term.live'), false);
+  ctx.liveLink = 'n2'; on['live-hello'](); // 안 보이는 동안 다시 연결됨
+  assert.deepEqual(await take(), []);
+  tab(true); tab(false); // 닫기가 늦어도 열기가 마지막
+  assert.deepEqual(await take(), [['close', 'n2'], ['open', 'n2']]);
+  status = 410; on['live-hello']();
+  assert.deepEqual([await take(), did.splice(0)], [[['open', 'n2']], ['connect']]);
+  status = 423; ctx.liveLink = 'n3'; on['live-hello']();
+  await settle();
+  assert.deepEqual([did, run('term')], [['k'], null]);
 });
