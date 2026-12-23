@@ -145,7 +145,7 @@ $('#d-search').addEventListener('input', () => {
 function closeDrawer() {
   const key = selected, inside = $('#drawer').contains(document.activeElement);
   clearTimeout(paneTimer); $('#drawer').classList.remove('open'); $('#drawer').inert = true; selected = null; renderList(); renderGraph();
-  if (inside) document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus();
+  if (inside) { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); } // 둘 중 보이는 쪽만 받는다
 }
 $('#drawer').addEventListener('fold', closeDrawer);
 $('#fold-panel').addEventListener('click', closeDrawer); // 좁은 화면(패널이 화면을 덮음)에서만 보이는 ⋯ 메뉴 항목

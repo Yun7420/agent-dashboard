@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadFront, browserStub } from './_helpers/vm.mjs';
+import { loadFront, browserStub, readFront } from './_helpers/vm.mjs';
 
 // 오래 보는 화면이라 계속 깜빡이거나 움직이는 효과는 두지 않는다 — 애니메이션은 한 번만, 「동작 줄이기」면 그것도 끈다(12-narrow.css).
 // 예외는 진행 표시(로딩 고리)뿐: 멈춰 있으면 「작업 중」이 멈춘 것처럼 보인다
@@ -23,12 +23,35 @@ test('움직임: 끝없는 애니메이션은 로딩 표시(허용 목록)만 ·
 });
 
 test('단축키: 포커스가 세션 카드(role=button)면 Enter 는 카드 몫(키보드로 고른 다른 카드를 열지 않게), j/k 는 그대로', () => {
-  const ignoreKey = loadFront(['20-keys.js'], { document: { addEventListener() {} } }).run('ignoreKey');
+  const ignoreKey = loadFront(['20-keys.js'], { document: { addEventListener() {} }, $: () => ({ addEventListener() {} }) }).run('ignoreKey');
   const card = { tagName: 'DIV', getAttribute: (n) => (n === 'role' ? 'button' : null) };
   const div = { tagName: 'DIV', getAttribute: () => null };
   assert.equal(ignoreKey({ key: 'Enter', keyCode: 13 }, card, false), true);
   assert.equal(ignoreKey({ key: 'Enter', keyCode: 13 }, div, false), false);
   assert.equal(ignoreKey({ key: 'j', keyCode: 74 }, card, false), false);
+});
+
+// 목록이 창으로 옮겨 가 넓은 화면에서는 Tab 으로 세션에 닿을 길이 없었다(2026-12-23)
+test('조직도 카드: Tab 으로 닿으면 j/k 자리도 그 카드 하나로, Enter · Space 는 누르기 한 번(꾹 누름 · 카드 안 단추는 제외)', () => {
+  const on = {}, clicks = [], shown = [];
+  const node = (key, visible = true) => ({ dataset: { key }, kb: false, classList: { toggle(_, v) { n[key].kb = v; } }, closest() { return this; }, matches: (q) => (q === ':focus-visible' ? visible : q === '.node[data-key]'), dispatchEvent: (e) => clicks.push([key, e.type, e.bubbles]) });
+  const n = { a: node('a'), b: node('b'), m: node('m', false) };
+  const { run } = loadFront(['20-keys.js'], {
+    document: { addEventListener() {}, querySelectorAll: () => Object.values(n) }, $: (q) => ({ addEventListener: (t, f) => { if (q === '#graph') on[t] = f; } }),
+    MouseEvent: class { constructor(type, o) { Object.assign(this, { type }, o); } }, revealSel: (g) => shown.push(g.dataset.key), kbKey: 'a',
+  });
+  on.focusin({ target: n.b });
+  assert.deepEqual([run('kbKey'), n.a.kb, n.b.kb, shown], ['b', false, true, ['b']]);
+  on.focusin({ target: n.m }); // 마우스로 누른 포커스는 강조를 옮기지 않는다
+  assert.equal(run('kbKey'), 'b');
+  let stopped = 0;
+  const press = (key, extra = {}) => on.keydown({ key, target: n.b, preventDefault: () => { stopped += 1; }, ...extra });
+  press('Enter'); press(' '); press(' ', { repeat: true }); press('x'); press('Enter', { target: { matches: () => false } });
+  assert.deepEqual(clicks, [['b', 'click', true], ['b', 'click', true]]);
+  assert.equal(stopped, 3); // 꾹 누른 Space 도 화면을 굴리지 않게 막는다
+  const graph = readFront('03-graph.js');
+  assert.match(graph, /tabindex="0" role="button" aria-label=/);
+  assert.match(graph, /if \(setHtml\(\$\('#viewport'\)[^\n]* && at\) focusNode\(at\)/); // 2초마다 다시 그려도 자리를 잃지 않게
 });
 
 // 입력 칸 · select · textarea 는 모두 읽기 프로그램이 읽을 이름이 있어야 한다(placeholder · title 만으로는 부족) — 새 작업 창 label 넷이 칸과 따로 놀았다(2026-12-07)

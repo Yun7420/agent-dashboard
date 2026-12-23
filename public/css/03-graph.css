@@ -29,8 +29,10 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node.ended rect { stroke: color-mix(in srgb, var(--ink) 6%, transparent); }
 .node.background rect { stroke: color-mix(in srgb, var(--working) 55%, transparent); stroke-dasharray: 4 3; }
 .node.ended text { opacity: .45; }
-.node.kb:not(.sel) > rect { stroke: var(--accent); stroke-width: 1.8; } /* 키보드(j/k)로 짚은 세션(패널이 닫혀 있을 때) — 고른 세션과 같은 테두리, 빛은 없이 */
+.node.kb:not(.sel, :focus-visible) > rect { stroke: var(--accent); stroke-width: 1.8; } /* 키보드(j/k)로 짚은 세션(패널이 닫혀 있을 때) — 고른 세션과 같은 테두리, 빛은 없이 */
 .node.sel rect { stroke: var(--accent); stroke-width: 1.8; filter: var(--node-shadow) drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 30%, transparent)); } /* 고른 세션: 강조 테두리 + 바깥 빛 한 겹 */
+.node:focus { outline: none; } /* 크롬은 SVG 를 마우스로 눌러도 파란 네모를 그린다. Tab 으로 닿은 카드는 카드 테두리 하나를 굵게 — 고른 세션(1.8)과도 구분 */
+.node:focus-visible > rect { stroke: var(--accent); stroke-width: 3; }
 .node text { fill: var(--text); font: 600 var(--fs-sm) var(--sans); }
 /* 물 채우기(02-water.js 의 waterSvg): 글자 대비가 그대로이게 아주 흐리게, 차오를 때만 0.5초 */
 .node .water { fill: color-mix(in srgb, var(--ok) 6%, transparent); transform: translateY(var(--y)); }

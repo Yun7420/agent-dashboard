@@ -69,6 +69,7 @@ function closeTermView() {
   $('#tv-b').replaceChildren();
   $('#tv-t').textContent = $('#tv-note').textContent = '';
   if ($('#term-view').open) $('#term-view').close();
+  focusNode(me.key); // 여는 동안 조직도가 다시 그려져 브라우저가 돌려줄 카드가 없다
 }
 
 // ---------- 화면 받기 ----------

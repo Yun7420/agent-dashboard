@@ -1,5 +1,4 @@
-// 가운데 조직도
-// 트리: 이 컴퓨터 → 도구 → 프로젝트 → 세션 → 서브에이전트
+// 가운데 조직도. 트리: 이 컴퓨터 → 도구 → 프로젝트 → 세션 → 서브에이전트
 function buildTree() {
   const root = { kind: 'root', label: state.host.replace(/\.local$/, ''), children: [] };
   for (const tool of state.tools) {
@@ -68,7 +67,7 @@ function layout(node, depth = 0, x0 = 0) {
 }
 
 function fit(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
-
+const focusNode = (key) => document.querySelector(`#graph .node[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true });
 function renderGraph() {
   if (!state) return; const tree = buildTree(); // 첫 상태 전(0 키 · 창 크기 바꿈 · 더블클릭 · 정렬)엔 그릴 것이 없다
   $('#empty').hidden = tree.children.length > 0;
@@ -97,14 +96,15 @@ function renderGraph() {
     const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].join(' ');
     const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4); // 12px 글자 기준 — 이름은 가운데, 왼쪽 위 종류 표식 자리만큼 양쪽을 비운다
     const subMax = Math.floor((n.w - 12) / 6.4), r = nodeRows(n); // 10px · 줄 자리(02-water, 물낯 선 구멍과 같은 자리)
-    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
+    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.label)} · ${STATUS_KO[n.status]}${n.key === selected ? ` · ${t('open')}` : ''}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
       ${n.load && !n.ctx ? `<title>${esc(n.load.tip)}</title>` : ''}<rect width="${n.w}" height="${n.h}" rx="10"/>${n.ctx ? waterSvg(n) : ''}${n.tool ? kmarkSvg(n.tool, 14, 14) : ''}
       <text x="${n.w / 2}" y="${r.label}" text-anchor="middle" font-weight="700">${esc(fit(n.label, max))}</text>
       ${n.sub ? `<text class="t2" x="${n.w / 2}" y="${r.sub}" text-anchor="middle">${esc(fit(String(n.sub).toUpperCase(), subMax))}</text>` : ''}${n.load ? ['cpu', 'mem'].map((k) => `<text class="ld ${n.load.hot === k ? 'hot' : ''}" x="${n.w / 2}" y="${r[k]}" text-anchor="middle">${esc(fit(n.load[k], subMax))}</text>`).join('') : ''}
     </g>`;
   };
   walk(tree);
-  setHtml($('#viewport'), edges + nodes + drawLinks(tree));
+  const at = document.activeElement?.closest?.('#graph .node[data-key]')?.dataset.key; // 다시 그리면 사라지는 키보드 위치를 같은 카드로
+  if (setHtml($('#viewport'), edges + nodes + drawLinks(tree)) && at) focusNode(at);
   if (!view.init) autoFit(tree);
   applyView();
 }

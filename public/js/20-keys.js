@@ -26,7 +26,7 @@ function moveCursor(dir) {
   // 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
   const cards = [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
   const open = $('#drawer').classList.contains('open');
-  const focused = document.activeElement?.closest?.('#list .card')?.dataset.key; // Tab 으로 카드에 있으면 거기서부터
+  const focused = document.activeElement?.closest?.('#list .card, #graph .node')?.dataset.key; // Tab 으로 카드에 있으면 거기서부터
   const next = nextKey(cards.map((c) => c.dataset.key), focused ?? (open ? selected : kbKey ?? selected), dir);
   if (!next) return;
   kbKey = next;
@@ -77,3 +77,16 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && !document.querySelector('#dir-menu.show, #more-menu.show, #d-meta.show, #app-menu.show, #limits-pop.show, #tip.show')) done = approveKey('Escape');
   if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
+// 조직도 카드: Tab 으로 닿으면 j/k 자리도 그 카드로(테두리 하나) · 가려진 카드면 조직도를 옮기고, Enter · Space 는 누르기와 같다
+$('#graph').addEventListener('focusin', (e) => {
+  const g = e.target.closest('.node[data-key]');
+  if (!g?.matches(':focus-visible')) return;
+  kbKey = g.dataset.key;
+  document.querySelectorAll('#graph .node[data-key]').forEach((n) => n.classList.toggle('kb', n === g));
+  revealSel(g);
+});
+$('#graph').addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches('.node[data-key]')) return;
+  e.preventDefault();
+  if (!e.repeat) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+});
