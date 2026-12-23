@@ -50,14 +50,3 @@ test('하루 토큰: 로컬 자정 경계 · 중복 · 메인과 서브에이전
   assert.deepEqual(sum.subTokens, { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10 });
   assert.equal(sum.prompts, 1);
 });
-
-test('마지막 자동 요약: 앞 응답보다 절반 넘게 줄어든 마지막 응답 시각(중복 · usage 없는 줄 제외)', async () => {
-  const s = transcript([
-    { type: 'user', timestamp: at(9), message: { role: 'user', content: '요청' } },
-    asst('a', U(1, 5, 100000, 1000), at(9)), asst('a', U(1, 5, 100000, 1000), at(9)),
-    asst('b', U(1, 5, 180000, 2000), at(10)),
-    asst('c', U(1, 5, 20000, 500), at(11)), // 요약 뒤
-    { type: 'assistant', timestamp: at(12), message: { id: 'n', content: [] } }, // usage 없음
-  ]);
-  assert.equal(await claude.lastCompact(s), Date.parse(at(11)));
-});

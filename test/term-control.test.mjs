@@ -1,0 +1,379 @@
+// 터미널 창의 tmux 연결(lib/term-control.mjs · term-api.mjs): 글 읽기는 단위로, 나머지는 따로 띄운 진짜 tmux 서버(임시 소켓)의 셸로.
+// 사용자의 tmux 서버에는 닿지 않는다. tmux 가 없거나 3.2 보다 낮으면 진짜 tmux 시험은 건너뛴다
+import { test, after, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpDir } from './_helpers/tmp.mjs';
+import { until, wait } from './_helpers/until.mjs';
+
+// ---------- 진짜 tmux ----------
+let ver = 0;
+try { ver = Number(execFileSync('tmux', ['-V']).toString().match(/(\d+\.\d+)/)[1]); } catch {}
+const skip = ver >= 3.2 ? false : 'tmux 3.2 이상이 없음';
+const env = { ...process.env, LANG: 'C', LC_ALL: 'C', TMUX: '/nope,1,0', TMUX_PANE: '%9' }; // launchd 처럼 LANG 없이, tmux 안에서 켠 서버처럼
+const SOCK = path.join(tmpDir('adt-'), 's');
+process.env.DASHBOARD_TMUX_SOCKETS = SOCK;
+const clean = { ...process.env, SHELL: '/bin/sh' }; delete clean.TMUX; delete clean.TMUX_PANE; // sh: 내 셸 설정(zsh)을 읽느라 바쁠 때 창이 몇 초씩 늦게 뜬다
+const T = (...a) => execFileSync('tmux', ['-S', SOCK, '-f', '/dev/null', ...a], { env: clean, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+const target = (pane) => `${SOCK}\t${pane}`;
+let n = 0;
+const session = (cmd, x = 90, y = 20) => T('new-session', '-d', '-P', '-F', '#{pane_id}', '-x', String(x), '-y', String(y), '-s', `t${n += 1}`, cmd);
+const alive = (pane) => T('list-panes', '-a', '-F', '#{pane_id}').split('\n').includes(pane);
+const sizeOf = (pane) => T('display-message', '-p', '-t', pane, '#{window_width}x#{window_height}');
+const clients = () => T('list-clients', '-F', '#{client_pid} #{client_control_mode}').split('\n').filter((l) => l.endsWith(' 1')).map((l) => l.split(' ')[0]);
+let keep = null; // 서버가 꺼지지 않게 세션 하나
+if (!skip) keep = session('cat');
+const servers = []; // 시험이 중간에 실패해도 닫는다 — 안 그러면 끝나지 않고 매달린다
+// 시험 하나가 실패해도 그 연결이 남아 다음 시험의 개수까지 틀리지 않게, 매번 닫고 정리를 기다린다(그래도 남으면 끈다 — 이 임시 소켓에 붙은 것만)
+afterEach(async () => { for (const v of servers.splice(0)) { v.closeAllConnections(); v.close(); } if (!skip && !await until(() => !clients().length, 2000)) for (const pid of clients()) process.kill(Number(pid)); });
+after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
+// 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
+const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
+const { createTermApi, MAX_SESSIONS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
+
+test('control mode 글 읽기: 8진수 풀기 · 조각난 줄 · 우리 답만 · 답 안의 가짜 %end 는 글', () => {
+  assert.equal(unescape('a\\033[1m\\134\\015\\012').toString(), 'a\x1b[1m\\\r\n');
+  assert.equal(unescape(Buffer.from('한').toString('latin1')).toString(), '한');
+  const got = [];
+  const parse = createParser({ output: (p, b) => got.push([p, b.toString()]), block: (l, bad) => got.push([l, bad]), event: (n, r) => got.push([n, ...r]) });
+  const text = '%begin 1 2 0\nnot mine\n%end 1 2 0\n%output %3 a b\\015\n%begin 1 5 1\n%end 9 9 1\n%output %3 x\n%end 1 5 1\n%begin 1 6 1\nno\n%error 1 6 1\n%exit\n';
+  for (const c of text) parse(Buffer.from(c));
+  assert.deepEqual(got, [['%3', 'a b\r'], [['%end 9 9 1', '%output %3 x'], false], [['no'], true], ['%exit']]);
+});
+
+const info = (alt) => [`10 2 3 1 ${alt} 0 1 1 1 0 0 0 0 0 0 1 1`];
+test('처음 화면: 배경색이 다음 줄로 번지지 않게 끄고 다시 켬 · 전체 화면 앱은 지난 줄 뒤에 다른 화면으로', () => {
+  const a = snapshot([info(0), ['\x1b[41mred', 'still\x1b[0m', 'x'], ['\\033[']]);
+  assert.deepEqual([a.cols, a.rows, a.alt], [10, 2, false]);
+  const t = a.data.toString();
+  assert.ok(t.includes('\x1b[41mred\x1b[0m\r\n\x1b[41mstill\x1b[0m\x1b[0m\r\nx'), JSON.stringify(t));
+  assert.ok(t.includes('\x1b[2;4H') && t.includes('\x1b[?1003h') && t.includes('\x1b[?1006h') && t.endsWith('\x1b['));
+  const b = snapshot([info(1), ['old', 'A', 'B'], ['']]).data.toString();
+  assert.ok(b.indexOf('old') < b.indexOf('\x1b[?1049h') && b.indexOf('\x1b[?1049h') < b.indexOf('A\x1b[0m\r\nB'));
+});
+
+test('지난 줄의 색: 지금 켜진 것만 다음 줄로 잇는다 — 줄이 많아도 첫 화면이 불어나지 않는다', () => {
+  const two = (codes) => snapshot([info(0), [codes, 'next'], ['']]).data.toString().match(/\r\n(.*?)next/s)[1];
+  assert.equal(two('\x1b[1m\x1b[32ma\x1b[39m'), '\x1b[1m');
+  assert.equal(two('\x1b[1;4;38;5;12m\x1b[48;2;1;2;3ma\x1b[31mb'), '\x1b[1;4;31;48;2;1;2;3m');
+  assert.equal(two('\x1b[4:3m\x1b[58:5:9m\x1b[95m\x1b[101ma\x1b[59m'), '\x1b[4:3;95;101m');
+  assert.equal(two('\x1b[1;2;3;4;5;7;8;9;53ma\x1b[22;23;24;25;27;28;29;55m'), '');
+  assert.equal(two('\x1b[31;42ma\x1b[0;7mb'), '\x1b[7m');
+  assert.equal(two('\x1b[31ma\x1b[m'), '');
+  const big = snapshot([info(0), Array(2000).fill('\x1b[32mline\x1b[39m ---'), ['']]).data.length;
+  assert.ok(big < 2000 * 40, `${big}`);
+});
+
+const textOf = (msgs) => Buffer.concat(msgs.filter((m) => m.d).map((m) => Buffer.from(m.d, 'base64'))).toString();
+
+test('붙는 순간 쏟아지는 출력: 처음 화면과 그 뒤 출력 사이에 빠진 줄도 겹친 줄도 없다', { skip }, async () => {
+  for (let round = 0; round < 6; round += 1) {
+    const pane = session('i=0; while [ $i -lt 6000 ]; do i=$((i+1)); echo N$i.; done; cat', 90, 20);
+    await wait(round * 7); // 쏟아지는 중 서로 다른 때에 붙는다
+    const msgs = [];
+    const ctl = await openControl({ target: target(pane), env });
+    ctl.add((m) => msgs.push(m));
+    assert.ok(await until(() => textOf(msgs).includes('N6000.'), 20000));
+    // 처음 화면이 줄 중간에서 끝나면 그 자리에 모드 제어 문자가 낀다(N10 … 27.) — 화면에는 이어져 보이니 빼고 센다
+    const nums = [...textOf(msgs).replace(/\x1b(\[[\d;?]*[A-Za-z]|[>=]|\)0)/g, '').matchAll(/N(\d+)\./g)].map((m) => Number(m[1]));
+    for (let i = 1; i < nums.length; i += 1) assert.equal(nums[i], nums[i - 1] + 1, `${round}: ${nums[i - 1]} 다음 ${nums[i]}`);
+    await ctl.close();
+    assert.ok(alive(pane));
+  }
+});
+
+test('입력은 글자 그대로: 따옴표 · 세미콜론 · 줄바꿈 · 한글 · tmux 명령처럼 생긴 글 — 명령으로 새지 않는다', { skip }, async () => {
+  const out = path.join(tmpDir('adt-'), 'typed');
+  const pane = session(`stty raw -echo; echo ready; exec cat > ${out}`);
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('ready'));
+  const ctl = await openControl({ target: target(pane), env });
+  const evil = `a;b "c" 'd' \\ $HOME #{pid} ~\nkill-server\n; kill-session -t ${pane}\r\n한글 ✅ \x1b[A\x03\t`;
+  ctl.keys(evil);
+  const long = '가나다'.repeat(2000); // 여러 줄로 나뉘어도 글자가 안 깨진다
+  ctl.keys(long);
+  const want = evil + long;
+  assert.ok(await until(() => fs.readFileSync(out, 'utf8').length >= want.length));
+  assert.equal(fs.readFileSync(out, 'utf8'), want);
+  assert.ok(alive(keep) && alive(pane));
+  await ctl.close();
+});
+
+test('크기: 혼자면 창을 맞추고 모두에게 새 화면, 닫으면 열기 전 크기로 · 나뉜 창은 건드리지 않음 · 세션은 그대로', { skip }, async () => {
+  const pane = session('cat', 111, 33);
+  const msgs = [];
+  const ctl = await openControl({ target: target(pane), env });
+  ctl.add((m) => msgs.push(m));
+  ctl.size(70, 15);
+  assert.ok(await until(() => msgs.some((m) => m.t === 'snap' && m.cols === 70 && m.rows === 15)));
+  await ctl.close();
+  assert.equal(sizeOf(pane), '111x33');
+  assert.ok(alive(pane) && !clients().length);
+  T('split-window', '-t', pane, 'cat');
+  const split = await openControl({ target: target(pane), env });
+  split.size(70, 15);
+  await split.settle();
+  assert.equal(sizeOf(pane), '111x33');
+  await split.close();
+});
+
+test('전체 화면 앱이 끝나면 그 아래 원래 화면을 다시 받는다 · 세션이 끝나면 onEnd', { skip }, async () => {
+  const pane = session("echo UNDER; printf '\\033[?1049hFULL'; read x; printf '\\033[?1049l'; read y");
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('FULL'));
+  const msgs = [];
+  let ended = 0;
+  const ctl = await openControl({ target: target(pane), env, onEnd: () => { ended += 1; } });
+  ctl.add((m) => msgs.push(m));
+  await until(() => msgs.length);
+  assert.ok(textOf(msgs).includes('\x1b[?1049h') && !textOf(msgs).includes('UNDER'));
+  ctl.keys('\r');
+  assert.ok(await until(() => msgs.filter((m) => m.t === 'snap').length === 2));
+  assert.ok(textOf(msgs.filter((m) => m.t === 'snap').slice(1)).includes('UNDER'));
+  ctl.keys('\r');
+  assert.ok(await until(() => ended === 1));
+  await ctl.close();
+  assert.equal(ended, 1);
+});
+
+test('아무도 안 붙으면 세션을 없애는 tmux 설정이면 붙지 않는다', { skip }, async () => {
+  const pane = session('cat');
+  T('set-option', '-t', pane, 'destroy-unattached', 'on');
+  if (!alive(pane)) return; // 켜는 순간 사라지는 판도 있다
+  await assert.rejects(openControl({ target: target(pane), env }), (e) => e.refuse === true);
+});
+
+// ---------- 입구: 진짜 http 로 ----------
+async function serve(sessions, extra = {}) {
+  const gate = { login: true, locked: false };
+  const api = createTermApi({ findSession: (k) => sessions[k] ?? null, loggedIn: () => gate.login, loginOf: (q) => q.headers['x-login'], deniedFor: () => () => gate.locked, checkMs: 50, open: (o) => openControl({ ...o, env }), ...extra });
+  const srv = http.createServer((q, r) => (q.url === '/events' ? (r.writeHead(200), api.link(q, r)) : api.route(q, r, new URL(q.url, 'http://x'))));
+  servers.push(srv);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  // 상태 연결 하나(브라우저의 탭 하나): 받은 번호 · 터미널 글
+  const link = (login = 'A') => new Promise((resolve, reject) => {
+    const q = http.get({ port, host: '127.0.0.1', path: '/events', headers: { 'x-login': login } }, (res) => {
+      const v = { login, msgs: [], closed: false, res, cut: () => q.destroy() };
+      let rest = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => {
+        const l = (rest + d).split('\n\n');
+        rest = l.pop();
+        for (const x of l) {
+          const [, ev, data] = x.match(/^event: (\w+)\ndata: (.*)$/s);
+          if (ev === 'hello') { v.id = JSON.parse(data).id; resolve(v); } else v.msgs.push(JSON.parse(data));
+        }
+      });
+      res.on('close', () => { v.closed = true; });
+      res.on('error', () => {});
+    });
+    q.on('error', reject);
+  });
+  const ask = (v, kind, key, body = {}, method = 'POST') => new Promise((resolve, reject) => {
+    const q = http.request({ port, host: '127.0.0.1', method, path: `/api/term/${kind}?key=${key}`, headers: { 'x-login': v.login } }, (res) => { let text = ''; res.on('data', (d) => { text += d; }); res.on('end', () => resolve({ status: res.statusCode, text })); });
+    q.on('error', reject);
+    q.end(method === 'POST' ? JSON.stringify(Array.isArray(body) ? body : { id: v.id, ...body }) : undefined);
+  });
+  const post = async (...a) => (await ask(...a)).status;
+  const open = async (key, login) => { const v = await link(login); v.status = await post(v, 'open', key); return v; };
+  return { api, gate, port, link, ask, open, post, stop: () => { srv.closeAllConnections?.(); srv.close(); } };
+}
+const s = (pane) => ({ status: 'idle', tmux: { target: target(pane) } });
+
+test('두 탭이 한 연결을 같이 본다 · 한 탭을 닫아도 다른 탭은 그대로 · 마지막 탭이 닫히면 연결만 정리 · 바로 다시 열어도 크기를 안다', { skip }, async () => {
+  const pane = session('cat', 100, 30);
+  const w = await serve({ a: s(pane) });
+  const [x, y] = await Promise.all([w.open('a'), w.open('a')]);
+  await until(() => x.msgs.length && y.msgs.length);
+  assert.deepEqual([w.api.count(), clients().length], [1, 1]);
+  assert.equal(await w.post(x, 'size', 'a', { cols: 60, rows: 12 }), 200);
+  assert.ok(await until(() => [x, y].every((v) => v.msgs.some((m) => m.cols === 60))));
+  x.cut();
+  await wait(100);
+  assert.equal(await w.post(y, 'input', 'a', { d: 'still\r' }), 200);
+  assert.ok(await until(() => textOf(y.msgs).includes('still')));
+  y.cut(); // 새로고침: 닫자마자 다시
+  const z = await w.open('a');
+  await until(() => z.msgs.length);
+  z.cut();
+  assert.ok(await until(() => clients().length === 0 && w.api.count() === 0));
+  assert.equal(sizeOf(pane), '100x30');
+  assert.ok(alive(pane));
+  w.stop();
+});
+
+test('빨리 친 키와 붙여넣기의 차례가 섞이지 않는다 · 붙여넣기의 제어 문자는 뺀다', { skip }, async () => {
+  const out = path.join(tmpDir('adt-'), 'typed');
+  const pane = session(`stty raw -echo; echo ready; exec cat > ${out}`);
+  await until(() => T('capture-pane', '-p', '-t', pane).includes('ready'));
+  const w = await serve({ a: s(pane) });
+  const v = await w.open('a');
+  const body = Array.from({ length: 40 }, (_, i) => (i % 5 === 4 ? { d: `[P${i}\x1b\n둘]`, paste: true } : { d: `k${i}.` }));
+  // 한 소켓에 이어 보낸다: 도착 차례는 정해져 있고, 서버는 앞 답을 하기 전에 다음 것을 받는다(요청마다 소켓을 열면 바쁠 때 도착 차례부터 섞인다)
+  net.connect(w.port, '127.0.0.1').on('error', () => {}).end(body.map((b) => { const d = JSON.stringify({ id: v.id, ...b }); return `POST /api/term/input?key=a HTTP/1.1\r\nHost: x\r\nx-login: A\r\ncontent-length: ${Buffer.byteLength(d)}\r\n\r\n${d}`; }).join(''));
+  const want = body.map((b) => (b.paste ? b.d.replace('\x1b', '').replace('\n', '\r') : b.d)).join('');
+  assert.ok(await until(() => fs.readFileSync(out, 'utf8').length >= want.length));
+  assert.equal(fs.readFileSync(out, 'utf8'), want);
+  v.cut();
+  await until(() => clients().length === 0);
+  w.stop();
+});
+
+test('거절: 목록에 없음 · tmux 밖 404, 안 연 세션 409, 틀린 값 400, 너무 큼 413, 너무 많이 열면 429', { skip }, async () => {
+  const panes = Array.from({ length: MAX_SESSIONS + 1 }, () => session('cat'));
+  const w = await serve({ ...Object.fromEntries(panes.map((p, i) => [`k${i}`, s(p)])), plain: { status: 'idle' }, over: { ...s(panes[0]), status: 'ended' } });
+  for (const k of ['none', 'plain', 'over']) assert.equal((await w.open(k)).status, 404, k);
+  const v = await w.link();
+  assert.equal(await w.post(v, 'input', 'k0', { d: 'x' }), 409);
+  const vs = [];
+  for (let i = 0; i < MAX_SESSIONS; i += 1) vs.push(await w.open(`k${i}`));
+  assert.equal((await w.open(`k${MAX_SESSIONS}`)).status, 429);
+  for (let i = 1; i < MAX_VIEWERS; i += 1) vs.push(await w.open('k0'));
+  assert.equal((await w.open('k0')).status, 429);
+  assert.ok(vs.every((v) => v.status === 200));
+  for (const b of [{}, { d: 5 }, { d: '' }]) assert.equal(await w.post(vs[0], 'input', 'k0', b), 400);
+  for (const b of [{ cols: 80 }, { cols: '80', rows: 20 }, { cols: 5, rows: 20 }, { cols: 80, rows: 9999 }, { cols: 80.5, rows: 20 }]) assert.equal(await w.post(vs[0], 'size', 'k0', b), 400);
+  assert.equal(await w.post(vs[0], 'input', 'k0', { d: '가'.repeat(30000) }), 413);
+  assert.equal(await w.post(vs[0], 'input', 'k0', { d: 'x'.repeat(200000) }), 413);
+  for (const x of [v, ...vs]) x.cut();
+  assert.ok(await until(() => clients().length === 0));
+  w.stop();
+});
+
+test('보는 도중 잠기거나 로그인이 끝나거나 세션이 끝나면 이유를 보내고 그 터미널만 끝낸다 · 상태 연결과 세션은 그대로', { skip }, async () => {
+  const pane = session('cat'), short = session('read x');
+  const w = await serve({ a: s(pane), b: s(short) });
+  const why = async (v) => { assert.ok(await until(() => v.msgs.at(-1)?.t === 'end')); assert.equal(v.closed, false); const { key, ...end } = v.msgs.at(-1); return end; }; // 상태 연결은 그대로
+  let v = await w.open('a');
+  w.gate.locked = true;
+  assert.deepEqual(await why(v), { t: 'end', why: 'locked' });
+  w.gate.locked = false;
+  v = await w.open('a');
+  w.gate.login = false;
+  assert.deepEqual(await why(v), { t: 'end', why: 'login' });
+  w.gate.login = true;
+  v = await w.open('b');
+  await w.post(v, 'input', 'b', { d: '\r' });
+  assert.deepEqual(await why(v), { t: 'end', why: 'gone' });
+  assert.ok(await until(() => clients().length === 0));
+  assert.ok(alive(pane));
+  w.stop();
+});
+
+test('서버가 갑자기 죽어도(SIGKILL) tmux 연결은 스스로 끝나고 세션은 산다 · 끄기(closeAll)는 크기까지 되돌린다', { skip }, async () => {
+  const pane = session('cat', 100, 30);
+  const code = `import { openControl } from ${JSON.stringify(new URL('../lib/term-control.mjs', import.meta.url).href)};
+    const c = await openControl({ target: ${JSON.stringify(target(pane))} }); c.add(() => {}); c.size(60, 12); await c.settle(); console.log('up'); setInterval(() => {}, 1000);`;
+  const kid = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...env, DASHBOARD_TMUX_SOCKETS: SOCK }, stdio: ['ignore', 'pipe', 'inherit'] });
+  try { // 확인이 실패해도 자식을 끈다 — 살아 있으면 이 파일이 끝나지 않고 매달린다
+    await new Promise((r) => { kid.stdout.once('data', r); kid.once('exit', r); });
+    assert.ok(await until(() => clients().length === 1)); // 앞 시험의 연결이 아직 정리되는 중일 수 있다
+  } finally { kid.kill('SIGKILL'); }
+  assert.ok(await until(() => clients().length === 0));
+  assert.ok(alive(pane));
+  assert.equal(sizeOf(pane), '60x12'); // 되돌릴 틈이 없다 — 다음에 터미널로 붙으면 그 크기로 돌아온다
+  const w = await serve({ a: s(pane) });
+  const v = await w.open('a');
+  await w.post(v, 'size', 'a', { cols: 50, rows: 10 });
+  await until(() => v.msgs.some((m) => m.cols === 50));
+  await w.api.closeAll();
+  assert.equal(sizeOf(pane), '60x12');
+  assert.ok(!v.msgs.some((m) => m.t === 'end')); // 「끝남」이 아니다 — 화면은 서버가 다시 켜지면 다시 붙는다
+  assert.equal(clients().length, 0);
+  w.stop();
+});
+
+test('서버 문구: 영어 판이 있고 실제로 쓰는 글이다', async () => {
+  const { EN_TERM } = await import('../lib/i18n-en-term.mjs');
+  const src = fs.readFileSync('lib/term-api.mjs', 'utf8');
+  for (const k of Object.keys(EN_TERM)) assert.ok(src.includes(`'${k}'`), k);
+});
+
+test('첫 화면이 밀림 한도(1MB)보다 커도 보낸다 — 끊으면 다시 붙어도 또 끊긴다', async () => {
+  const d = 'x'.repeat(3 * 1024 * 1024);
+  const w = await serve({ a: { status: 'idle', tmux: { target: 'x' } } }, { open: async () => ({ add: (send) => { send({ t: 'snap', cols: 1, rows: 1, d }); send({ t: 'out', d: 'y' }); return () => {}; }, close: async () => {} }) });
+  const a = await w.open('a');
+  assert.ok(await until(() => a.msgs.length === 2, 5000));
+  assert.equal(a.msgs[0].d.length, d.length);
+  w.stop();
+});
+
+// ---------- 상태 연결에 싣기 ----------
+const fake = () => { const f = { sends: new Set(), closed: 0, adds: 0 }; f.open = async () => ({ add: (send) => { f.adds += 1; f.sends.add(send); send({ t: 'snap', cols: 1, rows: 1, d: '' }); return () => f.sends.delete(send); }, keys() {}, size() {}, close: async () => { f.closed += 1; } }); return f; };
+const S = { status: 'idle', tmux: { target: 'x' } };
+
+test('연결 번호: 다른 로그인 · 끊긴 번호 · 없는 번호는 똑같은 답으로 거절 · 옛 stream 은 없다', async () => {
+  const f = fake(), w = await serve({ a: S }, { open: f.open });
+  const mine = await w.open('a'), dead = await w.link();
+  dead.cut();
+  await wait(100);
+  const bad = [{ login: 'B', id: mine.id }, { login: 'A', id: dead.id }, { login: 'A', id: 'f'.repeat(32) }, { login: 'A' }, { login: 'A', id: { a: 1 } }];
+  const got = [];
+  for (const v of bad) for (const [kind, body] of [['open', {}], ['close', {}], ['input', { d: 'x' }], ['size', { cols: 80, rows: 24 }]]) got.push(await w.ask(v, kind, 'a', body));
+  got.push(await w.ask(mine, 'input', 'a', []));
+  assert.equal(got[0].status, 410);
+  for (const g of got) assert.deepEqual(g, got[0]);
+  assert.equal(await w.post(mine, 'input', 'a', { d: 'x' }), 200); // 거절된 close 가 남의 터미널을 닫지 못했다
+  assert.match(mine.id, /^[0-9a-f]{32}$/);
+  assert.equal((await w.ask(mine, 'stream', 'a', {}, 'GET')).status, 404);
+  w.stop();
+});
+
+test('터미널 글은 연 연결에만: 다른 탭 · 다른 로그인에는 오지 않고, 다른 탭은 입력도 못 한다', async () => {
+  const f = fake(), w = await serve({ a: S, b: S }, { open: f.open });
+  const mine = await w.open('a'), tab = await w.link(), other = await w.open('b', 'B');
+  for (const send of f.sends) send({ t: 'out', d: 'c2VjcmV0' });
+  await until(() => mine.msgs.length === 2 && other.msgs.length === 2);
+  await wait(50);
+  assert.deepEqual([mine.msgs.map((m) => m.key), tab.msgs, other.msgs.map((m) => m.key)], [['a', 'a'], [], ['b', 'b']]);
+  assert.equal(await w.post(tab, 'input', 'a', { d: 'x' }), 409);
+  w.stop();
+});
+
+test('한 연결에 터미널 여럿 · 하나만 닫기 · 연결이 끊기면 그 연결의 tmux 연결을 모두 정리', async () => {
+  const f = fake(), w = await serve({ a: S, b: S, c: S }, { open: f.open });
+  const v = await w.link();
+  for (const k of ['a', 'b', 'c']) assert.equal(await w.post(v, 'open', k), 200);
+  assert.equal(w.api.count(), 3);
+  assert.equal(await w.post(v, 'close', 'b'), 200);
+  assert.deepEqual([w.api.count(), v.closed], [2, false]);
+  v.cut();
+  assert.ok(await until(() => w.api.count() === 0 && f.closed === 3));
+  assert.equal(f.sends.size, 0);
+  w.stop();
+});
+
+test('붙는 도중에 연결이 끊겨도 tmux 연결이 남지 않는다', async () => {
+  const f = fake();
+  let go;
+  const w = await serve({ a: S }, { open: async () => { await new Promise((r) => { go = r; }); return f.open(); } });
+  const v = await w.link();
+  const asked = w.post(v, 'open', 'a');
+  await until(() => go);
+  v.cut();
+  await until(() => w.api.count() === 0);
+  go();
+  assert.equal(await asked, 409);
+  assert.ok(await until(() => f.closed === 1));
+  assert.equal(f.adds, 0);
+  w.stop();
+});
+
+test('탭이 못 따라오면 그 터미널만 쉬고 밀린 것이 빠지면 새 화면부터 — 상태 연결은 끊지 않는다', async () => {
+  const f = fake(), w = await serve({ a: S }, { open: f.open });
+  const v = await w.open('a');
+  await until(() => v.msgs.length === 1);
+  v.res.pause();
+  const d = 'x'.repeat(256 * 1024);
+  let sent = 0;
+  assert.ok(await until(() => { for (const send of f.sends) { send({ t: 'out', d }); sent += 1; } return f.sends.size === 0; }));
+  assert.ok(sent < 200, `${sent}`);
+  v.res.resume();
+  assert.ok(await until(() => v.msgs.length === sent + 2));
+  assert.deepEqual([v.msgs.at(-1).t, v.closed, f.adds, f.sends.size], ['snap', false, 2, 1]);
+  w.stop();
+});

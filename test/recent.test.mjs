@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createRecent, liveEntries, KEEP_DAYS } from '../lib/recent.mjs';
+import { createRecent, liveEntries, recentList, KEEP_DAYS } from '../lib/recent.mjs';
 import { restoreSessions } from '../lib/restore.mjs';
 import { isTrustPrompt } from '../lib/dialog.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
@@ -69,13 +69,13 @@ test('직접 닫은 세션: 따로 표시, /exit 가 늦게 끝나도 표시 유
   assert.equal(r.candidates(new Set([ID(2)]))[0].closed, false);
 });
 
-test('기억 기간: 7일이 지나면 빠지고, 다시 켜도(파일에서 읽어도) 같다', () => {
+test('기억 기간: 30일이 지나면 빠지고, 다시 켜도(파일에서 읽어도) 같다', () => {
   const file = tmpFile(), now = clock();
   const r = createRecent({ file, now });
   r.observe(liveEntries([sess(1), sess(2)]));
   now.add(3 * 86400_000);
   r.observe(liveEntries([sess(2)]));
-  now.add((KEEP_DAYS - 3) * 86400_000 + 1000); // 1 은 마지막으로 본 지 7일 넘음
+  now.add((KEEP_DAYS - 3) * 86400_000 + 1000); // 1 은 마지막으로 본 지 30일 넘음
   assert.deepEqual(ids(r.candidates(new Set())), [ID(2)]);
   r.observe([]);
   const again = createRecent({ file, now });
@@ -148,4 +148,30 @@ test('「종료된 세션」 카드의 다시 열기 표시: 기억해 둔 · �
   const early = [sess(2, { status: 'ended' })];
   r.markReopen(early, null); // 떠 있는 세션을 아직 모르면 표시 없음
   assert.equal(early[0].reopen, undefined);
+});
+
+test('「닫은 세션」 목록: 떠 있는 것 · 기록 파일이 없는 것은 빼고, 잠긴 것은 이름 · 폴더 없이', async () => {
+  const now = clock(), recent = createRecent({ file: tmpFile(), now });
+  recent.observe(liveEntries([sess(1), sess(2), sess(3), sess(4)]));
+  let asked = 0;
+  const list = (liveIds) => recentList({ recent, liveIds, scan: async () => { asked++; return [1, 2, 3].map((n) => ({ id: ID(n) })); }, denied: (s) => s.key === `claude:${ID(3)}` });
+  const got = await list(new Set([ID(1)])); // 1 떠 있음 · 4 기록 없음
+  assert.deepEqual(got.find((e) => e.id === ID(2)), { id: ID(2), title: '세션 2', cwd: '/Users/me/p2', lastSeen: now() });
+  assert.deepEqual(got.find((e) => e.id === ID(3)), { id: ID(3), lastSeen: now(), locked: true });
+  assert.equal(got.length, 2);
+  assert.deepEqual([await list(null), asked], [[], 1]); // 무엇이 떠 있는지 모르면 비움 — 기록 목록도 읽지 않는다
+});
+
+test('시험용: 쓰던 쪽 기억은 읽기만(seed) — 같은 세션은 나중에 본 쪽, 쓰기는 자기 파일에만', () => {
+  const seed = tmpFile(), file = tmpFile(), now = clock();
+  createRecent({ file: seed, now }).observe(liveEntries([sess(1), sess(2)]));
+  now.add(60_000);
+  createRecent({ file, now }).observe(liveEntries([sess(2, { title: '새 이름' })]));
+  const before = fs.readFileSync(seed, 'utf8');
+  const r = createRecent({ file, seed, now });
+  assert.deepEqual(r.candidates(new Set()).map((e) => [e.id, e.title]), [[ID(2), '새 이름'], [ID(1), '세션 1']]);
+  now.add(60_000);
+  r.observe(liveEntries([sess(5)]));
+  assert.equal(fs.readFileSync(seed, 'utf8'), before);
+  assert.match(fs.readFileSync(file, 'utf8'), new RegExp(ID(5)));
 });

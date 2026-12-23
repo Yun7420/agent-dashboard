@@ -10,13 +10,12 @@ function setup({ sessions = [], files, demo = false, delayMs = 0 } = {}) {
   const claude = {
     id: 'claude',
     scan: async () => scanned,
-    history: async (s) => (delayMs && (await new Promise((r) => setTimeout(r, delayMs))), calls.history++, [{ at: T(1), prompt: `${s.id} 첫 요청 필터`, reply: '답', tools: 0 }, { at: T(3), prompt: '둘째', reply: '필터를 고쳤어요', tools: 1, from: 'peer' }]),
-    lastCompact: async () => 1234,
+    history: async (s) => (delayMs && (await new Promise((r) => setTimeout(r, delayMs))), calls.history++, [{ at: T(1), prompt: `${s.id} 첫 요청 필터`, reply: '답' }, { at: T(3), prompt: '둘째', reply: '필터를 고쳤어요', from: 'peer' }]),
     daySummary: async (s) => (calls.daySummary++, s.id === 'empty' ? { prompts: 0, files: [], commands: 0, tokens: { total: 0 } } : { prompts: 2, files: ['x'], commands: 1, lastAt: T(4) }),
     describe: async () => ({ title: '기록 제목', cwd: '/p/app' }),
   };
   const codex = { id: 'codex', scan: async () => [], history: async () => [] };
-  const api = createHistoryApi({ demo, demoData: { DEMO_HISTORY: { 'claude:d': [{ n: 1 }, { n: 2 }] }, demoCompactAt: () => 'demo-compact', DEMO_DAY: ['demo-day'] }, adapters: [claude, codex], sessions: () => sessions, projectName: (cwd) => `프로젝트(${cwd})` });
+  const api = createHistoryApi({ demo, demoData: { DEMO_HISTORY: { 'claude:d': [{ n: 1 }, { n: 2 }] }, DEMO_DAY: ['demo-day'] }, adapters: [claude, codex], sessions: () => sessions, projectName: (cwd) => `프로젝트(${cwd})` });
   return { api, calls, scanned };
 }
 
@@ -30,13 +29,6 @@ test('promptHistory: 같은 크기면 어댑터를 다시 부르지 않고, 커�
   assert.equal(calls.history, 2);
   assert.deepEqual(await api.promptHistory('nope:a'), []);
   assert.deepEqual(await api.promptHistory('claude:없음'), []);
-});
-
-test('lastCompact: 어댑터 값 그대로, 없는 도구(Codex) · 없는 세션은 null', async () => {
-  const { api } = setup();
-  assert.equal(await api.lastCompact('claude:a'), 1234);
-  assert.equal(await api.lastCompact('codex:x'), null);
-  assert.equal(await api.lastCompact('claude:없음'), null);
 });
 
 test('searchHistory: 2글자부터, 요청 · 답변 어디서 찾았는지 · 최신순, 고아 세션은 빼고 제목 · 프로젝트는 목록에서', async () => {
@@ -63,14 +55,13 @@ test('daySummary: 날짜가 틀리면 빈 목록, 그날 일이 없는 세션은
   assert.equal(calls.daySummary, 2); // a · empty 한 번씩만
 });
 
-test('데모 모드: 가짜 기록(최신이 위) · 자동 요약 시각 · 하루 요약', async () => {
+test('데모 모드: 가짜 기록(최신이 위) · 하루 요약', async () => {
   const { api } = setup({ demo: true });
   assert.deepEqual(await api.promptHistory('claude:d'), [{ n: 2 }, { n: 1 }]);
-  assert.equal(await api.lastCompact('claude:d'), 'demo-compact');
   assert.deepEqual(await api.daySummary('2026-11-16'), ['demo-day']);
 });
 
-test('경로 처리 함수: 세션 열쇠 · 날짜가 틀리면 400, 기록은 나눠서(80개씩 · limit) + 자동 요약 시각, 검색 · 하루 요약은 그대로', async () => {
+test('경로 처리 함수: 세션 열쇠 · 날짜가 틀리면 400, 기록은 나눠서(80개씩 · limit), 검색 · 하루 요약은 그대로', async () => {
   const { api } = setup();
   const res = () => {
     const r = { code: null, body: '' };
@@ -83,7 +74,7 @@ test('경로 처리 함수: 세션 열쇠 · 날짜가 틀리면 400, 기록은 
   assert.deepEqual(await call(api.getDay, 'date=2026-1-1'), [400, '날짜는 2026-11-13 처럼 YYYY-MM-DD 로 보내 주세요']);
   const [code, page] = await call(api.getHistory, 'key=claude:a&limit=1');
   assert.equal(code, 200);
-  assert.deepEqual([page.items.length, page.total, page.compactAt], [1, 2, 1234]);
+  assert.deepEqual([page.items.length, page.total], [1, 2]);
   assert.equal((await call(api.getSearch, 'q=필터'))[0], 200);
   assert.equal((await call(api.getDay, 'date=2026-11-16'))[0], 200);
 });

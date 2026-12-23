@@ -83,45 +83,12 @@ test('성능: 틱 수 · 가운데 · 최대 시간, 보낸 크기', async () =>
   assert.equal(p.payloadKB, 0); // 작은 가짜 상태
 });
 
-// 점검 P2: 이번 턴 변경 본문(changes)은 목록 상태에 싣지 않고 표식(changesSig)만 — 본문은 /api/changes 로 고른 세션 것만
-test('changes: SSE 엔 표식만(처음 · 틱 · 영어 탭 모두), 본문은 getChanges 로 · 명령이 끝나면 표식이 바뀐다', async () => {
-  const cmd = (done) => ({ id: 'c1', at: '2026-11-18T01:00:00Z', command: 'npm test', done, error: false, output: done ? 'ok' : '' });
-  const ch = (done) => ({ edits: [{ at: '2026-11-18T00:59:00Z', file: '/p/a.js', tool: 'Edit', old: 'a', new: 'b' }], commands: [cmd(done)] });
-  const { feed, setSessions } = setup();
-  setSessions([{ key: 'claude:a', status: 'working', changes: ch(false) }, { key: 'claude:b', status: 'idle', changes: null }]);
-  await feed.start();
-  const ko = fakeRes(), en = fakeRes(), enReq = new EventEmitter();
-  enReq.url = '/events?lang=en'; enReq.headers = {};
-  await feed.openEvents(new EventEmitter(), ko);
-  await feed.openEvents(enReq, en);
-  const first = JSON.parse(ko.writes[0].slice(6)).sessions;
-  assert.equal(first[0].changes, undefined);
-  assert.equal(first[1].changesSig, '');
-  const sig0 = first[0].changesSig;
-  assert.ok(sig0);
-  setSessions([{ key: 'claude:a', status: 'working', changes: ch(true) }, { key: 'claude:b', status: 'idle', changes: null }]);
-  await feed.start();
-  for (const r of [ko, en]) {
-    const s = JSON.parse(r.writes.at(-1).slice(6)).sessions[0];
-    assert.equal(s.changes, undefined);
-    assert.ok(s.changesSig && s.changesSig !== sig0);
-  }
-  const res = fakeRes();
-  await feed.getChanges({}, res, new URL('http://x/api/changes?key=claude:a'));
-  const body = JSON.parse(res.body);
-  assert.equal(body.commands[0].output, 'ok');
-  assert.equal(body.sig, JSON.parse(ko.writes.at(-1).slice(6)).sessions[0].changesSig); // 화면이 비교하는 표식과 같은 값
-  const none = fakeRes();
-  await feed.getChanges({}, none, new URL('http://x/api/changes?key=claude:zz'));
-  assert.deepEqual(JSON.parse(none.body), { sig: '', edits: [], commands: [] });
-});
-
 // 점검 P3: 틱은 바뀐 세션만(patch). 화면(17-live.js 의 applyPatch)이 합친 상태가 새로 연 탭이 받는 전체와 늘 같아야 한다.
 // 전체를 다시 받는 길(처음 연결 · invalidate · 머리 바뀜 · 못 보낸 틱 뒤)도 여기서 확인
 test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(추가 · 사라짐 · 순서 · links · usage, 한국어 · 영어 탭), 전체를 다시 받는 길', async () => {
-  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} }, window: { addEventListener() {} }, updateAgo() {} }));
+  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} addEventListener() {} }, window: { addEventListener() {} }, updateAgo() {} }));
   const applyPatch = run('applyPatch');
-  const S = (key, status, extra = {}) => ({ key, status, title: key, changes: null, ...extra });
+  const S = (key, status, extra = {}) => ({ key, status, title: key, ...extra });
   let st = { sessions: [S('a', 'idle'), S('b', 'idle'), S('c', 'working')], links: [], usage: { five: 10 }, restore: null, firstPrompts: [], sysload: null }; // 실제 상태처럼 firstPrompts 는 늘 목록(lib/state.mjs) · sysload 는 켠 직후 null(lib/sysload.mjs)
   let fail = false;
   const feed = createLiveFeed({ buildState: async () => ({ generatedAt: 'g', host: 'h', home: '/h', tools: [], ...structuredClone(st) }), afterBuild: () => { if (fail) throw new Error('x'); }, scanMs: 60_000 });
@@ -145,7 +112,7 @@ test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(
   };
   const last = (r) => JSON.parse(r.writes.at(-1).slice(6));
   await same('처음');
-  st.sessions[2] = S('c', 'idle', { changes: { edits: [], commands: [{ id: 'x', at: 't', command: 'ls', done: true, error: false }] } });
+  st.sessions[2] = S('c', 'idle', { lastTool: 'Bash' });
   await feed.start();
   assert.equal(last(ko).patch, true);
   assert.deepEqual(last(ko).sessions.map((x) => x.key), ['c']); // 바뀐 세션 하나만
@@ -184,7 +151,7 @@ test('patch: 바뀐 세션만 보내고 화면이 합친 결과 = 전체 상태(
 
 // B2: 넣지 못한 첫 프롬프트(firstPrompts)는 새로 연 탭만이 아니라 **이미 열린 연결**이 틱으로 받아야 한다(못 받으면 30분 뒤 글이 사라졌다)
 test('firstPrompts: 열린 연결이 틱(patch)으로 받고, 세션이 안 바뀐 다음 patch 에도 화면이 합친 값이 남는다 · 지워지면 빈 목록이 간다', async () => {
-  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} }, window: { addEventListener() {} }, updateAgo() {} }));
+  const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({ EventSource: class { close() {} addEventListener() {} }, window: { addEventListener() {} }, updateAgo() {} }));
   const applyPatch = run('applyPatch');
   let st = { sessions: [{ key: 'claude:a', status: 'idle', title: 'a' }], links: [], usage: null, restore: null, firstPrompts: [], modelIds: { opus: 'claude-opus-5-6' } };
   const feed = createLiveFeed({ buildState: async () => ({ generatedAt: 'g', host: 'h', home: '/h', tools: [], ...structuredClone(st) }), scanMs: 60_000 });
@@ -212,24 +179,6 @@ test('firstPrompts: 열린 연결이 틱(patch)으로 받고, 세션이 안 바�
   await feed.start(); // 받았다고 알려 서버가 지움
   sync();
   assert.deepEqual(view.firstPrompts, []);
-});
-
-// 데모 영어 탭: 패널의 명령 설명이 한국어로 남았다(README 영어 그림) — 변경 본문도 영어로 바꾼 판(latest.en)에서
-test('changes: 데모 영어 탭은 영어 판에서, 한국어 · 실제 모드(en 없음)는 그대로', async () => {
-  const ch = (d) => ({ edits: [], commands: [{ id: 'c1', at: 't', command: 'npm test', description: d, done: true, error: false, output: '' }] });
-  const sessions = [{ key: 'claude:a', status: 'working', changes: ch('타입 검사') }];
-  const feed = createLiveFeed({ buildState: async () => ({ sessions, links: [], en: { sessions: [{ key: 'claude:a', status: 'working', changes: ch('Type check') }], links: [] } }), scanMs: 60_000 });
-  feed.stop();
-  await feed.start();
-  const get = async (headers) => { const r = fakeRes(); await feed.getChanges({ headers, url: '/api/changes' }, r, new URL('http://x/api/changes?key=claude:a')); return JSON.parse(r.body).commands[0].description; };
-  assert.equal(await get({ 'x-dashboard-lang': 'en' }), 'Type check');
-  assert.equal(await get({ 'x-dashboard-lang': 'ko' }), '타입 검사');
-  const real = createLiveFeed({ buildState: async () => ({ sessions, links: [] }), scanMs: 60_000 });
-  real.stop();
-  await real.start();
-  const r = fakeRes();
-  await real.getChanges({ headers: { 'x-dashboard-lang': 'en' } }, r, new URL('http://x/api/changes?key=claude:a'));
-  assert.equal(JSON.parse(r.body).commands[0].description, '타입 검사'); // 실제 모드: 사용자 · AI 글은 바꾸지 않는다
 });
 
 test('첫 틱 전에 연 탭은 첫 틱이 만드는 상태를 같이 기다린다(buildState 한 번) · 첫 틱이 실패하면 그다음 탭은 따로 만든다', async () => {

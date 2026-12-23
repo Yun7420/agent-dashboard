@@ -6,7 +6,7 @@ import claude from '../adapters/claude.mjs';
 import { historyFull } from './_history-full.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
-// 기록 · 지금 탭 · 검색이 같은 세션의 기록을 동시에 부르면, 증분 캐시가 같은 줄을 두 번 읽어
+// 기록 · 검색이 같은 세션의 기록을 동시에 부르면, 증분 캐시가 같은 줄을 두 번 읽어
 // 답변 문단 · 요청이 두 번씩 붙던 버그(2026-11-13). 동시에 불러도 한 번 부른 결과와 같아야 한다.
 const at = '2026-11-13T00:00:00Z';
 const user = (text) => ({ type: 'user', timestamp: at, message: { role: 'user', content: text } });
@@ -55,12 +55,6 @@ test('history: 먼저 받은 크기(오래된 stat)로 늦게 불러도 처음�
   assert.deepEqual(plain(b), want);
 });
 
-test('lastCompact: 동시에 불러도 같은 값', async () => {
-  const file = makeFile(turns(100, '앞'));
-  const rs = await Promise.all([1, 2, 3].map(() => claude.lastCompact(stat(file))));
-  assert.deepEqual(rs, [null, null, null]);
-});
-
 test('peers: 동시에 불러도 메시지가 한 번씩', async () => {
   const lines = [];
   for (let i = 0; i < 100; i++) lines.push(peerMsg(`지시 ${i}`), said(`p${i}`, `답 ${i}`));
@@ -70,21 +64,6 @@ test('peers: 동시에 불러도 메시지가 한 번씩', async () => {
   fs.appendFileSync(file, jsonl([peerMsg('지시 끝')]));
   const rs2 = await Promise.all([1, 2, 3].map(() => claude.peers(stat(file))));
   for (const r of rs2) assert.equal(r.msgs.length, 101);
-});
-
-test('describe: 동시에 불러도 이번 턴 변경 · 명령이 한 번씩', async () => {
-  const lines = [user('지금 요청')];
-  for (let i = 0; i < 100; i++) lines.push({ type: 'assistant', timestamp: at, message: { id: `e${i}`, content: [{ type: 'tool_use', id: `te${i}`, name: 'Edit', input: { file_path: `/p/f${i}.js`, old_string: 'a', new_string: 'b' } }] } });
-  const file = makeFile(lines);
-  const rs = await Promise.all([1, 2, 3].map(() => claude.describe(stat(file))));
-  const once = (d) => new Set(d.changes.edits.map((e) => e.file)).size === d.changes.edits.length;
-  for (const d of rs) assert.ok(once(d), `edits ${d.changes.edits.length}`);
-  fs.appendFileSync(file, jsonl([tool('끝')]));
-  const rs2 = await Promise.all([1, 2, 3].map(() => claude.describe(stat(file))));
-  for (const d of rs2) {
-    assert.ok(once(d));
-    assert.equal(d.changes.commands.length, 1);
-  }
 });
 
 test('createSerial: 같은 열쇠는 차례로, 다른 열쇠는 따로, 앞 일이 실패해도 뒤 일은 돈다', async () => {

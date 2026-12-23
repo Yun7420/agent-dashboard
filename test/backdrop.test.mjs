@@ -1,4 +1,4 @@
-// 조직도 바탕 층(눈 피로 우선): 멈춘 오로라 · 점 격자 + 마우스 둘레 스포트라이트(07-center.js · 03-graph.css).
+// 조직도 바탕 층(눈 피로 우선): 멈춘 점 격자 + 마우스 둘레 스포트라이트(07-center.js · 03-graph.css).
 // 위치는 rAF 한 번에 모아 .spot 에만, 터치 · 동작 줄이기면 없음, 멈춘 지 2초 · 조직도를 벗어나면 꺼짐
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +52,7 @@ test('멈춘 지 2초면 꺼지고(0.5초에 걸쳐 · CSS), 조직도를 벗어
   assert.match(css, /mask-image: radial-gradient\(180px circle at var\(--mx/);
 });
 
-test('터치 · 동작 줄이기면 스포트라이트 없음(멈춘 오로라 · 점 격자만)', () => {
+test('터치 · 동작 줄이기면 스포트라이트 없음(점 격자만)', () => {
   const touch = load();
   touch.move(100, 200, 'touch'); touch.move(100, 200, 'pen');
   assert.equal(touch.frames.length, 0);
@@ -63,18 +63,17 @@ test('터치 · 동작 줄이기면 스포트라이트 없음(멈춘 오로라 �
   assert.match(narrow, /prefers-reduced-motion: reduce\) \{\n[^}]*\}\n  \.spot \{ display: none; \}/);
 });
 
-test('오로라는 바탕보다 옅게(8% 이하 — 모든 테마 ΔL* 4 안팎) · 움직임 없음, 스포트라이트는 점만 +0.15', () => {
+test('바탕은 점 격자만 · 움직임 없음, 스포트라이트는 점만 +0.15', () => {
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
-  for (const m of base.matchAll(/--aurora-\d: color-mix\(.* (\d+)%, transparent\);/g)) assert.ok(Number(m[1]) <= 8, m[0]);
   assert.match(base, /--grid-dot: color-mix\(in srgb, var\(--ink\) 5%/);
   assert.match(base, /--grid-dot-lit: color-mix\(in srgb, var\(--ink\) 20%/);
   const css = fs.readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
   const main = css.match(/main \{ position: relative;[\s\S]*?\}/)[0];
-  assert.doesNotMatch(main, /animation|transition/);
+  assert.doesNotMatch(main, /animation|transition|ellipse/);
 });
 
 // 조직도 위계(2026-11-18 다듬기): 세션 = 밝은 면 + 그림자 1단계, 맥 · 도구 · 프로젝트 = 면 없이 점선(그림자 없음), 고른 세션 = 강조 테두리 + 빛 한 겹,
-// 선은 단계(lv1~lv4)마다 굵기 · 진하기, 끝은 둥글게 — 색은 모두 00-base 토큰이라 테마마다 같이 바뀐다
+// 선은 단계(lv1~lv4)마다 굵기 · 진하기, 끝은 둥글게 — 색은 모두 00-base 토큰
 test('조직도 위계: 노드 면 · 그림자 토큰, 묶음은 가볍게, 고른 세션 빛, 선 단계 클래스와 둥근 끝', () => {
   const css = fs.readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
   assert.match(css, /\.node rect \{ fill: var\(--node-bg\);[^}]*filter: var\(--node-shadow\); \}/);

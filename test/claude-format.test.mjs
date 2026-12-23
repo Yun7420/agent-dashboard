@@ -52,7 +52,6 @@ test('기록 형식: 모르는 메타 줄이 섞이고 쌓여도 정상 기록�
     { type: 'attachment', attachment: { type: 'queued_command', prompt: '다음 요청' } },
   ];
   const d = await describe(lines);
-  assert.equal(d.lastText, '답');
   await describe(Array.from({ length: 60 }, () => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: '줄 선 요청' } }))); // 줄 선 요청도 아는 줄
   assert.deepEqual(formatIssues().records, []);
   assert.deepEqual(env().recordFormatEnvItem(), { name: '기록 형식', level: 'ok', detail: '대화 기록 줄의 모양을 알아봐요' });

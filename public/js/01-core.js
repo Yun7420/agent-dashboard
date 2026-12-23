@@ -3,12 +3,13 @@
 // 다른 사이트의 form · img 요청은 이 머리글을 붙일 수 없어 서버가 거절한다(CSRF, server.mjs 의 authorized)
 const REQ_HEADER = { 'X-Dashboard-Request': '1', 'X-Dashboard-Lang': LANG }; // 서버 문구(오류 · 환경 점검)도 화면 언어로(lib/i18n.mjs)
 const $ = (s) => document.querySelector(s);
+const narrowScreen = typeof matchMedia === 'function' ? matchMedia('(max-width: 860px)') : { matches: false }; // 좁은 화면만 왼쪽 목록(띠 · 서랍), 넓은 화면은 조직도 + 「닫은 세션」 창
 
 // 서버 요청은 모두 이 길로: 403 = 로그인이 필요함(처음 · 7일 지남 · 토큰 파일을 지우고 다시 켬) → 고정 안내를 한 번 띄우고 오류로 끝낸다.
 // 안내는 켠 방법에 맞게: 명령은 서버가 뼈대 <html data-open-cmd> 에 적어 주고, 저장소면 그 폴더의 터미널 · npx · 설치면 아무 터미널(lib/launch.mjs openWhere 와 같은 꼴 — PORT= 가 붙어도)
 const LOGIN_MSG = t('Login needed — open the login link again as shown above');
 const OPEN_CMD = document.documentElement?.dataset?.openCmd || 'node bin/agent-dashboard.mjs open';
-const loginHow = () => t(/^(PORT=\d+ )?node /.test(OPEN_CMD) ? 'In a terminal opened in the agent-dashboard folder, run "{cmd}" to reopen it in this browser' : 'In any terminal, run "{cmd}" to reopen it in this browser', { cmd: OPEN_CMD });
+const loginHow = () => t(/^([A-Z_]+=\S+ )*node /.test(OPEN_CMD) ? 'In a terminal opened in the agent-dashboard folder, run "{cmd}" to reopen it in this browser' : 'In any terminal, run "{cmd}" to reopen it in this browser', { cmd: OPEN_CMD });
 let loginShown = false;
 function loginNeeded() {
   if (loginShown) return;
@@ -53,13 +54,10 @@ function toast(msg, ms = 3500) {
   // 열린 창(dialog.modal)이 있으면 그 창 안 아래쪽에 — 창은 맨 위 층(top layer)이라 바깥 알림은 z-index 와 상관없이 뒤에 가려졌다(오늘 한 일 · 점검 결과 복사 등)
   const dlg = [...document.querySelectorAll('dialog[open]')].at(-1) ?? null;
   if (el.parentElement !== (dlg ?? document.body)) (dlg ?? document.body).append(el);
-  // 세션 패널이 열려 있으면 패널 가운데·입력창 바로 위에, 아니면 그래프 영역 가운데·하단 안내 위에 띄운다
-  const drawer = $('#drawer');
-  const open = !dlg && drawer.classList.contains('open');
-  const area = (dlg ?? (open ? drawer : $('#graph'))).getBoundingClientRect();
-  const floor = open ? $('#composer').getBoundingClientRect().top : area.bottom - 56;
+  // 창 안 아래쪽, 창이 없으면 조직도 가운데 · 하단 안내 위에 띄운다
+  const area = (dlg ?? $('#graph')).getBoundingClientRect();
   el.style.left = `${area.left + area.width / 2}px`;
-  el.style.bottom = `${innerHeight - floor + 12}px`;
+  el.style.bottom = `${innerHeight - area.bottom + 68}px`;
   el.style.display = 'block';
   clearTimeout(toast.t);
   toast.t = setTimeout(() => (el.style.display = 'none'), ms);
@@ -71,19 +69,12 @@ const STATUS_KO = { working: t('Working'), background: t('Background task'), wai
 let state = null;
 let prev = new Map();
 let selected = null;
-let promptLog = []; // 기록 첫 묶음(최신이 위, 검색과 상관없이) — 지금 탭의 마지막 요청용
 let lastSelected = null;
-let kbKey = null; // 키보드(j/k)로 고른 세션 — 패널이 닫혀 있을 때 목록에 테두리로 표시(20-keys.js)
+let kbKey = null; // 키보드(j/k)로 고른 세션 — 테두리로 표시(20-keys.js)
 // 여러 파일이 같이 쓰는 화면 상태는 여기(맨 앞)에 둔다. let · const 는 선언한 줄이 실행되기 전에 쓰면 ReferenceError 라,
 // 뒤 번호 파일에 두면 앞 파일이 불러오는 도중에 쓰게 바뀌는 순간 화면이 멈춘다(docs/CONVENTIONS.md 「화면 번호 순서」)
 const view = { x: 0, y: 0, k: 1, init: false }; // 조직도 이동 · 확대(03-graph.js)
-let drawerTab = 'now'; // 패널 탭: 지금(현재 답변) / 기록(08-now.js 의 setTab)
-const openFiles = new Set(); // 1초마다 다시 그려도 펼친 파일은 펼친 채로(08-now.js)
-const fullCmds = new Set(); // "전체 보기"로 펼친 명령
-let closedCmds = false; // 실행한 명령은 기본 펼침 — 사용자가 접으면 그 세션 동안 접힌 채로
-let sentAt = null; // 방금 보낸 메시지 — 세션이 작업을 시작하기 전까지 "전달됨" 표시(08-now.js 의 renderNow)
-let canSend = false; // 지금 세션에 보낼 수 있는지(tmux·종료·승인 대기 여부, 09-attach.js 의 updateSendState)
-let envData = null; // 마지막 환경 점검 결과(10-env.js) — 목록 · 패널이 「없는 도구」 안내에 쓴다
+let envData = null; // 마지막 환경 점검 결과(10-env.js) — 목록이 「없는 도구」 안내에 쓴다
 
 // 바뀐 곳만 다시 그리기: 요소마다 마지막으로 넣은 HTML 을 변수(WeakMap)에 기억해 같으면 건너뛴다.
 // 예전엔 data-src 속성에 HTML 을 통째로 넣어 비교해, 답변 · 조직도 SVG 만큼 같은 글자가 DOM 에 한 벌 더 있었다(데모에서 약 17KB)
@@ -134,7 +125,7 @@ function modalClick(e) {
 }
 if (typeof document !== 'undefined' && document.querySelectorAll) {
   document.addEventListener('click', modalClick);
-  for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => modalClosed(d, $('#app-more')));
+  for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => { if (!d.open) modalClosed(d, $('#app-more')); }); // 닫힘 소식은 늦게 온다 — 그 사이 다시 열렸으면 앞 창의 것
 }
 // 빈 · 오류 상태는 어디서나 같은 모양: 한 줄 안내 + 할 일 하나(없으면 안내만) — docs/CONVENTIONS.md 「화면 디자인 규칙」
 const emptyLine = (text, action = '') => `<div class="empty-line"><span>${text}</span>${action}</div>`;
@@ -174,13 +165,12 @@ function ordered(list) {
 }
 
 // 세션 열쇠로 기억하는 설정(직접 정렬 순서 · 숨긴 세션 · 펼친 서브에이전트)은 본 세션이 계속 쌓이기만 했다.
-// 열쇠마다 「마지막으로 본 시각」(seen)을 같은 저장 키(agent-deck) 안에 두고, 지금 상태에 없고 14일 넘게 못 본 것만 지운다.
-// 종료된 세션 칸(보기 범위 최대 7일)에 다시 보일 수 있는 열쇠는 남고, 남은 것의 순서는 바뀌지 않는다.
+// 열쇠마다 「마지막으로 본 시각」(seen)을 같은 저장 키(agent-deck) 안에 두고, 지금 상태에 없고 31일 넘게 못 본 것만 지운다.
+// 「닫은 세션」 창(30일, lib/recent.mjs)에 다시 보일 수 있는 열쇠는 남고(숨긴 것이 되살아나지 않게), 남은 것의 순서는 바뀌지 않는다.
 // 처음(업그레이드) 실행 때 seen 이 없는 열쇠는 「지금 봄」으로 시작한다 — 예전에 정한 순서를 첫날 지우지 않게
-const PREF_KEEP_MS = 14 * 86400_000;
 pref.seen ??= {};
 // 순수 판정(test/prefs.test.mjs): p 를 고치고, 바뀌었으면 true(저장할지)
-function prunePrefs(p, liveKeys, now, keepMs = PREF_KEEP_MS) {
+function prunePrefs(p, liveKeys, now, keepMs = 31 * 86400_000) {
   let changed = false;
   const seen = (p.seen ??= {});
   const HOUR = 3600_000;
@@ -197,4 +187,4 @@ function prunePrefs(p, liveKeys, now, keepMs = PREF_KEEP_MS) {
   for (const k of gone) { if (p.expandSubs) delete p.expandSubs[k]; delete seen[k]; }
   return true;
 }
-const visible = () => ordered(state.sessions.filter((s) => s.status !== 'ended' || (pref.listTab === 'ended' && !document.body?.classList?.contains('aside-folded') && !pref.hidden.includes(s.key)))); // 종료는 「종료」 탭을 펼쳐 볼 때만
+const visible = () => ordered(state.sessions.filter((s) => s.status !== 'ended' || (pref.listTab === 'ended' && document.body?.classList?.contains('aside-peek') && !pref.hidden.includes(s.key)))); // 종료는 좁은 화면 서랍의 「종료」 탭을 볼 때만

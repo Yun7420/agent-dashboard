@@ -22,11 +22,25 @@ test('세션 CPU · 메모리: 조직도 노드 셋째 · 넷째 줄(떠 있고 
   assert.equal(run(`nodeLoad({ status: 'ended', load: ${L({})} })`), null);
   assert.equal(run(`nodeLoad({ status: 'idle' })`), null);
   assert.doesNotMatch(run(`tags({ tmux: { target: '%1' }, load: ${L({ hot: 'cpu', cpu: 120 })} })`), /CPU|badge-hot/);
-  assert.equal(run(`loadText(${L({ cpu: null, top: null })})`), 'CPU —% · 메모리 500MB · 자식 3개');
   const g = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
   assert.match(g, /load: nodeLoad\(s\)/);
   assert.match(g, /\['cpu', 'mem'\]\.map\(\(k\) => `<text class="ld \$\{n\.load\.hot === k \? 'hot' : ''\}" x="\$\{n\.w \/ 2\}" y="\$\{r\[k\]\}" text-anchor="middle">/); // 줄마다 · 가운데 · 물낯 구멍과 같은 자리(nodeRows)
   assert.doesNotMatch(g, /hotText/); // 도구 이름 자리를 대신하던 방식은 없앰
+});
+
+test('창 머리 「CPU 6% · 메모리 317MB」: 노드와 같은 값 · 같은 강조, 바뀔 때만 고침 · 값이 없으면 숨김 · 말풍선에 자식 · 읽어 주는 자리(role=status)가 아님', () => {
+  const { run } = front();
+  run(`box = { dataset: {}, hidden: true, set innerHTML(v) { this.n = (this.n ?? 0) + 1; this.v = v; }, get innerHTML() { return this.v; } }; renderLoad(box, { status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} });`);
+  assert.equal(run('box.v'), '<span class="hot">CPU 184%</span> · <span class="">메모리 500MB</span>');
+  assert.match(run('box.dataset.tip'), /^자식 3개 · 가장 무거운 자식 node\(20%\)\n코어 하나 = 100%/);
+  run(`renderLoad(box, { status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} });`);
+  assert.deepEqual([run('box.n'), run('box.hidden')], [1, false]);
+  run(`renderLoad(box, { status: 'ended', load: ${L({})} });`);
+  assert.equal(run('box.hidden'), true);
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  for (const id of ['tv', 'rv']) assert.ok(html.includes(`<h3 id="${id}-t"></h3><span class="win-load" id="${id}-load" tabindex="0" data-tip="" hidden></span>`), id);
+  const css = fs.readFileSync(new URL('../public/css/06-dialog.css', import.meta.url), 'utf8');
+  assert.match(css, /#tv-load:has\(\+ #tv-note:not\(:empty\)\) \{ display: none; \}/); // 안내가 먼저
 });
 
 const SL = (o = {}) => JSON.stringify({ cpu: 26, cores: 10, memUsed: 12.34 * 2 ** 30, memTotal: 16 * 2 ** 30, pressure: 'normal', ...o });

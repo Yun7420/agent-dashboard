@@ -48,10 +48,10 @@ const strOrNull = (v) => v === null || typeof v === 'string';
 // describe 필수 칸과 종류(adapters/index.mjs 와 같게)
 const DESCRIBE = {
   cwd: strOrNull, title: str, named: (v) => typeof v === 'boolean',
-  lastPrompt: strOrNull, lastPromptAt: strOrNull, lastText: strOrNull, lastTool: strOrNull,
+  lastPrompt: strOrNull, lastPromptAt: strOrNull, lastTool: strOrNull,
   turnState: (v) => v === 'idle' || v === 'working', lastAt: strOrNull, subagents: Array.isArray,
 };
-const OPTIONAL = ['liveSessions', 'peers', 'lastCompact', 'daySummary', 'formatIssues'];
+const OPTIONAL = ['liveSessions', 'peers', 'daySummary', 'formatIssues'];
 
 test('어댑터 목록: 모든 어댑터에 예시 기록이 있고, id 가 겹치지 않는다', () => {
   assert.deepEqual(adapters.map((a) => a.id).sort(), Object.keys(SAMPLES).sort());
@@ -85,8 +85,8 @@ for (const a of adapters) {
     assert.equal(s.cwdKey ?? x.cwdKey, a.cwdKey(CWD));
     const h = await a.history(s);
     assert.equal(h.length, 1);
-    assert.ok(str(h[0].at) && str(h[0].prompt) && typeof h[0].tools === 'number' && str(h[0].reply));
-    assert.deepEqual([h[0].prompt, h[0].tools, h[0].reply], ['예시 요청', 1, '볼게요\n\n끝났어요']); // 답은 덩어리를 이어 붙임
+    assert.ok(str(h[0].at) && str(h[0].prompt) && str(h[0].reply));
+    assert.deepEqual([h[0].prompt, h[0].reply], ['예시 요청', '볼게요\n\n끝났어요']); // 답은 덩어리를 이어 붙임
   });
 }
 

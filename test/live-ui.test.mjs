@@ -36,8 +36,8 @@ test('api · apiJson: 403 이면 로그인 안내(켠 방법의 open 명령 · �
   banner.hidden = true;
   await assert.rejects(apiJson('/api/search?q=ab'), /로그인이 필요해요/);
   assert.equal(banner.hidden, true); // 두 번째부터는 다시 띄우지 않는다(이미 떠 있음)
-  next = res(409, '지금은 승인 요청이 없어요');
-  await assert.rejects(api('/api/cmd/approve', {}), /^Error: 지금은 승인 요청이 없어요$/);
+  next = res(409, '이미 끝난 세션이에요');
+  await assert.rejects(api('/api/cmd/close', {}), /^Error: 이미 끝난 세션이에요$/);
   next = res(200, '{"items":[1]}');
   assert.deepEqual(JSON.parse(JSON.stringify(await apiJson('/api/history?key=a'))), { items: [1] });
 });
@@ -84,10 +84,10 @@ test('틱: 고른 세션의 새 요청 · 답 끝남 → 기록만 다시(reload
   let es = null;
   const el = { hidden: true, innerHTML: '', title: '', textContent: '', addEventListener() {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, dataset: {} };
   const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({
-    document: { querySelector: () => el, hidden: true }, window: { addEventListener() {} },
-    EventSource: class { constructor() { es = this; } close() {} },
+    document: { querySelector: () => el, hidden: true }, window: { addEventListener() {}, dispatchEvent() {} }, Event,
+    EventSource: class { constructor() { es = this; } close() {} addEventListener() {} },
     render: () => calls.push('render'), select: (k) => calls.push(`select ${k}`), reloadLog: (k) => calls.push(`reload ${k}`),
-    notifyChanges() {}, pruneDrafts() {}, restoreFirstPrompts() {}, renderRestore() {}, finishBoot() {}, updateAgo() {}, pendingSelect: null,
+    notifyChanges() {}, pruneDrafts() {}, restoreFirstPrompts() {}, renderRestore() {}, unhideLive: () => false, finishBoot() {}, updateAgo() {}, pendingSelect: null,
   }));
   const S = (status, lastPromptAt) => ({ key: 'claude:a', status, lastPromptAt });
   const send = (s) => es.onmessage({ data: JSON.stringify({ sessions: [s], links: [] }) });

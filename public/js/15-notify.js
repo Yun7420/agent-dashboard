@@ -52,9 +52,12 @@ $('#np-test').addEventListener('click', async () => {
   } catch (err) { toast(err.message); }
 });
 if (!loginShown) loadNotifyCfg(); // 로그인 전이면 부르지 않는다(403 이 콘솔에 남지 않게)
+// 탭 제목: 시험용으로 켠 서버(DASHBOARD_TRY)면 앞에 표시 — 쓰던 대시보드 탭과 헷갈리지 않게
+const APP_NAME = `${document.documentElement?.dataset?.try === undefined ? '' : `${t('Trial')} · `}Agent Dashboard`;
+document.title = APP_NAME;
 function notifyChanges(prevSessions, next) {
   const waiting = next.filter((s) => s.status === 'waiting').length;
-  document.title = waiting ? `(${waiting}) ${t('Needs approval')} · Agent Dashboard` : 'Agent Dashboard';
+  document.title = waiting ? `(${waiting}) ${t('Needs approval')} · ${APP_NAME}` : APP_NAME;
   const before = new Map((prevSessions || []).map((s) => [s.key, s]));
   for (const s of next) {
     const p = before.get(s.key);
@@ -65,11 +68,11 @@ function notifyChanges(prevSessions, next) {
     else if (p.status === 'working' && s.status === 'idle' && Date.now() - (workStarted.get(s.key) ?? Date.now()) > LONG_TASK_MS) msg = t('Task finished');
     if (!msg) continue;
     const n = new Notification(s.locked ? t('Locked session') : s.title, { body: msg, tag: s.key, silent: false }); // 잠긴 세션은 이름도 넣지 않는다
-    n.onclick = () => { window.focus(); select(s.key); n.close(); };
+    n.onclick = () => { window.focus(); openSession(s.key); n.close(); };
   }
 }
 
-// Esc: 열린 팝업 → 패널 순서로 닫기
+// Esc: 열린 팝업 닫기
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (tip.el) { tipHide(); e.stopPropagation(); e.preventDefault(); return; } // 말풍선이 먼저 — 모달 안이면 모달은 그대로(preventDefault 가 없으면 브라우저가 Esc 로 모달도 닫았다)
@@ -78,6 +81,4 @@ document.addEventListener('keydown', (e) => {
   if ($('#app-menu').classList.contains('show')) { $('#app-menu').classList.remove('show'); $('#app-more').focus(); return; }
   if ($('#limits-pop').classList.contains('show')) { $('#limits-pop').classList.remove('show'); return; }
   if ($('#more-menu').classList.contains('show') || $('#d-meta').classList.contains('show')) { $('#more-menu').classList.remove('show'); $('#d-meta').classList.remove('show'); return; }
-  if (document.activeElement === $('#msg') && $('#msg').value) return; // 입력 중인 글이 있으면 패널을 닫지 않는다
-  if ($('#drawer').classList.contains('open')) closeDrawer();
 });

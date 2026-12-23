@@ -30,7 +30,7 @@ function load() {
     window: {}, document: doc, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, fetch,
     setTimeout: (fn, ms) => { clock.jobs.set(++clock.id, { fn, at: clock.now + ms }); return clock.id; }, clearTimeout: (id) => clock.jobs.delete(id),
     // select 는 진짜처럼 고른 세션을 바꾼다(목록에 없으면 안 바꿈 — gsPick 이 그 뒤를 멈춘다)
-    select: async (k) => { picked.push(['select', k]); pick(k); }, setTab: (tab) => picked.push(['tab', tab]), loadHistory: async () => true, renderHistory: () => picked.push(['render', els['#d-search'].value]),
+    select: async (k, q) => { picked.push(['select', k, q]); pick(k); },
   });
   pick = (k) => run(`selected = ${JSON.stringify(k)}`);
   const q = els['#gs-q'];
@@ -88,7 +88,7 @@ test('결과 줄: 세션 이름 · 요청/답변 · 강조 · 시각, option 역
   assert.equal(els['#gs-drop'].hidden, false);
 });
 
-test('키보드: ↓↑ 는 돌아가며 고르고 aria-activedescendant 로 알림 · Enter 는 그 세션의 기록 탭을 같은 검색어로', async (t) => {
+test('키보드: ↓↑ 는 돌아가며 고르고 aria-activedescendant 로 알림 · Enter 는 그 세션의 기록을 같은 검색어로', async (t) => {
   const { q, type, calls, tick, key, els, picked, flush } = load();
   q.focus();
   type('필터'); tick(200);
@@ -103,7 +103,7 @@ test('키보드: ↓↑ 는 돌아가며 고르고 aria-activedescendant 로 알
   assert.equal(els['#gs-o-2'].attrs['aria-selected'], 'true');
   assert.equal(els['#gs-o-0'].attrs['aria-selected'], 'false');
   key('Enter'); await flush();
-  assert.deepEqual(picked, [['select', 'c'], ['tab', 'log'], ['render', '필터']]);
+  assert.deepEqual(picked, [['select', 'c', '필터']]);
   assert.equal(els['#gs-drop'].hidden, true);
   assert.equal(q.attrs['aria-expanded'], 'false');
 });
@@ -143,7 +143,7 @@ test('Esc: 한 번은 목록만 닫고(칸 글자 그대로), 두 번째는 칸�
   assert.equal(doc.activeElement, doc.body);
 });
 
-test('마우스: 줄을 누르면 초점을 칸에 둔 채 그 세션의 기록 탭으로 · 칸 밖을 누르면 닫는다', async (t) => {
+test('마우스: 줄을 누르면 초점을 칸에 둔 채 그 세션의 읽기 창으로 · 칸 밖을 누르면 닫는다', async (t) => {
   const { q, type, calls, tick, els, doc, picked, flush } = load();
   q.focus();
   type('필터'); tick(200);
@@ -152,7 +152,7 @@ test('마우스: 줄을 누르면 초점을 칸에 둔 채 그 세션의 기록 
   els['#gs-list'].listeners.mousedown(down);
   assert.equal(down.prevented, true); // 눌러도 칸 밖으로 초점이 나가 목록이 먼저 닫히지 않게
   els['#gs-list'].listeners.click({ target: { closest: () => ({ id: 'gs-o-1' }) } }); await flush();
-  assert.deepEqual(picked, [['select', 'b'], ['tab', 'log'], ['render', '필터']]);
+  assert.deepEqual(picked, [['select', 'b', '필터']]);
   q.focus(); q.listeners.focus(); // 같은 글자로 돌아오면 목록을 다시
   assert.equal(els['#gs-drop'].hidden, false);
   for (const fn of doc.listeners.pointerdown) fn({ target: { inGs: true } });
@@ -176,7 +176,7 @@ test('/ 키: 아무 데도 초점이 없으면 검색칸으로(좁은 화면은 
   assert.equal(els['#gs'].cls.has('open'), false);
 });
 
-// B3: 고른 사이 목록에서 사라진 세션(select 가 고르지 않음)이면 기록 탭으로 넘어가거나 기록을 읽지 않는다
+// B3: 고른 사이 목록에서 사라진 세션(select 가 고르지 않음)이면 거기서 끝난다
 test('검색 결과의 세션이 그 사이 목록에서 사라졌으면 고르기만 하고 멈춘다', async () => {
   const { q, type, calls, tick, key, picked, flush, setPick } = load();
   setPick(() => {}); // 목록에 없는 세션 — 진짜 select 는 selected 를 바꾸지 않는다
@@ -184,5 +184,5 @@ test('검색 결과의 세션이 그 사이 목록에서 사라졌으면 고르�
   type('필터'); tick(200);
   calls[0].reply([hit('gone', 'Gone')]); await flush();
   key('ArrowDown'); key('Enter'); await flush();
-  assert.deepEqual(picked, [['select', 'gone']]);
+  assert.deepEqual(picked, [['select', 'gone', '필터']]);
 });

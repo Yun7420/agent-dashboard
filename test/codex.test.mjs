@@ -50,36 +50,32 @@ test('history: 한 턴의 답변은 도구 사이 설명(commentary) + 마지막
   assert.deepEqual(h.map((x) => x.prompt), ['첫 요청', '두 번째 요청']);
   assert.equal(h[0].reply, '바로 답');
   assert.equal(h[1].reply, '파일을 볼게요\n\n테스트를 돌릴게요\n\n다 고쳤어요');
-  assert.deepEqual(h.map((x) => x.tools), [0, 2]);
 });
 
-test('describe: 이번 턴 것만 — 새 요청이 오면 앞 턴 답변 · 도구를 지우고, 설명 덩어리를 이어 붙인다', async () => {
+test('describe: 이번 턴 것만 — 새 요청이 오면 앞 턴 도구를 지운다', async () => {
   const s = write('d.jsonl', [...turn('첫 요청', ['앞 턴 설명', '앞 턴 답'], { tool: 'apply_patch' }), ...turn('두 번째 요청', ['보는 중', '끝났어요'])]);
   const x = await codex.describe(s);
   assert.equal(x.lastPrompt, '두 번째 요청');
-  assert.equal(x.lastText, '보는 중\n\n끝났어요');
   assert.equal(x.lastTool, 'shell');
   assert.equal(x.turnState, 'idle');
   assert.equal(x.cwd, CWD);
   assert.equal(x.contextUsed, 12345);
   assert.equal(x.contextWindow, 272000);
   assert.equal(x.turnClipped, false);
-  // 새 요청만 들어오고 아직 답이 없으면 앞 턴 답이 남지 않는다
+  // 새 요청만 들어오고 아직 답이 없으면 앞 턴 도구가 남지 않는다
   const y = await codex.describe(write('d2.jsonl', [...turn('첫 요청', ['앞 턴 답']), ev({ type: 'task_started' }), ev({ type: 'user_message', message: '방금 보낸 요청' })]));
   assert.equal(y.lastPrompt, '방금 보낸 요청');
-  assert.equal(y.lastText, '');
   assert.equal(y.lastTool, null);
   assert.equal(y.turnState, 'working');
 });
 
-test('describe: 도구 출력이 커서 이번 턴 요청이 끝 256KB 밖이어도 요청 · 답을 찾는다(8MB 넘으면 turnClipped)', async () => {
+test('describe: 도구 출력이 커서 이번 턴 요청이 끝 256KB 밖이어도 요청을 찾는다(8MB 넘으면 turnClipped)', async () => {
   const big = 'x'.repeat(200 * 1024);
   const s = write('big.jsonl', turn('큰 출력 턴의 요청', ['하나', '둘', '셋', '끝'], { output: big }));
   assert.ok(s.size > 600 * 1024);
   const x = await codex.describe(s);
   assert.equal(x.lastPrompt, '큰 출력 턴의 요청');
   assert.equal(x.title, '큰 출력 턴의 요청');
-  assert.equal(x.lastText, '하나\n\n둘\n\n셋\n\n끝');
   assert.equal(x.turnClipped, false);
   // 상한을 작게 주면 못 찾았다고 알린다
   const t = await readTurnTail(s.file, isTurnStartLine, { first: 64 * 1024, cap: 256 * 1024 });

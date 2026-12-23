@@ -61,8 +61,6 @@ test('경로 표의 모든 경로는 로그인 쿠키가 없거나 틀리면 403
 
 test('로그인하면 열린다 (쿠키 + 머리글 · SSE 는 쿠키만) — 예전 방식(주소 ?token= · X-Dashboard-Token)은 이제 통하지 않는다', async () => {
   assert.equal(await req('/api/perf', { headers: AUTH }), 200);
-  assert.equal(await req('/api/changes?key=claude:x', { headers: AUTH }), 200); // 변경 본문 경로도 같은 입구 검사(아래 쿠키 없음 403 과 짝)
-  assert.equal(await req('/api/changes?key=claude:x'), 403);
   assert.equal(await req('/events', { headers: { cookie: AUTH.cookie } }), 200);
   assert.equal(await req(`/events?token=${TOKEN}`), 403);
   assert.equal(await req('/api/perf', { headers: { 'x-dashboard-token': TOKEN } }), 403);
@@ -135,13 +133,13 @@ test('화면 뼈대: <html> 에 로그인 여부(need · ok)와 다시 여는 �
 test('CSRF: /api 는 쿠키가 맞아도 사용자 지정 머리글이 없으면 403, Sec-Fetch-Site 가 same-origin 이 아니면 403(같은 Mac 의 다른 포트 페이지는 「같은 사이트」라 쿠키가 간다)', async () => {
   const cookie = { cookie: AUTH.cookie };
   assert.equal(await req('/api/perf', { headers: cookie }), 403);
-  assert.equal(await req('/api/cmd/send', { method: 'POST', headers: { ...cookie, 'content-type': 'text/plain' }, body: '{"key":"claude:demo-ops","text":"x"}' }), 403); // form 으로 보낼 수 있는 모양
+  assert.equal(await req('/api/cmd/close', { method: 'POST', headers: { ...cookie, 'content-type': 'text/plain' }, body: '{"key":"claude:demo-ops","text":"x"}' }), 403); // form 으로 보낼 수 있는 모양
   for (const site of ['cross-site', 'same-site', 'none']) {
     assert.equal(await req('/api/perf', { headers: { ...AUTH, 'sec-fetch-site': site } }), 403, site);
     assert.equal(await req('/events', { headers: { ...cookie, 'sec-fetch-site': site } }), 403, `SSE ${site}`);
   }
   assert.equal(await req('/api/perf', { headers: { ...AUTH, 'sec-fetch-site': 'same-origin' } }), 200);
-  assert.equal(await req('/api/cmd/send', { method: 'POST', headers: { ...AUTH, 'sec-fetch-site': 'same-origin', origin: `http://localhost:${PORT}`, 'content-type': 'application/json' }, body: '{"key":"claude:demo-ops","text":"x"}' }), 200);
+  assert.equal(await req('/api/cmd/close', { method: 'POST', headers: { ...AUTH, 'sec-fetch-site': 'same-origin', origin: `http://localhost:${PORT}`, 'content-type': 'application/json' }, body: '{"key":"claude:demo-ops","text":"x"}' }), 200);
 });
 
 test('서버 확인(/hello): 토큰으로 서명한 답 — open 이 「진짜 우리 서버인가」를 본다. 모양이 틀리면 400', async () => {
@@ -190,11 +188,11 @@ test('다른 사이트(Origin)에서 온 요청은 로그인돼 있어도 403', 
   assert.equal(await req('/api/perf', { headers: { ...AUTH, origin: `http://localhost:${PORT + 1}` } }), 403); // 같은 컴퓨터의 다른 포트도
 });
 
-test('같은 출처(Origin) 요청은 열린다 — 브라우저는 POST 에 Origin 을 붙이므로 이게 막히면 채팅 · 승인이 모두 403', async () => {
+test('같은 출처(Origin) 요청은 열린다 — 브라우저는 POST 에 Origin 을 붙이므로 이게 막히면 새 작업 · 닫기가 모두 403', async () => {
   const H = { ...AUTH, 'content-type': 'application/json' };
   for (const origin of [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]) {
     assert.equal(await req('/api/perf', { headers: { ...H, origin } }), 200, origin);
-    assert.equal(await req('/api/cmd/send', { method: 'POST', headers: { ...H, origin }, body: '{"key":"claude:demo-ops","text":"x"}' }), 200, origin);
+    assert.equal(await req('/api/cmd/close', { method: 'POST', headers: { ...H, origin }, body: '{"key":"claude:demo-ops","text":"x"}' }), 200, origin);
   }
 });
 
@@ -222,7 +220,7 @@ test('환경 점검에 「승인 감지」 줄이 붙는다(엇갈림이 없으�
   assert.equal(row?.level, 'ok');
 });
 
-test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환경 점검 · 승인 카드 이유가 영어, 모르는 값 · 머리글 없음도 영어', async () => {
+test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환경 점검이 영어, 모르는 값 · 머리글 없음도 영어', async () => {
   const HANGUL = /[\uAC00-\uD7A3]/;
   const get = (p, lang) => fetch(`http://127.0.0.1:${PORT}${p}`, { headers: { ...AUTH, 'x-dashboard-lang': lang } });
   const long = await get(`/api/search?q=${'가'.repeat(201)}`, 'en');
@@ -232,9 +230,6 @@ test('영어 화면(X-Dashboard-Lang: en · SSE 는 lang): 오류 문장 · 환�
   assert.ok(env.items.some((x) => x.name === 'Approval detection' && x.level === 'ok'));
   assert.ok(env.items.every((x) => !HANGUL.test(x.name + x.detail)), JSON.stringify(env.items));
   const st = await firstEvent(PORT, { ...AUTH, lang: 'en' });
-  const card = st.sessions.find((x) => x.pendingTool?.risks.length)?.pendingTool;
-  assert.equal(card.kind, 'Run command');
-  assert.ok(card.risks.every((r) => !HANGUL.test(r)), card.risks.join(' | '));
   assert.ok(st.sessions.some((x) => x.project === '~ (home)'));
   assert.ok((await firstEvent(PORT, AUTH)).sessions.some((x) => x.project === '~ (홈)')); // 한국어 탭은 그대로
   const host = await request(PORT, '/', { headers: { host: 'evil.example', 'x-dashboard-lang': 'en' } });
@@ -252,15 +247,6 @@ test('기록 API: 나눠 보내기 · 검색어 거르기 (데모 기록 132개)
   assert.equal(found.total, 15);
   assert.ok(found.items.every((h) => h.reply.includes('새 알림 2건')));
   assert.equal(await req('/api/history?key=claude:demo-ops&offset=0&limit=80'), 403); // 토큰 없이는 그대로 막힘
-});
-
-// 대화 창 추이 그래프를 없애며(/api/trend 없음) 패널 머리 줄의 「마지막 자동 요약」 시각만 기록 응답에 실어 보낸다
-test('마지막 자동 요약 시각: 기록 응답의 compactAt(데모: 40% 넘은 세션만), /api/trend 는 없다', async () => {
-  const get = async (key) => (await fetch(`http://127.0.0.1:${PORT}/api/history?key=${key}&offset=0&limit=1`, { headers: { ...AUTH } })).json();
-  assert.equal(typeof (await get('claude:demo-fe')).compactAt, 'number');
-  assert.equal((await get('claude:demo-ops')).compactAt, null);
-  const r = await fetch(`http://127.0.0.1:${PORT}/api/trend?key=claude:demo-fe`, { headers: { ...AUTH } });
-  assert.equal(r.status, 404);
 });
 
 test('알림 설정 API: 토큰 없거나 다른 Origin 이면 403, 소리는 허용 목록만, 데모는 설정 파일을 건드리지 않는다', async () => {
@@ -288,6 +274,9 @@ test('한도 추이 API 는 없다(로그인해도 404)', async () => {
 test('복구 API: 토큰 없거나 다른 Origin 이면 403, 데모에선 흉내만', async () => {
   const H = { ...AUTH, 'content-type': 'application/json' };
   assert.equal(await req('/api/recent'), 403);
+  assert.equal(await req('/api/recent/list'), 403);
+  assert.equal(await req('/api/recent/list', { headers: { ...H, origin: 'http://evil.example' } }), 403);
+  assert.equal(await req('/api/recent/list', { headers: H }), 200);
   assert.equal(await req('/api/cmd/recent-restore', { method: 'POST', body: '{"ids":[]}' }), 403);
   assert.equal(await req('/api/cmd/recent-restore', { method: 'POST', headers: { ...H, origin: 'http://evil.example' }, body: '{"ids":[]}' }), 403);
   assert.equal(await req('/api/recent', { headers: H }), 200);
@@ -337,7 +326,7 @@ test('보안 헤더(클릭재킹 · nosniff): 화면 · API 200/403 · SSE · 40
     ['/events', { headers: AUTH }, 200],
     ['/no-such-file.js', {}, 404],
     ['/', { headers: { host: 'evil.example:4699' } }, 403],
-    ['/api/cmd/send', { method: 'POST', headers: { ...T, 'content-type': 'application/json' }, body: '{' }, 400],
+    ['/api/cmd/close', { method: 'POST', headers: { ...T, 'content-type': 'application/json' }, body: '{' }, 400],
   ];
   for (const [p, opt, want] of cases) {
     const { status, h } = await headOf(p, opt);
@@ -360,7 +349,7 @@ test('요청 본문: 너무 크면 413 문장(화면 언어) 후 소켓을 닫�
   // 413 뒤 서버가 바로 끊으면(destroy) 받지 않은 본문 때문에 RST 로 닫혀 문장을 못 읽을 수 있다(3MB 면 200번 중 70~80번, CI macOS 에서 한 번).
   // 본문을 3MB 로 20번 보내 매번 문장을 읽고, 쓰기 오류 없이 정상 종료(FIN)되는지 본다
   const big = 'x'.repeat(3_000_000);
-  const headOf = (lang) => `POST /api/cmd/send HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nCookie: ${AUTH.cookie}\r\nX-Dashboard-Request: 1\r\nX-Dashboard-Lang: ${lang}\r\nContent-Type: application/json\r\nContent-Length: ${big.length}\r\n\r\n`;
+  const headOf = (lang) => `POST /api/cmd/close HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nCookie: ${AUTH.cookie}\r\nX-Dashboard-Request: 1\r\nX-Dashboard-Lang: ${lang}\r\nContent-Type: application/json\r\nContent-Length: ${big.length}\r\n\r\n`;
   for (let i = 0; i < 21; i++) {
     const head = headOf(i === 20 ? 'en' : 'ko'); // 마지막 한 번은 영어 화면 — 본문 오류도 화면 언어로(호환성 C6)
     const r = await new Promise((resolve) => {
@@ -379,7 +368,7 @@ test('요청 본문: 너무 크면 413 문장(화면 언어) 후 소켓을 닫�
   // 본문을 약속(Content-Length)보다 적게 보내고 끊기
   await new Promise((resolve) => {
     const s = net.connect(PORT, '127.0.0.1', () => {
-      s.write(`POST /api/cmd/send HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nCookie: ${AUTH.cookie}\r\nX-Dashboard-Request: 1\r\nContent-Length: 1000\r\n\r\n{"key":`);
+      s.write(`POST /api/cmd/close HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nCookie: ${AUTH.cookie}\r\nX-Dashboard-Request: 1\r\nContent-Length: 1000\r\n\r\n{"key":`);
       setTimeout(() => { s.destroy(); resolve(); }, 100);
     });
   });
@@ -399,9 +388,9 @@ test('오류 응답 모양: text/plain; charset=utf-8 한국어 문장, 영어 �
     ['/api/day?date=2026-02-30', { headers: T }, 400],
     ['/api/day?date=abc', { headers: T }, 400],
     ['/api/history', { headers: T }, 400],
-    ['/api/cmd/send', { method: 'POST', headers: T, body: 'null' }, 400],
-    ['/api/cmd/send', { method: 'POST', headers: T, body: '[1]' }, 400],
-    ['/api/cmd/send', { method: 'POST', headers: T, body: '{' }, 400],
+    ['/api/cmd/close', { method: 'POST', headers: T, body: 'null' }, 400],
+    ['/api/cmd/close', { method: 'POST', headers: T, body: '[1]' }, 400],
+    ['/api/cmd/close', { method: 'POST', headers: T, body: '{' }, 400],
     ['/api/notify', { method: 'POST', headers: T, body: '{"mac":"yes"}' }, 400],
   ];
   for (const [p, opt, want] of cases) {

@@ -59,8 +59,8 @@ test('matchProcesses: 같은 폴더면 늦게 켜진 프로세스가 가장 최�
 
 test('mergeStatusline: 상태줄 값이 있으면 덮어쓰고, 0% 는 기록 값이 없을 때만 쓴다', () => {
   const st = (m) => ({ bySession: new Map(Object.entries(m)) });
-  const a = { id: 'a', context: { used: 1, window: 200_000, percent: 0, estimated: true } };
-  const b = { id: 'b', context: { used: 5, window: 200_000, percent: 0, estimated: true } };
+  const a = { id: 'a', context: { used: 1, window: 200_000, percent: 0 } };
+  const b = { id: 'b', context: { used: 5, window: 200_000, percent: 0 } };
   const c = { id: 'c', context: null };
   const d = { id: 'd', context: null };
   mergeStatusline([a, b, c, d], st({
@@ -69,9 +69,9 @@ test('mergeStatusline: 상태줄 값이 있으면 덮어쓰고, 0% 는 기록 �
     c: { context_window: { used_percentage: 0, size: 200_000 } },
     d: { context_window: { used_percentage: 50 } }, // 창 크기를 모르면 덮지 않는다
   }));
-  assert.deepEqual(a.context, { used: 123, window: 1_000_000, percent: 13, estimated: false });
+  assert.deepEqual(a.context, { used: 123, window: 1_000_000, percent: 13 });
   assert.equal(b.context.used, 5);
-  assert.deepEqual(c.context, { used: 0, window: 200_000, percent: 0, estimated: false });
+  assert.deepEqual(c.context, { used: 0, window: 200_000, percent: 0 });
   assert.equal(d.context, null);
 });
 
@@ -134,12 +134,12 @@ test('공식 상태가 「대기」여도 기록이 턴이 열린 채 1분 안�
   assert.deepEqual(by, { busyrec: 'working', closed: 'idle', quiet: 'idle', wait: 'waiting' });
 });
 
-test('대화 창 크기 추정: 20만 넘음 · 기본 모델이 같은 계열의 [1m] 이면 1M, 아니면 20만(추정 표시)', async () => {
+test('대화 창 크기 추정: 20만 넘음 · 기본 모델이 같은 계열의 [1m] 이면 1M, 아니면 20만', async () => {
   const ctx = async (model, used, defaultModel) => {
     const { run } = builder({ records: [rec('a')], describe: { a: { title: 'a', cwd: '/w/a', lastAt: ago(0), model, contextUsed: used } }, defaultModel });
     return (await run())[0].context;
   };
-  assert.deepEqual(await ctx('claude-sonnet-4', 100_000, 'sonnet[1m]'), { used: 100_000, window: 1_000_000, percent: 10, estimated: true });
+  assert.deepEqual(await ctx('claude-sonnet-4', 100_000, 'sonnet[1m]'), { used: 100_000, window: 1_000_000, percent: 10 });
   assert.equal((await ctx('claude-sonnet-4', 100_000, 'opus[1m]')).window, 200_000); // 다른 계열의 1M 설정은 상관없음
   assert.equal((await ctx('claude-opus-4', 250_000, null)).window, 1_000_000);
   assert.equal((await ctx('claude-opus-4', 100_000, null)).percent, 50);
@@ -184,29 +184,15 @@ test('선택창 확인: 화면은 두 틱에 한 번, 선택창이 뜬 세션은
   assert.deepEqual(t.captures, []); // 닫힌 뒤엔 다시 두 틱에 한 번
 });
 
-test('승인 감지 엇갈림: 공식 상태는 승인인데 화면에 선택창이 없으면 두 번 연속일 때만 기록하고 카드에 표시', async () => {
+test('승인 감지 엇갈림: 공식 상태는 승인인데 화면에 선택창이 없으면 두 번 연속일 때만 기록', async () => {
   const live = [{ pid: 1, sessionId: 'w', status: 'waiting' }];
   const t = builder({ records: [rec('w')], describe: { w: { title: 'w', cwd: '/w/a', lastAt: ago(0) } }, procs: [proc(1)], live, panes: { 1: pane(1) }, screens: { '%1': '> 입력 칸만' } });
   await t.run(); // 쉬는 틱(처음 본 세션)
   assert.equal(t.b.dialogIssues.size, 0);
-  const s2 = await t.run(); // 한 번 — 화면이 막 바뀌는 순간일 수 있어 넘김
+  await t.run(); // 한 번 — 화면이 막 바뀌는 순간일 수 있어 넘김
   assert.equal(t.b.dialogIssues.size, 0);
-  assert.equal(s2[0].dialogIssue, undefined);
-  const s3 = await t.run(); // 승인 중이라 쉬는 틱에도 본다 → 두 번 연속
+  await t.run(); // 승인 중이라 쉬는 틱에도 본다 → 두 번 연속
   assert.equal(t.b.dialogIssues.size, 1);
-  assert.equal(s3[0].dialogIssue, 'official-only');
-});
-
-test('승인 카드 내용: 승인 중일 때만, 기록의 결과 없는 도구 호출을 요약해 싣는다', async () => {
-  const live = [{ pid: 1, sessionId: 'w', status: 'waiting' }, { pid: 2, sessionId: 'i', status: 'idle' }];
-  const pendingTool = { name: 'Bash', input: { command: 'ls', description: '목록' } };
-  const describe = { w: { title: 'w', cwd: '/w/a', lastAt: ago(0), pendingTool }, i: { title: 'i', cwd: '/w/a', lastAt: ago(0), pendingTool } };
-  const { run } = builder({ records: [rec('w'), rec('i')], describe, procs: [proc(1), proc(2)], live });
-  const by = Object.fromEntries((await run()).map((s) => [s.id, s]));
-  assert.equal(by.w.pendingTool.tool, 'Bash');
-  assert.equal(by.w.pendingTool.main, 'ls');
-  assert.equal(by.i.pendingTool, null);
-  assert.ok(!('screenTool' in by.w));
 });
 
 test('세션 사이 메시지: 보낸 이름(대소문자 · 공백 · _ 무시) 또는 PID 로 찾고, 기간 밖 · 자기 자신은 뺀다', async () => {
@@ -229,14 +215,14 @@ test('projectName: 홈은 「~ (홈)」, 폴더가 없으면 기록 폴더 열�
   assert.equal(t.b.projectName(path.join(HOME, 'x'), null), 'x');
 });
 
-test('데모면 가짜 상태를 그대로 — 모델 별칭 목록 · 세션마다 별칭만 실제와 같은 규칙으로 붙인다(영어 판도)', async () => {
+test('데모면 가짜 상태를 그대로 — 모델 별칭 목록만 실제와 같은 규칙으로 붙인다', async () => {
   const S = () => [{ tool: 'claude', model: 'claude-fable-5-1' }, { tool: 'codex', model: 'gpt-5' }];
   const b = createStateBuilder({ demo: true, demoState: () => ({ demo: 1, sessions: S(), en: { sessions: S() } }), adapters: [] });
   const st = await b.buildState(24);
   assert.equal(st.demo, 1);
   assert.deepEqual(st.models, ['fable', 'opus', 'sonnet', 'haiku']);
   assert.equal(st.modelIds.opus, 'claude-opus-5-6');
-  assert.deepEqual([...st.sessions, ...st.en.sessions].map((s) => s.modelAlias), ['fable', null, 'fable', null]);
+  assert.deepEqual(st.sessions, S());
 });
 
 // 첫 프롬프트를 들고 기다리는 새 세션(점검 C5 뒤): 카드에 「확인 뒤 보내요」, 넣지 못한 글은 상태(firstPrompts)로 — 받으면 지움

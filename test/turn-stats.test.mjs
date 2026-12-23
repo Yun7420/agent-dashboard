@@ -1,4 +1,4 @@
-// 턴마다 고친 파일 · 마지막 시각(옆 칸 「이 세션 요청」): adapters/claude/turns.mjs 의 이벤트 → lib/history-core.mjs 턴 묶기 — 모두 지어낸 줄
+// 턴 묶기: adapters/claude/turns.mjs 의 이벤트 → lib/history-core.mjs 턴 묶기 — 모두 지어낸 줄
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { historyEvents } from '../adapters/claude/turns.mjs';
@@ -9,7 +9,7 @@ const user = (s, content, extra = {}) => ({ type: 'user', timestamp: T(s), messa
 const tool = (s, id, name, input = {}, extra = {}) => ({ type: 'assistant', timestamp: T(s), message: { content: [{ type: 'tool_use', id, name, input }] }, ...extra });
 const result = (s, id, isError = false) => user(s, [{ type: 'tool_result', tool_use_id: id, is_error: isError, content: 'x' }]);
 
-test('턴 통계: 고친 파일은 같은 파일 한 번 · 마지막 시각 · 하위 에이전트 줄은 빼고 · 새 턴이면 새로', () => {
+test('턴 묶기: 답변 · 하위 에이전트 줄은 빼고 · 새 턴이면 새로', () => {
   const h = newTurns();
   const lines = [
     user(0, '고쳐 줘'),
@@ -25,7 +25,6 @@ test('턴 통계: 고친 파일은 같은 파일 한 번 · 마지막 시각 · 
   ];
   for (const d of lines) for (const ev of historyEvents(d)) addTurnEvent(h, ev);
   const [a, b] = h.items;
-  assert.deepEqual([a.edits, a.tools, a.end, a.reply], [2, 5, T(12), '끝났어요']);
-  assert.deepEqual([b.edits, b.at, b.end], [0, T(20), T(21)], '새 턴은 새로 센다');
-  assert.ok(!('cmds' in a) && !('fails' in a), '명령 · 실패 수는 세지 않는다(지금 탭에 있음)');
+  assert.equal(a.reply, '끝났어요');
+  assert.deepEqual([b.at, b.reply], [T(20), '']);
 });

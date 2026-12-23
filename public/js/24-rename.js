@@ -5,7 +5,6 @@ const RENAME_WAIT_MS = 2 * 60_000; // 보통 2~4초(다음 틱) — 그래도 �
 const renaming = new Map(); // 세션 key → { name, at }
 let renameKey = null; // 칸이 지금 보여 주는 세션(다른 세션을 고르면 칸을 그 세션 이름으로)
 
-const renameSel = () => state?.sessions?.find((s) => s.key === selected) ?? null;
 // 고칠 수 없는 이유(없으면 '') — 서버 거절 문구와 같은 뜻
 function renameBlock(s) {
   if (sealed(s)) return t('Locked session — unlock it to rename');
@@ -16,7 +15,7 @@ function renameBlock(s) {
 }
 
 function syncRename() {
-  const s = renameSel();
+  const s = menuSel();
   const input = $('#d-name');
   if (!s) return;
   const p = renaming.get(s.key);
@@ -47,7 +46,7 @@ function syncRename() {
 $('#d-name').addEventListener('input', () => { $('#d-name').dataset.dirty = '1'; syncRename(); });
 $('#d-name').addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !$('#d-name').dataset.dirty) return;
-  e.stopPropagation(); // 고치던 글만 되돌리고 창은 그대로
+  e.stopPropagation(); e.preventDefault(); // 고치던 글만 되돌리고 창은 그대로
   delete $('#d-name').dataset.dirty;
   $('#d-name').blur();
   renameKey = null;
@@ -55,7 +54,7 @@ $('#d-name').addEventListener('keydown', (e) => {
 });
 $('#d-rename').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const s = renameSel();
+  const s = menuSel();
   const name = $('#d-name').value.trim();
   if (!s || renameBlock(s) || !name || name === s.title) return;
   $('#d-name-save').disabled = true;

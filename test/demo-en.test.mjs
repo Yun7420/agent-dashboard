@@ -19,10 +19,12 @@ test('영어 판: 세션(서버 문구까지) · 연결 · 기록 · 하루 요�
   assert.deepEqual(hangulIn(demo.en.DEMO_HISTORY), []);
   assert.deepEqual(hangulIn(demo.en.DEMO_DAY), []);
   assert.deepEqual(hangulIn(trEnv(demo.DEMO_ENV, 'en')), []);
-  for (const key of ['claude:demo-ops', 'claude:demo-fe']) {
-    assert.ok(!HANGUL.test(demo.demoPane(key, req('en'))), key);
-  }
-  assert.match(demo.demoPane('claude:demo-ops', req('ko')), /알림 봇 다시 설치/); // 한국어 요청은 원본
+  assert.ok(!HANGUL.test(demo.demoTerm(req('en')).text));
+  assert.match(demo.demoTerm(req('ko')).text, /가격 필터를 넣었어요/);
+  // 승인 필요 세션(%3)은 승인 질문이 뜬 화면
+  assert.match(demo.demoTerm(req('ko'), '%3').text, /테스트를 돌려 볼게요[\s\S]*Do you want to proceed\?/);
+  assert.ok(!HANGUL.test(demo.demoTerm(req('en'), '%3').text));
+  assert.ok(!demo.demoTerm(req('ko'), '%4').text.includes('proceed'));
 });
 
 test('영어 판은 새 값: 한국어 원본은 그대로 · 바꾸지 않는 값(숫자 · null · 영어 글)은 같게', () => {
@@ -30,7 +32,7 @@ test('영어 판은 새 값: 한국어 원본은 그대로 · 바꾸지 않는 �
   assert.ok(HANGUL.test(JSON.stringify(demo.DEMO_HISTORY)));
   assert.deepEqual(demoEn({ a: [1, null, 'x', { b: '새 알림 없음' }], c: true }), { a: [1, null, 'x', { b: 'No new notifications' }], c: true });
   assert.equal(demoEn('알림 확인 (12회차)'), 'Notification check (#12)');
-  assert.equal(demoEn("  name: '갯벌',"), "  name: 'Tidal Flat',");
+  assert.equal(demoEn('> 상품 목록에 가격 필터를 넣어 줘'), '> Add a price filter to the product list');
 });
 
 test('SSE: 상태에 영어 판(en)이 있으면 영어 탭엔 그것을, 한국어 탭엔 원본을 — 첫 상태와 틱 모두, en 자체는 보내지 않는다', async () => {

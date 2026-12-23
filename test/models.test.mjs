@@ -104,36 +104,14 @@ test('화면 표시(01-core.js modelName): claude-<계열>-<주>-<부> · /model
   }
 });
 
-test('셀렉트(06-history.js fillModels): 서버 목록 차례 · 지금 세션 칸만 실제 버전 · 나머지는 보낼 판 번호 · 표에 없으면 별칭 · 그대로면 다시 그리지 않음', () => {
+test('셀렉트(06-history.js fillModels): 서버 목록 차례 · 보낼 판 번호 · 표에 없으면 별칭 · 그대로면 다시 그리지 않음', () => {
   const sel = () => ({ dataset: {}, set innerHTML(v) { this.n = (this.n ?? 0) + 1; this.h = v; }, get innerHTML() { return this.h; } });
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '06-history.js'], { window: {}, document: { querySelector: () => ({ addEventListener() {}, classList: { contains: () => false } }), addEventListener() {}, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
   run(`state = { models: ['fable', 'opus', 'sonnet', 'haiku'], modelIds: ${JSON.stringify(LATEST)} }`);
-  ctx.head = sel(); ctx.spawn = sel();
-  run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'claude-opus-5-5')`);
-  assert.equal(ctx.head.h, '<option value="" disabled>M</option><option value="fable">Fable 5.2</option><option value="opus">Opus (5.5)</option><option value="sonnet">Sonnet 5.6</option><option value="haiku">Haiku 5.5</option>');
-  run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'claude-opus-5-5')`);
-  assert.equal(ctx.head.n, 1); // 2초 틱마다 다시 그리면 펼친 목록이 닫힌다
-  run(`fillModels(head, '<option value="" disabled>M</option>', 'opus', 'opus-preview')`);
-  assert.match(ctx.head.h, /<option value="opus">opus-preview<\/option>/); // 모르는 꼴은 그대로
+  ctx.spawn = sel();
+  run(`fillModels(spawn, '<option value="">D</option>')`);
   run(`fillModels(spawn, '<option value="">D</option>')`);
   assert.equal(ctx.spawn.h, '<option value="">D</option><option value="fable">Fable 5.2</option><option value="opus">Opus 5.6</option><option value="sonnet">Sonnet 5.6</option><option value="haiku">Haiku 5.5</option>');
+  assert.equal(ctx.spawn.n, 1); // 2초 틱마다 다시 그리면 펼친 목록이 닫힌다
   assert.equal(run(`aliasName('mythos')`), 'Mythos');
-});
-
-test('패널 머리 셀렉트(fillHeadModel): 지금 판이 보낼 판과 다르면 표시로만 두고 같은 계열을 고를 수 있다 · 같으면 한 줄 · 판을 모르면 고를 수 있다', () => {
-  const { run, ctx } = loadFront(['00-md.js', '01-core.js', '06-history.js'], { window: {}, document: { querySelector: () => ({ addEventListener() {}, classList: { contains: () => false } }), addEventListener() {}, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
-  run(`state = { models: ['opus', 'sonnet', 'mythos'], modelIds: ${JSON.stringify(LATEST)} }`);
-  const head = (model, modelAlias) => {
-    ctx.sel = { dataset: {}, innerHTML: '', value: null };
-    run(`fillHeadModel(sel, ${JSON.stringify({ model, modelAlias })})`);
-    const opts = [...ctx.sel.innerHTML.matchAll(/<option value="([^"]*)"( disabled)?>([^<]*)</g)].map((m) => `${m[1]}|${m[2] ? '표시만' : ''}|${m[3].replace('모델', 'Model')}`); // 화면 언어와 상관없이
-    return [ctx.sel.value, ...opts];
-  };
-  const rest = ['mythos||Mythos'];
-  assert.deepEqual(head('claude-opus-5-5', 'opus'), ['', '|표시만|Opus (5.5)', 'opus||Opus 5.6', 'sonnet||Sonnet 5.6', ...rest]);
-  assert.deepEqual(head('Sonnet 5.5', 'sonnet'), ['', '|표시만|Sonnet (5.5)', 'opus||Opus 5.6', 'sonnet||Sonnet 5.6', ...rest]); // /model 결과 꼴
-  for (const same of ['claude-opus-5-6', 'Opus 5.6']) assert.deepEqual(head(same, 'opus'), ['opus', '|표시만|Model', 'opus||Opus (5.6)', 'sonnet||Sonnet 5.6', ...rest]);
-  assert.deepEqual(head('opus', 'opus'), ['', '|표시만|opus', 'opus||Opus 5.6', 'sonnet||Sonnet 5.6', ...rest]); // 별칭만 앎
-  assert.deepEqual(head(null, null), ['', '|표시만|Model', 'opus||Opus 5.6', 'sonnet||Sonnet 5.6', ...rest]); // 답하기 전
-  assert.deepEqual(head('claude-mythos-1-0', 'mythos'), ['mythos', '|표시만|Model', 'opus||Opus 5.6', 'sonnet||Sonnet 5.6', 'mythos||Mythos (1.0)']); // 표에 없는 별칭은 견줄 판이 없다
 });

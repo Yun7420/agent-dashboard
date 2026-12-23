@@ -20,7 +20,7 @@ function render() {
   renderGraph();
   if (selected) {
     const s = state.sessions.find((x) => x.key === selected);
-    if (s) renderDrawerHead(s);
+    if (s) renderRead(s);
   }
 }
 
@@ -29,30 +29,24 @@ function renderKinds() {
   setHtml($('#kinds'), runningKinds(state.tools, state.sessions).map((k) => `<span class="kind"${k.id === 'claude' ? ' data-lp' : ''}>${kmark(k.id)}<span class="kl">${esc(k.label)}</span>${k.id === 'claude' ? usageHtml() : ''}</span>`).join(''));
   floatSync();
 }
-// 두 무리가 보이는 칸(목록 판 · 패널 사이)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
+// 두 무리가 보이는 칸(왼쪽 띠 오른쪽)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
 // 넘치면 범례부터 짧게(.short — 「C 68% · 79%」, 전체 글은 마우스 올림 팝업 · aria-label) → 짧은 꼴도 안 들어가면 범례를 숨긴다(.gone).
 // 예전엔 「C ▾」(.tiny)까지 줄였는데 10px ▾ 가 외톨이 점처럼 보여 무엇인지 알 수 없었다(사용자). 상태 칩은 점 + 숫자로(승인 수는 꼭 봐야 하는 정보).
-// 보이는 칸이 200px 미만이면(패널을 넓게 끌어 조직도 대신 창을 보는 중 — 사용자) 세 무리를 숨긴다(.floats-off). 200px 이상에선 숨기지 않는다
-// 판이 미끄러지는 중의 사각형이 아니라 끝난 자리(--aw · --dw)로 세고, 폭은 .short 를 잠깐 떼고 긴 꼴로 잰다
-const GAP = 16, FLOATS_MIN = 200;
-const dwOf = () => parseFloat($('main').style.getPropertyValue?.('--dw')) || 0;
-const visibleW = () => $('main').clientWidth - asideW() - dwOf();
+// 폭은 .short 를 잠깐 떼고 긴 꼴로 잰다
+const GAP = 16;
+const visibleW = () => $('main').clientWidth - asideW();
 function fitShort(el, room) {
   el.classList.remove('short');
   el.classList.toggle('short', el.offsetWidth > room);
 }
 function floatSync() {
-  $('main').classList.toggle('floats-off', visibleW() < FLOATS_MIN);
   const room = visibleW() - 2 * GAP, k = $('#kinds');
   k.classList.remove('gone');
   fitShort(k, room);
   k.classList.toggle('gone', k.classList.contains('short') && k.offsetWidth > room); // 짧은 꼴도 안 들어가면 숨김 — 경계는 이 계산 하나
   fitShort($('#status-chips'), room);
 }
-if (typeof ResizeObserver === 'function') { // 브라우저에서만(단위 테스트의 가짜 문서엔 없음)
-  for (const el of [$('main'), $('aside')]) new ResizeObserver(floatSync).observe(el);
-  new MutationObserver(floatSync).observe($('main'), { attributes: true, attributeFilter: ['style'] }); // 패널 폭(--dw)이 바뀔 때(07-center.js 의 dwSync)
-}
+if (typeof ResizeObserver === 'function') new ResizeObserver(floatSync).observe($('main')); // 브라우저에서만(단위 테스트의 가짜 문서엔 없음)
 // 머리 세 칸: 좁은 쪽 칸을 넓은 묶음 폭까지 넓히면 검색이 화면 정가운데. 다만 검색이 280px 보다 좁아지지 않는 만큼만(좁은 창에선 가운데에 가장 가깝게)
 function headSync() {
   const h = $('header'), cs = getComputedStyle(h), w = (sel) => Math.ceil($(sel).getBoundingClientRect().width);
@@ -64,17 +58,6 @@ function headSync() {
 }
 if (typeof ResizeObserver === 'function') for (const sel of ['header', '.h-left', '.h-right']) new ResizeObserver(headSync).observe($(sel)); // 창 폭 · 칩 글자 · 승인 칩이 바뀔 때
 
-// 화면 색(⋯ → 화면 설정): 테마 목록 — 어두운 판 초록(기본 dark) · 회색 · 푸른 밤, 밝은 판 밝음 · 따뜻한 밝음, 시스템 따라가기(어두우면 초록 · 밝으면 밝음).
-// 고른 값은 agent-deck 의 theme 에(초록은 비움). 예전 값 dark · light · system 은 이름이 같아 그대로 이어진다. 색은 00-base.css 의 :root[data-theme] 토큰
-const THEMES = ['dark', 'gray', 'night', 'light', 'warm'];
-const themeOf = (choice, systemLight) => (choice === 'system' ? (systemLight ? 'light' : 'dark') : THEMES.includes(choice) ? choice : 'dark');
-const systemLight = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : { matches: false };
-function applyTheme() {
-  document.documentElement.dataset.theme = themeOf(pref.theme, systemLight.matches);
-  $('#set-theme').value = [...THEMES, 'system'].includes(pref.theme) ? pref.theme : 'dark';
-}
-systemLight.addEventListener?.('change', applyTheme);
-applyTheme();
 // 머리 ⋯ 메뉴: 자주 안 쓰는 것(오늘 한 일 · 알림 · 화면 설정 · 도움말)을 한곳에. 항목을 누르면 메뉴는 닫고 그 항목의 창 · 팝업을 연다
 // (항목 단추들이 stopPropagation 하므로 잡기 단계에서 닫는다)
 $('#app-more').addEventListener('click', (e) => { e.stopPropagation(); $('#limits-pop').classList.remove('show'); /* 한도 추이 팝업과 겹치지 않게 */ $('#app-more').setAttribute('aria-expanded', $('#app-menu').classList.toggle('show')); });
@@ -110,14 +93,13 @@ $('.list-tabs').addEventListener('keydown', (e) => {
   setListTab(pref.listTab === 'live' ? 'ended' : 'live');
   $(`#tab-${pref.listTab}`).focus();
 });
-// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 목록을 「종료」 탭으로 바꾼 뒤. 0 인 칩은 누를 수 없다(render)
+// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 「닫은 세션」 창(16-restore.js), 좁은 화면은 목록 서랍의 「종료」 탭(14-collapse.js). 0 인 칩은 누를 수 없다(render)
 $('#status-chips').addEventListener('click', (e) => {
   const st = e.target.closest('[data-st]')?.dataset.st;
   if (!st) return;
-  if (st === 'ended') setListTab('ended');
-  if (st === 'ended' && matchMedia('(max-width: 860px)').matches) return; // 좁은 화면은 목록 서랍을 종료 탭으로 연다(14-collapse.js)
-  const s = (st === 'ended' ? ordered(state.sessions.filter((x) => !pref.hidden.includes(x.key))) : visible()).find((x) => x.status === st || (st === 'working' && x.status === 'background'));
-  if (s) select(s.key);
+  if (st === 'ended') { if (narrowScreen.matches) setListTab('ended'); return; }
+  const s = visible().find((x) => x.status === st || (st === 'working' && x.status === 'background'));
+  if (s) openSession(s.key);
 });
 // 더 볼 게 있는 곳(data-tip): 마우스 올림 · 누르기 · 키보드(Tab → Enter)로 같은 말풍선(#tip). 터치는 올릴 수 없어 누르기로도 열고,
 // 바깥 누름 · Esc(15-notify.js)로 닫는다. 표시(점선 밑줄 · ⓘ)는 00-base.css — 요소마다 따로 코드를 붙이지 않는다
@@ -150,12 +132,8 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
   if (tip.pin && tip.el === el) tipHide(); else tipShow(el, true);
 }, true);
-$('#appr-count').addEventListener('click', () => { const s = visible().find((x) => x.status === 'waiting'); if (s) select(s.key); }); // 승인 필요 → 첫 세션 열기
+$('#appr-count').addEventListener('click', () => { const s = visible().find((x) => x.status === 'waiting'); if (s) openSession(s.key); }); // 승인 필요 → 첫 세션 열기
 $('#settings').addEventListener('click', () => openModal($('#settings-dlg'), $('#app-more')));
-$('#set-theme').addEventListener('change', (e) => {
-  pref.theme = e.target.value === 'dark' ? undefined : e.target.value;
-  savePref(); applyTheme();
-});
 // 화면 언어(설정 메뉴): 고르면 agent-deck 의 lang 에 남기고 새로고침 — 글자를 한 번에 다 바꾸는 가장 단순한 길(00-i18n.js 가 읽는다).
 // 서버에도 남긴다(/api/lang) — 터미널 로그 · macOS 알림 · 상태줄도 같은 언어로. 저장이 실패해도 화면 언어는 바꾼다
 $('#set-lang').value = LANG;

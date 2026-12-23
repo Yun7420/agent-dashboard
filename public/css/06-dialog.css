@@ -7,6 +7,20 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
    z-index(--z-modal 포함)와 상관없이 어떤 칸에도 묻히지 않는다. 넓은 내용(오늘 한 일 · 도움말)은 .wide */
 .modal { padding: var(--sp-5); }
 .modal.wide { width: min(760px, 94vw); }
+/* 터미널 창만 화면을 거의 다 쓴다 — 줄 · 칸이 많을수록 쓸모가 있어서. */
+/* 터미널의 한글은 두 칸(15.6px)을 차지하는데 이 Mac 의 한글 글꼴은 11.2px 라 글자 사이가 벌어진다 → 한글만 112% 로. 칸 폭은 그대로다.
+   114% 부터는 굵은 글자의 윗획이 줄(15px)에 잘린다. 받아 오는 글꼴이 아니라 깔린 것(local) — 없으면 전처럼 보인다 */
+@font-face { font-family: 'Term Hangul'; font-weight: 400; src: local('AppleSDGothicNeo-Regular'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
+@font-face { font-family: 'Term Hangul'; font-weight: 700; src: local('AppleSDGothicNeo-Bold'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
+dialog.modal.full { width: 96vw; height: 92dvh; max-width: none; max-height: none; padding: var(--sp-3); }
+.modal.full .modal-h { margin-bottom: var(--sp-2); justify-content: flex-start; }
+.modal.full .modal-h h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
+.win-load { flex: 0 9999 auto; min-width: 0; height: 1lh; overflow: hidden; color: var(--faint); font-size: var(--fs-sm); } /* 자리가 모자라면 제목보다 먼저: 못 들어간 값은 다음 줄로 밀려 가려진다 */
+.win-load::before { content: ''; display: inline-block; } .win-load span { white-space: nowrap; }
+.win-load .hot { color: var(--working-text); font-weight: 700; } /* 조직도 노드(.ld.hot)와 같은 강조 */
+.win-load[hidden], #tv-load:has(+ #tv-note:not(:empty)) { display: none; } /* 안내(「한 번 더 누르면…」)가 뜨는 동안은 안내만 */
+.modal.full .modal-h small { flex: 1; color: var(--faint); font-size: var(--fs-sm); }
+.modal.full .modal-b { flex: 1; overflow: auto; margin: 0; padding: var(--sp-2); border-radius: 8px; background: var(--term-bg); } #tv-b { height: 100%; }
 /* 창 크기 한 규칙(12-11 — 설정 창 · 시작 안내가 화면 밖까지 늘어났다): 폭은 보통 520 · 넓음(.wide) 760 두 단계, 높이는 화면 80% 까지.
    넘치면 본문(.modal-b)만 스크롤하고 머리(제목 · ✕) · 아래 단추 줄은 늘 보인다. 좌우 2px 는 본문 끝 단추의 초점 테두리가 잘리지 않게 */
 dialog[open] { display: flex; flex-direction: column; max-height: 80dvh; }
@@ -17,8 +31,6 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .modal-h h3 { margin: 0; font-size: var(--fs-2xl); }
 .modal-x { flex: none; margin-right: calc(-1 * var(--sp-2)); }
-#img-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
-#img-view { display: block; max-width: 100%; max-height: calc(80dvh - 100px); margin: 0 auto; border-radius: 8px; object-fit: contain; }
 dialog label { display: block; color: var(--dim); font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-2); }
 dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: var(--sp-2) var(--sp-3); outline: none; }
 dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */
@@ -64,3 +76,15 @@ div.rl-line { cursor: default; }
 .rl-ed { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--faint); }
 .rl-sum { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--surface-2); font-size: var(--fs-sm); color: var(--dim); }
 .rl-note { margin: var(--sp-3) 0 0; color: var(--faint); font-size: var(--fs-xs); line-height: 1.6; display: flex; gap: var(--sp-2); align-items: center; }
+/* 「닫은 세션」 창(16-restore.js): 한 줄 = 이름 · 폴더 · 닫은 때 | 다시 열기 ✕ */
+.closed-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; border-bottom: 1px solid var(--border); }
+.closed-main { flex: 1; min-width: 0; font-size: var(--fs-md); }
+.closed-main > * { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closed-main .link { padding: 0; border: none; background: none; height: auto; color: var(--title); font-size: inherit; font-weight: 700; cursor: pointer; }
+.closed-main .link:hover { color: var(--accent); }
+.closed-main small { color: var(--faint); font-size: var(--fs-sm); }
+.closed-note { margin: var(--sp-3) 0 0; color: var(--faint); font-size: var(--fs-sm); }
+#closed-list:not(:has(.closed-row)) + .closed-note { display: none; }
+#closed-dlg #restore { margin: 0 0 var(--sp-3); }
+#closed-btn { position: relative; }
+#closed-btn.dot::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }

@@ -1,5 +1,5 @@
 // 오늘 한 일: 세션별로 하루 동안의 요청 수 · 고친 파일 · 실행한 명령 수 · 커밋을 모아 보고, 마크다운으로 복사.
-// 세션 이름은 지금 목록에 있는 것만 눌러 열 수 있다(기록은 24시간 지난 세션도 담지만 목록 · 패널엔 없다)
+// 세션 이름은 지금 목록에 있는 것만 눌러 열 수 있다(기록은 24시간 지난 세션도 담지만 목록엔 없다)
 const day = { date: null, items: [] };
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const shortPath = (f) => f.split('/').slice(-2).join('/');
@@ -54,11 +54,11 @@ function dayMarkdown() {
 }
 
 $('#day-btn').addEventListener('click', () => { openModal($('#day-dlg'), $('#app-more')); loadDay(ymd(new Date())); });
-$('#day-dlg').addEventListener('click', async (e) => {
+$('#day-dlg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-day]');
   if (b) return void loadDay(ymd(new Date(Date.now() + Number(b.dataset.day) * 86400_000)));
   const o = e.target.closest('[data-open]');
-  if (o) { $('#day-dlg').close(); await select(o.dataset.open); }
+  if (o) { $('#day-dlg').close(); openSession(o.dataset.open); }
 });
 $('#day-date').addEventListener('change', (e) => e.target.value && loadDay(e.target.value));
 $('#day-copy').addEventListener('click', async () => {

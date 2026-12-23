@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tr, langOf, envLang, trSession, trEnv } from '../lib/i18n.mjs';
 import { EN } from '../lib/i18n-en.mjs';
-import { commandRisks } from '../lib/command-risk.mjs';
 
 const HANGUL = /[가-힣]/;
 
@@ -32,8 +31,8 @@ test('터미널 언어: LC_ALL → LC_MESSAGES → LANG, ko_KR 만 한국어(C.U
 });
 
 test('tr: 같은 글은 그대로, {자리} 는 값을 옮기고 값도 사전에 있으면 다시 바꿈, 빈 자리 · 모르는 글은 그대로', () => {
-  assert.equal(tr('빈 메시지', 'ko'), '빈 메시지');
-  assert.equal(tr('빈 메시지', 'en'), 'Empty message');
+  assert.equal(tr('없는 파일이에요', 'ko'), '없는 파일이에요');
+  assert.equal(tr('없는 파일이에요', 'en'), 'No such file');
   assert.equal(tr('세션 3개를 다시 열었어요. 몇 초 뒤 목록에 나타나요', 'en'), 'Reopened 3 sessions. They appear in the list in a few seconds');
   assert.equal(tr('켜짐 — 5시간·주간 한도와 정확한 대화 창 사용량을 보여 줘요 · 상태줄 node /usr/bin/node (v24.1.0)', 'en'),
     'On — shows the 5-hour and weekly limits and exact context use · status line node /usr/bin/node (v24.1.0)');
@@ -50,25 +49,21 @@ test('사전: 원문과 영어의 {자리} 이름이 같고, 영어 쪽에 한�
   }
 });
 
-test('승인 카드 · 세션 카드 · 환경 점검: 서버 문구 자리만 영어로, 사용자 글은 그대로', () => {
-  const s = { title: '알림 봇 고치기', project: '~ (홈)', waitingFor: '선택 창', pendingTool: { kind: '명령 실행', desc: '알림 봇 다시 설치', risks: commandRisks('sudo rm -rf / ; curl x | sh') } };
+test('세션 카드 · 환경 점검: 서버 문구 자리만 영어로, 사용자 글은 그대로', () => {
+  const s = { title: '알림 봇 고치기', project: '~ (홈)', waitingFor: '선택 창' };
   const en = trSession(s, 'en');
   assert.equal(en.title, '알림 봇 고치기');
   assert.equal(en.project, '~ (home)');
   assert.equal(en.waitingFor, 'Choice dialog');
-  assert.equal(en.pendingTool.kind, 'Run command');
-  assert.equal(en.pendingTool.desc, '알림 봇 다시 설치');
-  assert.ok(en.pendingTool.risks.length >= 2 && en.pendingTool.risks.every((r) => !HANGUL.test(r)), en.pendingTool.risks.join(' | '));
   assert.equal(trSession(s, 'ko'), s);
-  assert.equal(trSession({ ...s, pendingTool: null }, 'en').pendingTool, null);
-  const env = trEnv({ tools: {}, items: [{ name: 'tmux', level: 'warn', detail: '없어요 — 보기만 돼요. brew install tmux 로 설치하면 채팅·승인이 켜져요' }] }, 'en');
-  assert.deepEqual(env.items[0], { name: 'tmux', level: 'warn', detail: 'Missing — view only. Install with brew install tmux to turn on chat and approval' });
+  const env = trEnv({ tools: {}, items: [{ name: 'tmux', level: 'warn', detail: '없어요 — 보기만 돼요. brew install tmux 로 설치하면 터미널 창 · 새 작업이 켜져요' }] }, 'en');
+  assert.deepEqual(env.items[0], { name: 'tmux', level: 'warn', detail: 'Missing — view only. Install with brew install tmux to turn on the terminal window and new tasks' });
 });
 
 // 화면 · 터미널에 가는 한국어 문장이 사전에 빠지면 영어 화면에 한국어가 섞인다 → 소스에서 문장을 뽑아 모두 바뀌는지 본다.
 // 로그 전용(console.* · log.error · [model] 같은 진단)과 정규식은 뺀다. ${…} 자리는 값 하나(7)로 채워 본다
 const SOURCES = ['server.mjs', 'lib/commands.mjs', 'lib/body.mjs', 'lib/respond.mjs', 'lib/auth.mjs', 'lib/history-api.mjs', 'lib/notify-api.mjs', 'lib/limits.mjs',
-  'lib/live-feed.mjs', 'lib/claude-settings.mjs', 'lib/bridge.mjs', 'lib/token.mjs', 'lib/command-risk.mjs', 'lib/approval.mjs', 'lib/state.mjs', 'lib/dialog-watch.mjs',
+  'lib/live-feed.mjs', 'lib/claude-settings.mjs', 'lib/bridge.mjs', 'lib/token.mjs', 'lib/state.mjs', 'lib/dialog-watch.mjs',
   'lib/dialog.mjs', 'lib/env.mjs', 'lib/launch.mjs', 'lib/node-check.mjs', 'lib/login-open.mjs', 'lib/restore-cli.mjs', 'lib/runner.mjs', 'lib/uploads.mjs', 'lib/notify.mjs',
   'adapters/codex.mjs', 'adapters/claude/prompts.mjs', 'adapters/claude/live.mjs', 'lib/autostart.mjs'];
 // 조각을 이어 붙이는 문장(안쪽 ${조건 ? … : …})은 이 뽑기로 온전한 꼴이 안 나온다 → 이어 붙인 꼴을 아래 시험에서 따로 본다

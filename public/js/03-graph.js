@@ -1,5 +1,4 @@
-// 가운데 조직도
-// 트리: 이 컴퓨터 → 도구 → 프로젝트 → 세션 → 서브에이전트
+// 가운데 조직도. 트리: 이 컴퓨터 → 도구 → 프로젝트 → 세션 → 서브에이전트
 function buildTree() {
   const root = { kind: 'root', label: state.host.replace(/\.local$/, ''), children: [] };
   for (const tool of state.tools) {
@@ -68,7 +67,9 @@ function layout(node, depth = 0, x0 = 0) {
 }
 
 function fit(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
-
+const focusNode = (key) => document.querySelector(`#graph .node[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true });
+// 세션 창(터미널 · 읽기 · 비밀번호)을 닫으면 그 세션 카드로 — 조직도 · 목록 중 보이는 쪽만 받는다
+const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); };
 function renderGraph() {
   if (!state) return; const tree = buildTree(); // 첫 상태 전(0 키 · 창 크기 바꿈 · 더블클릭 · 정렬)엔 그릴 것이 없다
   $('#empty').hidden = tree.children.length > 0;
@@ -94,17 +95,18 @@ function renderGraph() {
       edges += `<circle class="dot ${hot ? 'working' : ''}" data-path="${cp}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
       walk(c, cp);
     });
-    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : ''].join(' ');
+    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].join(' ');
     const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4); // 12px 글자 기준 — 이름은 가운데, 왼쪽 위 종류 표식 자리만큼 양쪽을 비운다
     const subMax = Math.floor((n.w - 12) / 6.4), r = nodeRows(n); // 10px · 줄 자리(02-water, 물낯 선 구멍과 같은 자리)
-    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
+    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.label)} · ${STATUS_KO[n.status]}${n.key === selected ? ` · ${t('open')}` : ''}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
       ${n.load && !n.ctx ? `<title>${esc(n.load.tip)}</title>` : ''}<rect width="${n.w}" height="${n.h}" rx="10"/>${n.ctx ? waterSvg(n) : ''}${n.tool ? kmarkSvg(n.tool, 14, 14) : ''}
       <text x="${n.w / 2}" y="${r.label}" text-anchor="middle" font-weight="700">${esc(fit(n.label, max))}</text>
       ${n.sub ? `<text class="t2" x="${n.w / 2}" y="${r.sub}" text-anchor="middle">${esc(fit(String(n.sub).toUpperCase(), subMax))}</text>` : ''}${n.load ? ['cpu', 'mem'].map((k) => `<text class="ld ${n.load.hot === k ? 'hot' : ''}" x="${n.w / 2}" y="${r[k]}" text-anchor="middle">${esc(fit(n.load[k], subMax))}</text>`).join('') : ''}
     </g>`;
   };
   walk(tree);
-  setHtml($('#viewport'), edges + nodes + drawLinks(tree));
+  const at = document.activeElement?.closest?.('#graph .node[data-key]')?.dataset.key; // 다시 그리면 사라지는 키보드 위치를 같은 카드로
+  if (setHtml($('#viewport'), edges + nodes + drawLinks(tree)) && at) focusNode(at);
   if (!view.init) autoFit(tree);
   applyView();
 }
@@ -141,19 +143,18 @@ function drawLinks(tree) {
   return out;
 }
 
-// 이동·확대(지금 위치 view 는 01-core.js — 목록 · 패널 · 접기도 같이 본다)
+// 이동·확대(지금 위치 view 는 01-core.js — 목록도 같이 본다)
 function bounds(n, b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }) {
   b.x1 = Math.min(b.x1, n.x); b.y1 = Math.min(b.y1, n.y); b.x2 = Math.max(b.x2, n.x + n.w); b.y2 = Math.max(b.y2, n.y + n.h);
   n.children.forEach((c) => bounds(c, b));
   return b;
 }
-// 조직도는 화면 전체 바탕이고 목록 · 패널은 그 위에 뜬 판 — 보이는 칸 = 목록 판 오른쪽(--aw) ~ 열린 패널 왼쪽에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례,
+// 조직도는 화면 전체 바탕이고 목록은 그 위에 뜬 판 — 보이는 칸 = 목록 판 오른쪽(--aw)에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례,
 // 가장자리 16 + 틈 8)를 뺀 곳 — 맞춘 뒤에도 범례 밑에 노드가 깔렸다(G2 · G3). 크기만 재서 판이 미끄러지는 중에도 같다
 const asideW = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--aw')) || 0, floatSz = (s, k) => ($(s)?.[k] || 0) && $(s)[k] + 24;
 const visibleBox = () => {
   const svg = $('#graph').getBoundingClientRect(), L = asideW(), T = floatSz('.status-chips', 'offsetHeight');
-  const R = $('#drawer').classList.contains('open') && innerWidth > 860 ? $('#drawer').getBoundingClientRect().width : 0;
-  return { L, T, width: Math.max(120, svg.width - L - R), height: Math.max(120, svg.height - T - floatSz('.kinds', 'offsetHeight')) };
+  return { L, T, width: Math.max(120, svg.width - L), height: Math.max(120, svg.height - T - floatSz('.kinds', 'offsetHeight')) };
 };
 // 맞춤은 처음 · 더블클릭 · 키 0(고름 없음) · 나무 모양이 바뀔 때만 — 판을 열고 닫거나 폭을 바꿔도 배율 · 위치는 그대로
 function autoFit(tree) {
@@ -175,13 +176,7 @@ function applyView() { $('#viewport').setAttribute('transform', `translate(${vie
 (() => {
   const svg = $('#graph');
   let drag = null;
-  svg.addEventListener('pointerdown', (e) => { if (e.target.closest('.node')) return; drag = { x: e.clientX - view.x, y: e.clientY - view.y, sx: e.clientX, sy: e.clientY }; svg.classList.add('drag'); });
-  // 빈 곳을 "클릭"(끌지 않고 누름)하면 오른쪽 패널을 접는다
-  svg.addEventListener('pointerup', (e) => {
-    if (!drag || e.target.closest('.node')) return;
-    const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4;
-    if (!moved && $('#drawer').classList.contains('open')) $('#drawer').dispatchEvent(new Event('fold'));
-  });
+  svg.addEventListener('pointerdown', (e) => { if (e.target.closest('.node')) return; drag = { x: e.clientX - view.x, y: e.clientY - view.y }; svg.classList.add('drag'); });
   window.addEventListener('pointermove', (e) => { if (!drag) return; view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; applyView(); });
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { drag = null; svg.classList.remove('drag'); }); // 손가락이 취소돼도 끌기가 남지 않게
   // 휠 · 두 손가락 스크롤 · 오므리기(ctrl) = 마우스 위치 기준 확대 · 축소(옮기기는 끌기). delta 에 비례해서 트랙패드의 잦은 작은 delta 는 조금씩

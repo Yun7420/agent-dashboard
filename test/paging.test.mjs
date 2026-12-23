@@ -4,7 +4,7 @@ import { pageHistory, pageParams, PAGE_SIZE, PAGE_MAX } from '../lib/paging.mjs'
 import { createLru } from '../lib/lru.mjs';
 
 // 오래된 것부터 250개: prompt "요청 1" … "요청 250", 7의 배수만 답변에 "배포"
-const items = Array.from({ length: 250 }, (_, i) => ({ at: `t${i}`, prompt: `요청 ${i + 1}`, tools: 0, reply: (i + 1) % 7 === 0 ? '배포 끝' : '' }));
+const items = Array.from({ length: 250 }, (_, i) => ({ at: `t${i}`, prompt: `요청 ${i + 1}`, reply: (i + 1) % 7 === 0 ? '배포 끝' : '' }));
 const params = (qs) => pageParams(new URLSearchParams(qs));
 
 test('나눠 보내기: 최신이 위, 기본 80개, 다음 위치', () => {

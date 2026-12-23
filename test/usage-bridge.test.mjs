@@ -61,15 +61,11 @@ test('상태줄 node(점검 H3): 등록된 명령에서 node 경로를 읽고, �
   assert.match(off.detail, /^꺼짐 — Claude Code 범례의 「사용 한도 보기」로 켤 수 있어요/); // 스위치는 헤더가 아니라 범례에
 });
 
-test('기본 모델: 없으면 exists false, /model 이 바꾼 값을 원래대로 되돌린다(다른 설정은 그대로)', async () => {
+test('기본 모델: 없으면 exists false, 있으면 그 값', () => {
   fs.rmSync(SETTINGS);
   fileCache.forget(SETTINGS);
-  assert.deepEqual(u.readDefaultModel({ fresh: true }), { exists: false, value: null });
+  assert.deepEqual(u.readDefaultModel(), { exists: false, value: null });
   writeSettings({ model: 'opus[1m]', theme: 'dark' });
-  const before = u.readDefaultModel({ fresh: true });
-  assert.deepEqual(before, { exists: true, value: 'opus[1m]' });
-  writeSettings({ model: 'sonnet', theme: 'dark' }); // /model sonnet 이 기본값까지 바꿈
-  u.restoreDefaultModel(before);
-  const back = await new Promise((resolve) => setTimeout(() => resolve(JSON.parse(fs.readFileSync(SETTINGS, 'utf8'))), 1200));
-  assert.deepEqual(back, { model: 'opus[1m]', theme: 'dark' });
+  fileCache.forget(SETTINGS);
+  assert.deepEqual(u.readDefaultModel(), { exists: true, value: 'opus[1m]' });
 });

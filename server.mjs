@@ -1,4 +1,4 @@
-// Agent Dashboard — 내 컴퓨터에 떠 있는 AI 코딩 에이전트 세션을 한 화면에서 보고, tmux 로 띄운 세션에는 채팅·승인까지 하는 로컬 대시보드.
+// Agent Dashboard — 내 컴퓨터에 떠 있는 AI 코딩 에이전트 세션을 한 화면에서 보고, tmux 로 띄운 세션은 터미널 창으로 열어 쓰는 로컬 대시보드.
 // 의존성 없음(Node 18+). 훅·전역 설정을 건드리지 않고, 각 도구가 남기는 세션 기록 파일과 프로세스 목록만 읽는다.
 // 도구별 차이는 adapters/ 에만 있다 — 새 에이전트는 어댑터 파일 하나로 붙인다.
 //
@@ -25,11 +25,11 @@ import { createStateBuilder } from './lib/state.mjs';
 import { createSpawned, findCommand } from './lib/spawn.mjs';
 import { createEnvCheck, startupNotices } from './lib/env.mjs';
 import { createUpdateCheck } from './lib/update-check.mjs';
-import { detectEditors, openDir, openFile, detectTerminals, openTerminal } from './lib/open-dir.mjs';
+import { detectEditors, openDir, openFile } from './lib/open-dir.mjs';
 import { UPLOAD_DIR, UPLOAD_MAX } from './lib/uploads.mjs';
 import { sendText, sendJson, friendly, logPath, logTime, SECURITY_HEADERS } from './lib/respond.mjs';
 import { isObject } from './lib/validate.mjs';
-import { DATA_DIR, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
+import { DATA_DIR, MAIN_DIR, TRY, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
 import { loadToken } from './lib/token.mjs';
 import { createAuth, loginUrl, SESSION_MS } from './lib/auth.mjs';
 import { openOnStart } from './lib/login-open.mjs';
@@ -39,15 +39,15 @@ import { createLiveFeed } from './lib/live-feed.mjs';
 import { startHousekeeping } from './lib/housekeeping.mjs';
 import { createHistoryApi } from './lib/history-api.mjs';
 import { createRulesApi } from './lib/rules-api.mjs';
-import { createCommandsRoute } from './lib/slash-commands.mjs';
 import { createUsageBridge, STATUS_DIR } from './lib/usage-bridge.mjs';
 import * as demo from './lib/demo.mjs';
 import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAlias } from './lib/restore.mjs';
-import { createRecent, liveEntries, recentInfo } from './lib/recent.mjs';
+import { createRecent, liveEntries, recentInfo, recentList } from './lib/recent.mjs';
 import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
 import { cleanOldShare } from './lib/old-share.mjs';
 import { createLockApi } from './lib/lock-api.mjs';
+import { createTermApi } from './lib/term-api.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
 const DEMO = process.env.DEMO === '1'; // 가짜 데이터로 화면만 보여 주는 모드(스크린샷용)
 const PORT = Number(process.env.PORT ?? 4545);
@@ -56,7 +56,7 @@ const ROOT = dirOf(import.meta.url); // 저장소(패키지) 폴더 — 공백 �
 const { file: TOKEN_FILE, legacy: TOKEN_LEGACY } = tokenFiles(ROOT);
 const { token: TOKEN, createdNow: TOKEN_CREATED_NOW, migrated: TOKEN_MIGRATED } = loadToken({ file: TOKEN_FILE, legacy: TOKEN_LEGACY });
 if (TOKEN_MIGRATED) termLog(`토큰을 새 자리로 옮겼어요 → ${TOKEN_FILE} (저장소 폴더의 옛 파일은 지움)`);
-const OPEN_CMD = withPort(process.env.DASHBOARD_OPEN_CMD || 'node bin/agent-dashboard.mjs open', PORT); // 로그인 링크를 다시 여는 명령(켠 방법 · 포트에 맞게, lib/launch.mjs)
+const OPEN_CMD = withPort(process.env.DASHBOARD_OPEN_CMD || 'node bin/agent-dashboard.mjs open', PORT, TRY); // 로그인 링크를 다시 여는 명령(켠 방법 · 포트에 맞게, lib/launch.mjs)
 const auth = createAuth({ token: TOKEN, port: PORT, openCmd: OPEN_CMD });
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -80,7 +80,7 @@ const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, session
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
 const usage = createUsageBridge({ root: ROOT });
 
-// ---------- 명령: 채팅·승인·새 세션 ----------
+// ---------- 명령: 닫기 · 이름 · 복구 · 새 세션 ----------
 // 명령은 마지막으로 만든 상태(feed.latest(), 아래 틱)를 기준으로 대상 · 상태를 확인한다
 function findSession(key) {
   return feed.latest()?.sessions.find((s) => s.key === key) ?? null;
@@ -92,8 +92,8 @@ const env = createEnvCheck({
   demo: DEMO, demoEnv: demo.DEMO_ENV,
   usageEnabled: () => usage.usageEnabled(), bridgeNode: () => usage.bridgeNode(),
   tokenInfo: () => ({ createdNow: TOKEN_CREATED_NOW, path: tildify(TOKEN_FILE), createdAt: fs.statSync(TOKEN_FILE, { throwIfNoEntry: false })?.birthtime.toISOString() ?? null, /* 토큰 파일을 지웠어도 환경 점검이 500 으로 죽지 않게 */ openCmd: OPEN_CMD, loginDays: SESSION_MS / 86400_000 }),
-  detectEditors, detectTerminals, dialogIssues, unknownStatuses, formatIssues,
-  update: createUpdateCheck({ demo: DEMO }), // 새 버전 알림 — 밖으로 여는 유일한 연결(하루 한 번 npm 에 버전 번호만, 데모 · 시험 · 끄기 변수면 0)
+  detectEditors, dialogIssues, unknownStatuses, formatIssues,
+  update: createUpdateCheck({ demo: DEMO || TRY }), // 새 버전 알림 — 밖으로 여는 유일한 연결(하루 한 번 npm 에 버전 번호만, 데모 · 시험 · 끄기 변수면 0)
 });
 const { checkEnv } = env;
 
@@ -102,26 +102,29 @@ const notify = createNotifyApi({ demo: DEMO });
 // 예전 계정 한도 추이 기록 폴더 — 이제 쓰지 않고, 켤 때 정리(housekeeping)가 30일 지난 하루 파일을 지운다
 const LIMITS_DIR = path.join(DATA_DIR, 'limits');
 
-// 꺼진 세션 다시 열기: 최근 7일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
-const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json') });
+// 꺼진 세션 다시 열기: 최근 30일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
+const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json'), seed: TRY && path.join(MAIN_DIR, 'recent.json') });
 const restoreLock = createLock(); // 재시동 배너 · 「종료된 세션」의 다시 열기가 같이 쓰는 잠금 — 한 번에 하나의 복구만(같은 세션을 두 번 띄우지 않게)
 // 아직 첫 상태를 만들기 전(서버를 켠 직후)이면 null — 복구는 「무엇이 떠 있는지」를 알 때만 한다
 const liveIdSet = () => (feed.latest() ? new Set(feed.latest().sessions.filter((s) => s.status !== 'ended').map((s) => s.id)) : null);
 
 // ---------- 2초 틱: 상태 → 바뀐 것만 SSE (lib/live-feed.mjs) ----------
 // 만든 직후 · 보내기 전에: 알림, 재시동 복구(재시동 전 목록 중 지금 없는 세션을 알리고 떠 있는 tmux 목록을 저장 — 이 순서여야 첫 틱이 재시동 전 목록을 덮지 않는다)
-const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 — 잠긴 세션은 이름 · 상태 · CPU 만
+const feed = createLiveFeed({ onOpen: (...a) => term.link(...a), view: lock.view, // 밖으로(SSE) 보내는 판 — 잠긴 세션은 이름 · 상태 · CPU 만
   buildState,
   afterBuild(latest) {
     notify.tick(lock.forNotify(latest.sessions)); // 잠긴 세션 알림은 「잠긴 세션」으로만
-    if (!DEMO) {
-      latest.restore = restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title, cwd: e.cwd }));
-      saveSnapshot(latest.sessions);
-      const def = defaultAlias();
-      try { recent.observe(liveEntries(latest.sessions, (s) => { const m = modelAlias(s.model); return m === def ? null : m; })); recent.markReopen(latest.sessions, liveIdSet()); } catch (e) { console.error(logTime(), '복구 목록 기억 실패:', e.message); }
-    } else latest.restore = [];
+    latest.restore = DEMO || TRY ? [] : restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title })); // 재시동 복구는 쓰던 쪽만(시험용은 만들지도 쓰지도 않는다)
+    if (!DEMO && !TRY) saveSnapshot(latest.sessions);
+    if (DEMO) return;
+    const def = defaultAlias();
+    try { recent.observe(liveEntries(latest.sessions, (s) => { const m = modelAlias(s.model); return m === def ? null : m; })); recent.markReopen(latest.sessions, liveIdSet()); } catch (e) { console.error(logTime(), '복구 목록 기억 실패:', e.message); }
   },
 });
+
+// 터미널 창(시험, lib/term-api.mjs). 끌 때 tmux 창 크기를 되돌릴 틈을 준 뒤 같은 신호로 다시 끝낸다(끝난 이유가 그대로 남게)
+const term = createTermApi({ demo: DEMO, open: DEMO ? demo.demoTermOpen : undefined, findSession, loggedIn: auth.loggedIn, loginOf: auth.loginOf, deniedFor: lock.deniedFor });
+for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => term.closeAll().finally(() => process.kill(process.pid, sig)));
 
 // ---------- HTTP: 보안 입구 · 경로 표 ----------
 // 로그인 쿠키 + 같은 출처: Origin 이 있으면 이 서버, 브라우저가 붙이는 Sec-Fetch-Site 가 있으면 same-origin 이어야 한다
@@ -161,7 +164,7 @@ async function handle(req, res) {
     sendText(res, 403, auth.deniedText);
     return;
   }
-  if (await lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 변경 · 터미널 화면 · 「/」 목록(풀지 않았으면 423)
+  if (await lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 규칙 · 터미널(풀지 않았으면 423)
   const route = ROUTES.find((r) => (r.prefix ? url.pathname.startsWith(r.prefix) : url.pathname === r.path) && (!r.method || r.method === req.method));
   return route ? route.handler(req, res, url) : serveStatic(req, res, url);
 }
@@ -169,9 +172,9 @@ async function handle(req, res) {
 // 명령 처리(/api/cmd/<이름>)는 lib/commands.mjs — 필요한 것만 이름 붙여 넘긴다
 const handleCommand = createCommands({
   demo: DEMO, demoRecentRestore: demo.demoRecentRestore, tmux, claudeBin: () => findCommand('claude'),
-  findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet, uploadDir: UPLOAD_DIR,
-  readDefaultModel: usage.readDefaultModel, restoreDefaultModel: usage.restoreDefaultModel, enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
-  openDir, terminals: detectTerminals, openTerminal: (target, app) => openTerminal(target, app, { tmuxBin: findCommand('tmux') ?? 'tmux' }),
+  findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet,
+  enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
+  openDir,
   recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate, lockRenamed: (s, name) => lock.renamed(s, name),
 });
 
@@ -186,31 +189,17 @@ const ROUTES = [
   { path: '/api/notify', handler: notify.route },
   { path: '/api/notify/test', method: 'POST', handler: notify.test },
   { path: '/api/recent', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecent() : await recentInfo({ recent, liveIds: liveIdSet(), capture: tmux.capture })) },
+  { path: '/api/recent/list', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecentList() : await recentList({ recent, liveIds: liveIdSet(), scan: adapters.find((a) => a.id === 'claude').scan, denied: lock.deniedFor(req) })) },
   { path: '/api/perf', handler: feed.getPerf },
-  { path: '/api/changes', handler: feed.getChanges }, // 고른 세션의 이번 턴 변경 본문(목록엔 표식만)
   { path: '/api/history', handler: history.getHistory },
   { path: '/api/day', handler: history.getDay },
   { path: '/api/search', handler: history.getSearch },
-  { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
-  { path: '/api/pane', handler: getPane },
   { prefix: '/api/rules', handler: rules.route }, // 「읽는 규칙」: 목록 · 에디터로 열기 · 앞부분 보기(lib/rules-api.mjs)
+  { prefix: '/api/term/', handler: term.route },
   { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
 ];
-
-// tmux 세션 화면(색 정보로 「지금 보고 있는 질문 탭」도)
-async function getPane(req, res, url) {
-  if (DEMO) return void sendText(res, 200, demo.demoPane(url.searchParams.get('key'), req));
-  const s = findSession(url.searchParams.get('key'));
-  if (!s?.tmux) return void sendText(res, 404, 'tmux 로 띄운 세션만 화면을 볼 수 있어요');
-  try {
-    const { text, focus } = await tmux.captureWithFocus(s.tmux.target);
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Focus-Tab': encodeURIComponent(focus ?? '') }).end(text);
-  } catch (e) {
-    sendText(res, ...friendly(e, '세션 화면을 읽지 못했어요'));
-  }
-}
 
 async function postUpload(req, res, url) {
   if (DEMO) return void sendJson(res, 200, { path: `/Users/me/.agent-dashboard/uploads/${url.searchParams.get('name')}`, name: url.searchParams.get('name'), size: 0 });
@@ -221,7 +210,7 @@ async function postUpload(req, res, url) {
   }
 }
 
-// 명령(채팅 · 승인 · 종료 · 새 세션 …): /api/cmd/<이름> 에 JSON 본문
+// 명령(닫기 · 이름 · 복구 · 새 세션 …): /api/cmd/<이름> 에 JSON 본문
 async function postCommand(req, res, url) {
   const body = await jsonBody(req, res);
   if (body === undefined) return;
@@ -244,7 +233,7 @@ function serveStatic(req, res, url) {
   if (!isInside(PUBLIC_DIR, file) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return void sendText(res, 404, '없는 파일이에요'); // 「public-other」 같은 옆 폴더는 안 됨
   const head = { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
   // 뼈대에는 로그인 여부 · 다시 여는 명령을 적어 준다 — 로그인 전이면 화면이 요청 없이 바로 안내(콘솔에 403 이 남지 않게, lib/launch.mjs)
-  if (url.pathname === '/') return void res.writeHead(200, head).end(markIndex(fs.readFileSync(file, 'utf8'), { loggedIn: auth.loggedIn(req), openCmd: OPEN_CMD }));
+  if (url.pathname === '/') return void res.writeHead(200, head).end(markIndex(fs.readFileSync(file, 'utf8'), { loggedIn: auth.loggedIn(req), openCmd: OPEN_CMD, trial: TRY }));
   const stream = fs.createReadStream(file);
   stream.on('open', () => { res.writeHead(200, head); stream.pipe(res); });
   stream.on('error', (e) => { // 읽는 사이 지워진 파일 등 — 응답만 정리하고 서버는 계속
@@ -271,7 +260,7 @@ cleanOldShare({ log: termLog }).catch(() => {});
 server.listen(PORT, '127.0.0.1', () => {
   // localhost 는 [::1] 로도 가므로, 다른 프로그램이 [::1]:포트 를 쓰고 있으면 켜지 않고 끝낸다 — 그대로 켜면 열린 탭이 그쪽에
   // 로그인 쿠키를 보낼 수 있다(보안 검토 2026-11-18). IPv6 가 없는 Mac(EADDRNOTAVAIL 등)은 이유만 남기고 127.0.0.1 로 계속. 링크는 그 뒤에
-  const link = () => (termLog(`Agent Dashboard${DEMO ? ' (데모 모드)' : ''} → http://localhost:${PORT}\n로그인 링크(10분) — 나중엔 「${OPEN_CMD}」:\n${loginUrl({ token: TOKEN, port: PORT })}`), openOnStart({ token: TOKEN, port: PORT, demo: DEMO, log: termLog })); // 링크는 줄 맨 앞 한 줄로(두 줄로 넘어가면 눌렀을 때 잘림) · 터미널에서 켰으면 브라우저도(lib/login-open.mjs)
+  const link = () => (termLog(`Agent Dashboard${DEMO ? ' (데모 모드)' : TRY ? ' (시험용)' : ''} → http://localhost:${PORT}\n로그인 링크(10분) — 나중엔 「${OPEN_CMD}」:\n${loginUrl({ token: TOKEN, port: PORT })}`), openOnStart({ token: TOKEN, port: PORT, demo: DEMO, log: termLog })); // 링크는 줄 맨 앞 한 줄로(두 줄로 넘어가면 눌렀을 때 잘림) · 터미널에서 켰으면 브라우저도(lib/login-open.mjs)
   server6.once('listening', link).once('error', (e) => {
     if (e.code !== 'EADDRINUSE') return void (termErr(`[::1]:${PORT} 은 열지 못했어요(${e.code ?? e.message}) — 127.0.0.1 로만 받아요`), link());
     termErr('서버를 열지 못했어요:', `다른 프로그램이 [::1]:${PORT} 를 쓰고 있어요 — 그대로 켜면 열린 탭이 그쪽에 로그인 쿠키를 보낼 수 있어요. 그 프로그램을 끄고 다시 켜 주세요`);
@@ -283,7 +272,7 @@ server.listen(PORT, '127.0.0.1', () => {
   env.update.start(termLog); // 켜기를 기다리게 하지 않는다(새 판이 있을 때만 로그 한 줄, lib/update-check.mjs)
   feed.start();
   if (!DEMO) {
-    startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
+    startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: TRY ? path.join(DATA_DIR, 'status') : STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
     // 사용 한도가 켜져 있으면 다리 복사본을 패키지의 최신으로 맞추고, 옛 경로 등록은 새 경로로(꺼져 있으면 아무것도 안 함)
     try {
       const b = usage.sync();

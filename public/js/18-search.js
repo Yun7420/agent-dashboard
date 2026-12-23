@@ -1,5 +1,5 @@
 // 맨 위 가운데 기록 검색: 칸에 바로 치면 모든 세션의 요청 · 답변에서 찾아 칸 바로 아래 목록으로 보여 준다(combobox + listbox).
-// 고르면 그 세션의 기록 탭을 같은 검색어로 연다. 좁은 화면(860 이하)은 🔍 를 누르면 칸이 머리 폭으로 펼쳐진다(12-narrow.css)
+// 고르면 그 세션의 읽기 창을 같은 검색어로 연다. 좁은 화면(860 이하)은 🔍 를 누르면 칸이 머리 폭으로 펼쳐진다(12-narrow.css)
 // active = 화살표로 고른 줄(-1 = 없음) · q = 지금 목록을 만든 검색어 · seq = 늦게 온 응답을 버리는 번호
 const gs = { timer: null, seq: 0, active: -1, q: '', results: [] };
 const gsQ = $('#gs-q'), gsList = $('#gs-list'), gsBox = $('#gs');
@@ -54,18 +54,14 @@ async function runSearch() {
   gsActive(-1);
 }
 
-// 고르면: 목록을 닫고 그 세션의 기록 탭을 목록을 만든 검색어로
+// 고르면: 목록을 닫고 그 세션의 읽기 창을 목록을 만든 검색어로
 async function gsPick(i) {
   const r = gs.results[i];
   if (!r) return;
   const q = gs.q;
   gsFold();
   gsQ.blur();
-  await select(r.key);
-  if (selected !== r.key) return; // 그 사이 목록에서 사라진 세션(select 가 고르지 않음)
-  setTab('log');
-  $('#d-search').value = q;
-  if (await loadHistory(r.key)) renderHistory();
+  await select(r.key, q); // 그 사이 목록에서 사라졌으면 아무 일도 없다
 }
 
 // 200ms 동안 더 치지 않으면 보낸다. 치는 순간 번호를 올려, 앞서 보낸 검색의 답이 늦게 와도 그리지 않는다
@@ -85,7 +81,7 @@ gsQ.addEventListener('keydown', (e) => {
     if (open && n && gs.q === gsQ.value.trim()) gsPick(Math.max(gs.active, 0));
     else { clearTimeout(gs.timer); runSearch(); } // 목록이 지금 칸의 글자로 만든 것이 아니면 기다리지 않고 바로 찾는다
   } else if (e.key === 'Escape') {
-    // 한 번: 목록만 닫기 · 두 번: 칸을 비우고 초점 빼기. 패널 닫기(15-notify.js)로 넘어가지 않게 여기서 멈춘다
+    // 한 번: 목록만 닫기 · 두 번: 칸을 비우고 초점 빼기. 다른 Esc 처리(15-notify.js)로 넘어가지 않게 여기서 멈춘다
     e.preventDefault();
     e.stopPropagation();
     if (open) gsShow(false);

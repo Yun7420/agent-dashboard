@@ -16,7 +16,7 @@ header { grid-column: 1 / -1; position: relative; z-index: var(--z-head); displa
 .appr-count em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* 머리 세 칸(왼쪽 묶음 · 검색 · 오른쪽 묶음): 양쪽 칸을 같은 폭으로 두면 검색이 화면 정가운데 — 폭은 13-controls.js headSync 가 --hl · --hr 로 */
 .h-side { display: flex; align-items: center; gap: inherit; min-width: 0; }
-.h-left { justify-self: start; } .h-right { justify-self: end; gap: var(--bar-gap); } /* 오른쪽 묶음은 패널 머리와 같은 사이(00-base.css) */
+.h-left { justify-self: start; } .h-right { justify-self: end; gap: var(--bar-gap); }
 /* 머리는 늘 한 줄: 글자는 줄바꿈하지 않고, 자리가 모자라면 좁은 창 규칙이 덜 중요한 것부터 줄인다 */
 header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 /* 연결은 끊겼을 때만 경고로(잘 붙어 있으면 숨김) */
@@ -31,7 +31,7 @@ header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 #notify.on svg { color: var(--accent-text); }
 
 /* 범례 Claude Code 항목의 사용 한도 → 창마다 남은 양 · 초기화 시각 · 막대. 범례 바로 위(--lp-b 는 11-usage.js 가 범례 높이로) */
-#limits-pop { width: 320px; padding: var(--sp-3) var(--sp-4); display: none; flex-direction: column; gap: var(--sp-2); z-index: var(--z-popover); top: auto; left: calc(var(--aw) + var(--sp-4)); right: auto; bottom: var(--lp-b, 64px); max-width: calc(100% - var(--aw) - var(--dw) - 2 * var(--sp-4)); } /* 범례(왼쪽 아래) 바로 위로 열린다 */
+#limits-pop { width: 320px; padding: var(--sp-3) var(--sp-4); display: none; flex-direction: column; gap: var(--sp-2); z-index: var(--z-popover); top: auto; left: calc(var(--aw) + var(--sp-4)); right: auto; bottom: var(--lp-b, 64px); max-width: calc(100% - var(--aw) - 2 * var(--sp-4)); } /* 범례(왼쪽 아래) 바로 위로 열린다 */
 #limits-pop.show { display: flex; }
 #limits-body { display: flex; flex-direction: column; gap: var(--sp-3); }
 #limits-pop .lp-row { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-md); color: var(--dim); }

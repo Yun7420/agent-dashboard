@@ -33,13 +33,7 @@ function sameAsAllowed(found, allowed, what) {
 // 한쪽은 앞→뒤가 되는 것만, 어느 고리인지 이유를 붙여 허용한다(줄어들기만)
 const CYCLE_CALLS = {
   // 「되돌아오는 길」: 뒤 파일이 이 앞 파일을 다시 부르는 곳(그래서 번호를 바꿔도 풀리지 않음)
-  '04-list.js → select': '목록 ↔ 서랍 고르기 — 06 이 04 renderList 를 부름',
-  '06-history.js → setTab': '서랍 고르기 ↔ 지금 탭 — 08 이 06 askBubble 을 부름',
-  '06-history.js → renderNow': '서랍 고르기 ↔ 지금 탭 — 08 이 06 askBubble 을 부름',
-  '06-history.js → useDraft': '서랍 고르기 → 입력 칸 — 고리는 풀림(09 → 08 renderBusy 없앰, 2026-11-24). 09 를 06 앞으로 옮기면 지울 수 있다',
-  '06-history.js → updateSendState': '서랍 고르기 → 입력 칸 — 고리는 풀림(09 → 08 renderBusy 없앰, 2026-11-24). 09 를 06 앞으로 옮기면 지울 수 있다',
-  '06-history.js → renderHistory': '서랍 고르기 ↔ 기록 패널 — 12 가 06 select · loadHistory 를 부름',
-  '08-now.js → renderHistory': '지금 탭 → 기록 패널 → 서랍 고르기 → 지금 탭 — 12 가 06 select, 06 이 08 setTab 을 부름',
+  '06-history.js → renderHistory': '기록 읽기 ↔ 그리기 — 12 가 06 loadHistory 를 부름',
 };
 
 test('화면 번호 순서: 앞 번호 파일이 뒤 번호 파일의 let · const 를 쓰는 곳은 0(예외 없음)', () => {
@@ -277,46 +271,40 @@ test('더 볼 게 있는 곳: data-tip 은 모두 tabindex="0"(또는 단추), �
   assert.match(read('public/js/15-notify.js'), /if \(tip\.el\) \{ tipHide\(\);/); // Esc 로 닫기
 });
 
-// ---------- 테마 대비 ----------
-// 모든 테마(00-base.css 의 :root 와 :root[data-theme])가 눈 피로 규칙을 지키는지 — docs/CONVENTIONS.md 「화면 디자인 규칙」 색 · 대비.
-// 본문 7~10:1(네 면 모두) · 보조 · 강조 · 상태 글자 4.5 이상 · 주 단추 글자 4.5 이상 · 점 · 강조 · 스위치(비텍스트) 3 이상
-test('테마 대비: 초록 · 회색 · 푸른 밤 · 밝음 · 따뜻한 밝음 모두 본문 7~10 · 보조 4.5 · 비텍스트 3 이상', () => {
-  const css = read('public/css/00-base.css');
-  // 줄 첫머리에서 찾는다 — 예전엔 「:root[data-theme="warm"] {」가 공용 줄(light, warm)에서 먼저 잡혀 따뜻한 밝음 자기 토큰을 한 번도 안 봤다
-  const block = (sel) => { const i = css.indexOf(`\n${sel} {`) + 1; assert.ok(i > 0, sel); return css.slice(i, css.indexOf('\n}', i)); };
-  const tokens = (body) => Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-  const base = tokens(block(':root'));
-  const lightBase = { ...base, ...tokens(block(':root[data-theme="light"], :root[data-theme="warm"]')) };
-  const themes = {
-    dark: base,
-    gray: { ...base, ...tokens(block(':root[data-theme="gray"]')) },
-    night: { ...base, ...tokens(block(':root[data-theme="night"]')) },
-    light: lightBase,
-    warm: { ...lightBase, ...tokens(block(':root[data-theme="warm"]')) },
-  };
+// ---------- 색 대비 ----------
+// 화면 색(00-base.css 의 :root, 블랙 하나)이 규칙을 지키는지 — docs/CONVENTIONS.md 「화면 디자인 규칙」 색 · 대비.
+// 본문 7~13.2 · 제목 7~16(네 면 모두) · 보조 · 강조 · 상태 글자 4.5 이상 · 주 단추 글자 4.5 이상 · 점 · 강조 · 스위치(비텍스트) 3 이상
+test('색 대비: 본문 약 13 · 제목 16까지 · 보조 4.5 · 비텍스트 3 이상, 상태 · 도구 표식 말고는 무채색', () => {
+  const css = read('public/css/00-base.css'), root = css.slice(css.indexOf('\n:root {'), css.indexOf('\n}'));
+  const t = Object.fromEntries([...root.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  for (const f of STYLES) assert.doesNotMatch(read(f), /data-theme|prefers-color-scheme/, `${f}: 화면 색은 :root 하나`);
   const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
   const bad = [];
-  for (const [name, t] of Object.entries(themes)) {
-    const hex = (k) => { let v = t[k]; for (let i = 0; i < 3 && /^var\(--/.test(v); i++) v = t[v.slice(6, -1)]; assert.match(v, /^#[0-9a-f]{6}$/, `${name} --${k}`); return v; };
-    const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    const need = (a, b, lo, hi = Infinity) => { const r = ratio(a, b); if (r < lo || r > hi) bad.push(`${name}: ${a}/${b} ${r.toFixed(2)}`); };
-    for (const s of ['bg', 'surface', 'surface-2', 'surface-3']) {
-      need('text', s, 7, 10.05);
-      for (const k of ['dim', 'faint', 'accent-text', 'working-text', 'waiting-text']) need(k, s, 4.5);
-    }
-    // 승인 칸(waiting-bg) · 세션 사이 메시지(peer-bg) 바탕 위에서도 본문 7 · 보조 · 상태 4.5
-    for (const s of ['waiting-bg', 'peer-bg']) {
-      need('text', s, 7);
-      for (const k of ['dim', 'faint', 'accent-text', 'working-text', 'waiting-text']) need(k, s, 4.5);
-    }
-    need('peer-text', 'peer-bg', 4.5);
-    // 밝은 판 눈부심(2026-11-20): 바탕 상대 밝기 83% 이하 — 흰 종이처럼 밝으면 화면 대부분이 눈부시다
-    if (name === 'light' || name === 'warm') for (const s of ['bg', 'surface']) if (lum(hex(s)) > 0.83) bad.push(`${name}: --${s} 상대 밝기 ${(lum(hex(s)) * 100).toFixed(1)}% > 83%`);
-    // 목록 카드의 상태 글자(02-list.css: 작업 중 --working · 승인 필요 --waiting · 백그라운드 --working-text · 대기 --dim)는 고른 카드(surface-3) · 마우스 올림(surface-2) 바탕 위에서도(회귀 점검 G4)
-    for (const s of ['surface', 'surface-2', 'surface-3']) for (const k of ['working', 'waiting', 'working-text', 'dim']) need(k, s, 4.5);
-    need('on-primary', 'primary', 4.5);
-    for (const k of ['accent', 'working', 'waiting', 'idle', 'ok']) need(k, 'bg', 3);
-    for (const k of ['switch-on', 'switch-off']) need('switch-knob', k, 3);
+  const hex = (k) => { let v = t[k]; for (let i = 0; i < 3 && /^var\(--/.test(v); i++) v = t[v.slice(6, -1)]; assert.match(v, /^#[0-9a-f]{6}$/, `--${k}`); return v; };
+  const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const need = (a, b, lo, hi = Infinity) => { const r = ratio(a, b); if (r < lo || r > hi) bad.push(`${a}/${b} ${r.toFixed(2)}`); };
+  for (const s of ['bg', 'surface', 'surface-2', 'surface-3']) {
+    need('text', s, 7, 13.2); need('title', s, 7, 16); // 상한: 사용자 결정 2026-12-23(#d0d0d0 / #060606 = 13.14)
+    for (const k of ['dim', 'faint', 'accent-text', 'working-text', 'waiting-text']) need(k, s, 4.5);
   }
+  // 승인 칸(waiting-bg) · 세션 사이 메시지(peer-bg) 바탕 위에서도 본문 7 · 보조 · 상태 4.5
+  for (const s of ['waiting-bg', 'peer-bg']) {
+    need('text', s, 7);
+    for (const k of ['dim', 'faint', 'accent-text', 'working-text', 'waiting-text']) need(k, s, 4.5);
+  }
+  need('peer-text', 'peer-bg', 4.5);
+  // 목록 카드의 상태 글자(02-list.css: 작업 중 --working · 승인 필요 --waiting · 백그라운드 --working-text · 대기 --dim)는 고른 카드(surface-3) · 마우스 올림(surface-2) 바탕 위에서도(회귀 점검 G4)
+  for (const s of ['surface', 'surface-2', 'surface-3']) for (const k of ['working', 'waiting', 'working-text', 'dim']) need(k, s, 4.5);
+  need('on-primary', 'primary', 4.5);
+  for (const k of ['accent', 'working', 'waiting', 'idle', 'ok']) need(k, 'bg', 3);
+  for (const k of ['switch-on', 'switch-off']) need('switch-knob', k, 3);
+  need('switch-on', 'switch-off', 3); // 색이 없으니 켜짐 · 꺼짐을 밝기로 가른다
+  need('term-text', 'term-bg', 7, 13.2); need('term-text', 'term-sel', 4.5);
   assert.deepEqual(bad, []);
+  // 이 색들만: 승인 필요 · 작업 중 · 성공 · 도구 표식. 나머지는 모두 무채색(R = G = B)
+  const KEEP = /^(waiting|working|ok|claude|codex|kind-)/;
+  const tinted = Object.entries(t).filter(([k, v]) => /^#[0-9a-f]{6}$/.test(v) && !KEEP.test(k) && !/^#(..)\1\1$/.test(v)).map(([k, v]) => `${k} ${v}`);
+  assert.deepEqual(tinted, []);
+  assert.match(t.level, /^#(..)\1\1$/); // 물결 · 채움 막대는 무채색(노랑 · 빨강 경고는 따로)
+  for (const f of ['00-base.css', '03-graph.css']) assert.doesNotMatch(read(`public/css/${f}`), /^\.(ctx-bar|node \.water\S*) \{[^}]*var\(--ok\)/m);
 });
