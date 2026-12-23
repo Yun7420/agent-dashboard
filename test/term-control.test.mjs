@@ -1,8 +1,9 @@
 // 터미널 창의 tmux 연결(lib/term-control.mjs · term-api.mjs): 글 읽기는 단위로, 나머지는 따로 띄운 진짜 tmux 서버(임시 소켓)의 셸로.
 // 사용자의 tmux 서버에는 닿지 않는다. tmux 가 없거나 3.2 보다 낮으면 진짜 tmux 시험은 건너뛴다
-import { test, after } from 'node:test';
+import { test, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -17,7 +18,7 @@ const skip = ver >= 3.2 ? false : 'tmux 3.2 이상이 없음';
 const env = { ...process.env, LANG: 'C', LC_ALL: 'C', TMUX: '/nope,1,0', TMUX_PANE: '%9' }; // launchd 처럼 LANG 없이, tmux 안에서 켠 서버처럼
 const SOCK = path.join(tmpDir('adt-'), 's');
 process.env.DASHBOARD_TMUX_SOCKETS = SOCK;
-const clean = { ...process.env }; delete clean.TMUX; delete clean.TMUX_PANE;
+const clean = { ...process.env, SHELL: '/bin/sh' }; delete clean.TMUX; delete clean.TMUX_PANE; // sh: 내 셸 설정(zsh)을 읽느라 바쁠 때 창이 몇 초씩 늦게 뜬다
 const T = (...a) => execFileSync('tmux', ['-S', SOCK, '-f', '/dev/null', ...a], { env: clean, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const target = (pane) => `${SOCK}\t${pane}`;
 let n = 0;
@@ -28,6 +29,8 @@ const clients = () => T('list-clients', '-F', '#{client_pid} #{client_control_mo
 let keep = null; // 서버가 꺼지지 않게 세션 하나
 if (!skip) keep = session('cat');
 const servers = []; // 시험이 중간에 실패해도 닫는다 — 안 그러면 끝나지 않고 매달린다
+// 시험 하나가 실패해도 그 연결이 남아 다음 시험의 개수까지 틀리지 않게, 매번 닫고 정리를 기다린다(그래도 남으면 끈다 — 이 임시 소켓에 붙은 것만)
+afterEach(async () => { for (const v of servers.splice(0)) { v.closeAllConnections(); v.close(); } if (!skip && !await until(() => !clients().length, 2000)) for (const pid of clients()) process.kill(Number(pid)); });
 after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
 // 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
 const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
@@ -76,7 +79,8 @@ test('붙는 순간 쏟아지는 출력: 처음 화면과 그 뒤 출력 사이�
     const ctl = await openControl({ target: target(pane), env });
     ctl.add((m) => msgs.push(m));
     assert.ok(await until(() => textOf(msgs).includes('N6000.'), 20000));
-    const nums = [...textOf(msgs).matchAll(/N(\d+)\./g)].map((m) => Number(m[1]));
+    // 처음 화면이 줄 중간에서 끝나면 그 자리에 모드 제어 문자가 낀다(N10 … 27.) — 화면에는 이어져 보이니 빼고 센다
+    const nums = [...textOf(msgs).replace(/\x1b(\[[\d;?]*[A-Za-z]|[>=]|\)0)/g, '').matchAll(/N(\d+)\./g)].map((m) => Number(m[1]));
     for (let i = 1; i < nums.length; i += 1) assert.equal(nums[i], nums[i - 1] + 1, `${round}: ${nums[i - 1]} 다음 ${nums[i]}`);
     await ctl.close();
     assert.ok(alive(pane));
@@ -176,7 +180,7 @@ async function serve(sessions, extra = {}) {
   });
   const post = async (...a) => (await ask(...a)).status;
   const open = async (key, login) => { const v = await link(login); v.status = await post(v, 'open', key); return v; };
-  return { api, gate, link, ask, open, post, stop: () => { srv.closeAllConnections?.(); srv.close(); } };
+  return { api, gate, port, link, ask, open, post, stop: () => { srv.closeAllConnections?.(); srv.close(); } };
 }
 const s = (pane) => ({ status: 'idle', tmux: { target: target(pane) } });
 
@@ -209,8 +213,8 @@ test('빨리 친 키와 붙여넣기의 차례가 섞이지 않는다 · 붙여�
   const w = await serve({ a: s(pane) });
   const v = await w.open('a');
   const body = Array.from({ length: 40 }, (_, i) => (i % 5 === 4 ? { d: `[P${i}\x1b\n둘]`, paste: true } : { d: `k${i}.` }));
-  // 화면처럼 앞 답을 받은 뒤 다음을 보내고, 서버에는 붙여넣기 답 전에도 키가 온다
-  await Promise.all(body.map((b, i) => wait(i * 3).then(() => w.post(v, 'input', 'a', b))));
+  // 한 소켓에 이어 보낸다: 도착 차례는 정해져 있고, 서버는 앞 답을 하기 전에 다음 것을 받는다(요청마다 소켓을 열면 바쁠 때 도착 차례부터 섞인다)
+  net.connect(w.port, '127.0.0.1').on('error', () => {}).end(body.map((b) => { const d = JSON.stringify({ id: v.id, ...b }); return `POST /api/term/input?key=a HTTP/1.1\r\nHost: x\r\nx-login: A\r\ncontent-length: ${Buffer.byteLength(d)}\r\n\r\n${d}`; }).join(''));
   const want = body.map((b) => (b.paste ? b.d.replace('\x1b', '').replace('\n', '\r') : b.d)).join('');
   assert.ok(await until(() => fs.readFileSync(out, 'utf8').length >= want.length));
   assert.equal(fs.readFileSync(out, 'utf8'), want);
@@ -265,9 +269,10 @@ test('서버가 갑자기 죽어도(SIGKILL) tmux 연결은 스스로 끝나고 
   const code = `import { openControl } from ${JSON.stringify(new URL('../lib/term-control.mjs', import.meta.url).href)};
     const c = await openControl({ target: ${JSON.stringify(target(pane))} }); c.add(() => {}); c.size(60, 12); await c.settle(); console.log('up'); setInterval(() => {}, 1000);`;
   const kid = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...env, DASHBOARD_TMUX_SOCKETS: SOCK }, stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((r) => kid.stdout.once('data', r));
-  assert.equal(clients().length, 1);
-  kid.kill('SIGKILL');
+  try { // 확인이 실패해도 자식을 끈다 — 살아 있으면 이 파일이 끝나지 않고 매달린다
+    await new Promise((r) => { kid.stdout.once('data', r); kid.once('exit', r); });
+    assert.ok(await until(() => clients().length === 1)); // 앞 시험의 연결이 아직 정리되는 중일 수 있다
+  } finally { kid.kill('SIGKILL'); }
   assert.ok(await until(() => clients().length === 0));
   assert.ok(alive(pane));
   assert.equal(sizeOf(pane), '60x12'); // 되돌릴 틈이 없다 — 다음에 터미널로 붙으면 그 크기로 돌아온다
