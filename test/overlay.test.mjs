@@ -24,12 +24,12 @@ function load({ open = true, nodes = [], keys = false } = {}) {
 }
 const view = (run) => { const v = run('view'); return [v.x, v.y, v.k]; };
 
-test('판을 열고 닫거나 폭 · 목록 접기를 바꿀 때 맞춤(view.init = false)을 부르지 않는다', () => {
+test('판을 열고 닫거나 폭을 바꿀 때 맞춤(view.init = false)을 부르지 않는다', () => {
   const opened = readFront('06-history.js').match(/if \(!\$\('#drawer'\)\.classList\.contains\('open'\)\) \{[^\n]*/)[0];
   const closed = readFront('12-panel.js').match(/function closeDrawer\(\)[^\n]*/)[0];
   const collapse = readFront('14-collapse.js');
-  const fold = collapse.match(/\$\('#aside-fold'\)\.addEventListener\('click'[^\n]*/)[0], done = collapse.match(/const done = [^\n]*/)[0];
-  for (const line of [opened, closed, fold, done]) assert.doesNotMatch(line, /view\.init = false|autoFit/, line);
+  const done = collapse.match(/const done = [^\n]*/)[0];
+  for (const line of [opened, closed, done]) assert.doesNotMatch(line, /view\.init = false|autoFit/, line);
   assert.match(done, /revealSel\(\)/); // 폭을 바꾼 뒤엔 가려졌는지만 본다
 });
 

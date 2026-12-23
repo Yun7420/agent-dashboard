@@ -87,7 +87,7 @@ test('틱: 고른 세션의 새 요청 · 답 끝남 → 기록만 다시(reload
     document: { querySelector: () => el, hidden: true }, window: { addEventListener() {} },
     EventSource: class { constructor() { es = this; } close() {} },
     render: () => calls.push('render'), select: (k) => calls.push(`select ${k}`), reloadLog: (k) => calls.push(`reload ${k}`),
-    notifyChanges() {}, pruneDrafts() {}, restoreFirstPrompts() {}, renderRestore() {}, finishBoot() {}, updateAgo() {}, pendingSelect: null,
+    notifyChanges() {}, pruneDrafts() {}, restoreFirstPrompts() {}, renderRestore() {}, unhideLive: () => false, finishBoot() {}, updateAgo() {}, pendingSelect: null,
   }));
   const S = (status, lastPromptAt) => ({ key: 'claude:a', status, lastPromptAt });
   const send = (s) => es.onmessage({ data: JSON.stringify({ sessions: [s], links: [] }) });

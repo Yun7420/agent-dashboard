@@ -174,7 +174,7 @@
 .req-side { position: absolute; top: 0; bottom: 0; right: 0; width: var(--side-w, 280px); display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); z-index: var(--z-raised); }
 .req-side.over { position: fixed; right: auto; bottom: auto; z-index: var(--z-pop); border-right: 1px solid var(--border); box-shadow: var(--shadow-panel); }
 .req-side[hidden], #req-view[hidden], .req-fold[hidden] { display: none; }
-/* 접기 탭: 왼쪽 목록 접기(.edge-tab)와 같은 꼴 — 칸 왼쪽 가장자리 가운데(겹쳐 띄울 땐 27-requests.js 가 화면 자리). 펼침 › · 접힘 ‹, 접으면 칸은 얇은 띠(--side-w) */
+/* 접기 탭: .edge-tab(02-list.css) 꼴 — 칸 왼쪽 가장자리 가운데(겹쳐 띄울 땐 27-requests.js 가 화면 자리). 펼침 › · 접힘 ‹, 접으면 칸은 얇은 띠(--side-w) */
 .req-fold { position: absolute; top: 50%; left: auto; right: calc(var(--side-w) - 12px); transform: translateY(-50%); }
 .req-fold.over { position: fixed; right: auto; transform: none; }
 .req-fold:not(.folded) svg { transform: scaleX(-1); }

@@ -57,6 +57,9 @@ before(async () => {
   put(`status/${ID}.json`, JSON.stringify({ session_id: ID, savedAt: Date.now(), rate_limits: { five_hour: { used_percentage: 37 } } }));
   put('share-tunnel-999999-999998.json', JSON.stringify({ pid: 999998, cmd: 'x' }));
   for (let i = 1; i <= 7; i++) put(`settings.backup.${i}.json`, '{}');
+  const log = path.join(home.HOME, '.claude', 'projects', '-old', `${OLD}.jsonl`); // 닫은 세션 목록은 기록이 남은 것만
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  fs.writeFileSync(log, `${JSON.stringify({ type: 'user', sessionId: OLD, message: { role: 'user', content: 'x' } })}\n`);
   fs.chmodSync(MAIN, 0o755);
   was = snap();
   srv = await start(env);
@@ -95,6 +98,12 @@ test('쓰는 동안: 한도는 읽기만 · 상태줄 켜기/끄기는 409 · ma
   assert.ok(fs.existsSync(path.join(MAIN, 'lock.json')) && !fs.existsSync(path.join(TRY, 'lock.json')));
   const html = (await request(PORT, '/', { headers: H })).text;
   assert.match(html, /^<html lang="ko" data-try data-login="ok" data-open-cmd="PORT=4687 DASHBOARD_TRY=1 node /m);
+});
+
+test('닫은 세션: 쓰던 쪽 목록이 이어져 보이고, 다시 쓰는 곳은 시험용 폴더', async () => {
+  const list = JSON.parse((await request(PORT, '/api/recent/list', { headers: H })).text);
+  assert.deepEqual(list.map((e) => [e.id, e.title]), [[OLD, '옛 세션']]);
+  await until(() => fs.existsSync(path.join(TRY, 'recent.json')), 8000, 100);
 });
 
 test('켜고 쓰고 끈 뒤: 쓰던 폴더(잠금 파일 빼고) · ~/.claude/settings.json 이 권한 · 시각 · 내용까지 그대로', async () => {

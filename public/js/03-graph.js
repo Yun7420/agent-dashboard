@@ -94,7 +94,7 @@ function renderGraph() {
       edges += `<circle class="dot ${hot ? 'working' : ''}" data-path="${cp}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
       walk(c, cp);
     });
-    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : ''].join(' ');
+    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].join(' ');
     const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4); // 12px 글자 기준 — 이름은 가운데, 왼쪽 위 종류 표식 자리만큼 양쪽을 비운다
     const subMax = Math.floor((n.w - 12) / 6.4), r = nodeRows(n); // 10px · 줄 자리(02-water, 물낯 선 구멍과 같은 자리)
     nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">

@@ -23,7 +23,8 @@ const canApprove = (drawerOpen, s, approvalHidden) => Boolean(drawerOpen && s &&
 
 let armed = null;
 function moveCursor(dir) {
-  const cards = [...document.querySelectorAll('#list .card[data-key]')]; // 화면에 그려진 순서 = 정렬 · 접힌 종료 세션까지 반영
+  // 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
+  const cards = [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
   const open = $('#drawer').classList.contains('open');
   const focused = document.activeElement?.closest?.('#list .card')?.dataset.key; // Tab 으로 카드에 있으면 거기서부터
   const next = nextKey(cards.map((c) => c.dataset.key), focused ?? (open ? selected : kbKey ?? selected), dir);
@@ -31,8 +32,8 @@ function moveCursor(dir) {
   kbKey = next;
   cards.forEach((c) => c.classList.toggle('kb', c.dataset.key === next));
   const card = cards.find((c) => c.dataset.key === next);
-  card?.scrollIntoView({ block: 'nearest' });
-  if (document.activeElement?.closest?.('#list .card')) card?.focus({ preventScroll: true }); // 카드에 포커스가 있었으면 함께 옮긴다
+  if (narrowScreen.matches) card?.scrollIntoView({ block: 'nearest' }); else revealSel(card); // 가려진 노드면 조직도를 옮긴다
+  if (focused) card?.focus({ preventScroll: true }); // 카드에 포커스가 있었으면 함께 옮긴다
   if (open && next !== selected) select(next); // 패널이 열려 있으면 바로 그 세션으로
 }
 // 순수 판정(test/keys.test.mjs): 위험 표시가 있으면 숫자 키는 모두 두 번 — 단추 모양(빨간 거절)으로 건너뛰지 않는다.

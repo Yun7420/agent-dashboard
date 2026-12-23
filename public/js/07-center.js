@@ -30,8 +30,7 @@ function glideTo(x, y, k = view.k) {
 const nodeBox = (g) => { const [, x, y] = g.getAttribute('transform').match(/translate\(([-\d.]+),([-\d.]+)\)/).map(Number), r = g.querySelector('rect'); return { x, y, w: +r.getAttribute('width'), h: +r.getAttribute('height') }; };
 const selNode = () => (selected ? [...document.querySelectorAll('#graph .node[data-key]')].find((g) => g.dataset.key === selected) : null);
 // 고른 노드가 판에 가려졌을 때만 · 배율 그대로 · 가장 조금 움직여 여백 24 안으로
-function revealSel() {
-  const g = selNode();
+function revealSel(g = selNode()) {
   if (!g || !view.init || innerWidth <= 860) return; // 좁은 화면은 패널이 다 덮으니 옮기지 않는다
   const { L, T, width, height } = visibleBox(), n = nodeBox(g), M = 24;
   const sx = view.x + n.x * view.k, sy = view.y + n.y * view.k, sw = n.w * view.k, sh = n.h * view.k;

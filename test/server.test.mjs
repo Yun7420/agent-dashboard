@@ -288,6 +288,9 @@ test('한도 추이 API 는 없다(로그인해도 404)', async () => {
 test('복구 API: 토큰 없거나 다른 Origin 이면 403, 데모에선 흉내만', async () => {
   const H = { ...AUTH, 'content-type': 'application/json' };
   assert.equal(await req('/api/recent'), 403);
+  assert.equal(await req('/api/recent/list'), 403);
+  assert.equal(await req('/api/recent/list', { headers: { ...H, origin: 'http://evil.example' } }), 403);
+  assert.equal(await req('/api/recent/list', { headers: H }), 200);
   assert.equal(await req('/api/cmd/recent-restore', { method: 'POST', body: '{"ids":[]}' }), 403);
   assert.equal(await req('/api/cmd/recent-restore', { method: 'POST', headers: { ...H, origin: 'http://evil.example' }, body: '{"ids":[]}' }), 403);
   assert.equal(await req('/api/recent', { headers: H }), 200);

@@ -1,4 +1,4 @@
-// 왼쪽 세션 목록
+// 왼쪽 세션 목록 — 좁은 화면(태블릿 세로 · 휴대폰)의 띠 · 서랍에서만 그린다. 넓은 화면은 조직도 카드와 「닫은 세션」 창(16-restore.js)이 맡는다
 // 카드는 이름 · 상태 · 흐린 한 줄(폴더 · 시간)만 — 대화 창은 조직도 물 채우기(전체 비교)와 패널 머리 %(정확한 숫자)가 맡는다.
 // 꼬리표는 기본값이 아닐 때만: tmux 밖(보기만 되는) 세션에만 「보기만」. 에이전트 종류는 이름 앞 표식(02-kinds.js 의 kmark)
 // 꼬리표는 기본값이 아닐 때만: tmux 밖(보기만 — 떠 있는 세션만, 종료 세션은 tmux 칸이 늘 비어 붙던 것을 뺌) · 다른 계정(DASHBOARD_CLAUDE_DIRS) · 다른 tmux 서버(DASHBOARD_TMUX_SOCKETS)
@@ -29,10 +29,10 @@ function stripInitials(list) {
 // 탭: 활성 = 지금 떠 있는 세션(정렬 · 끌기) / 종료 = 최근 24시간에 끝난 세션(서버가 24시간만 보낸다) · 다시 열기.
 // 접힌 띠는 탭과 상관없이 활성만(띠의 점 · 머리글자로 지금 일을 보는 자리)
 pref.listTab = pref.listTab === 'ended' ? 'ended' : 'live';
-const endedTab = () => pref.listTab === 'ended' && !document.body.classList.contains('aside-folded');
+const endedTab = () => pref.listTab === 'ended' && document.body.classList.contains('aside-peek');
 function renderList() {
   const list = $('#list');
-  if (dragKey || !state) return; // 끌고 있는 동안은 다시 그리지 않는다 · 첫 상태 전(정렬 바꿈)엔 그릴 것이 없다
+  if (dragKey || !state || !narrowScreen.matches) return; // 끌고 있는 동안은 다시 그리지 않는다 · 첫 상태 전(정렬 바꿈) · 넓은 화면엔 그릴 것이 없다
   const live = visible().filter((s) => s.status !== 'ended');
   const ini = stripInitials(live); // 접힌 띠는 활성만 보인다
   const endedAll = ordered(state.sessions.filter((s) => s.status === 'ended' && !pref.hidden.includes(s.key)));

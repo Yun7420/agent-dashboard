@@ -136,8 +136,8 @@
 * { box-sizing: border-box; }
 ::selection { background: var(--accent-soft); }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: var(--fs-base)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-/* 조직도(main)가 머리 아래 화면 전체 바탕, 목록(aside) · 패널(#drawer)은 그 위에 뜬 판. --aw = 목록 판 폭(보이는 칸의 왼쪽 끝) */
-body { --aw: 296px; display: grid; grid-template-columns: 1fr; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
+/* 조직도(main)가 머리 아래 화면 전체 바탕, 패널(#drawer)은 그 위에 뜬 판. --aw = 왼쪽 띠 폭 — 좁은 화면에만 있다(12-narrow.css) */
+body { --aw: 0px; display: grid; grid-template-columns: 1fr; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
 body > aside, body > main { grid-area: 2 / 1; }
 code, .mono { font-family: var(--mono); font-size: .92em; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }

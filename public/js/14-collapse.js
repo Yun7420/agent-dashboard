@@ -1,17 +1,8 @@
-// 가장자리 접기: 왼쪽 목록 접기 탭 · 오른쪽 패널 폭 손잡이
-// ---------- 왼쪽 목록 접기 ----------
-// 좁은 화면(태블릿 세로 · 휴대폰)에선 저장된 설정과 상관없이 접힌 띠로 둔다
-const narrowScreen = matchMedia('(max-width: 860px)');
-function applyAsideFold() {
-  document.body.classList.toggle('aside-folded', Boolean(pref.asideFolded) || (narrowScreen.matches && !peekOpen()));
-  const label = pref.asideFolded ? t('Unfold list') : t('Fold list');
-  $('#aside-fold').title = label;
-  $('#aside-fold').setAttribute('aria-label', label);
-  $('#aside-fold').setAttribute('aria-expanded', String(!pref.asideFolded));
-}
-// 접고 펴도 조직도는 그대로(판만 미끄러짐), 접힌 띠는 활성만이라 목록 · 조직도는 다시 그린다
-$('#aside-fold').addEventListener('click', () => { pref.asideFolded = !pref.asideFolded; savePref(); applyAsideFold(); setTimeout(() => { applyDrawerWidth(); render(); }, 0); });
-// 좁은 화면 목록 서랍: 띠 맨 위 단추로 목록을 조직도 위에 덮어 펼친다 — 활성 | 종료 탭 · 종료 카드 · 다시 열기가 넓은 화면과 같다.
+// 좁은 화면의 목록 띠 · 서랍 · 오른쪽 패널 폭 손잡이
+// ---------- 좁은 화면 목록 ----------
+// 띠(aside-folded)는 서랍을 펼치지 않은 좁은 화면에서만. 넓은 화면엔 목록이 없다(04-list.js)
+const applyAsideFold = () => document.body.classList.toggle('aside-folded', narrowScreen.matches && !peekOpen());
+// 좁은 화면 목록 서랍: 띠 맨 위 단추로 목록을 조직도 위에 덮어 펼친다 — 활성 | 종료 탭 · 종료 카드 · 다시 열기.
 // 펼친 동안은 접힌 띠가 아니다(aside-folded 를 뗌, 조직도 칸 --aw 는 그대로). 밖(머리 · 조직도 · 패널)은 inert 라 Tab 이 새지 않고,
 // 덮개 누르기 · Esc(20-keys.js) · 세션 고르기(06-history.js select)로 닫는다. 열면 고른 탭으로, 닫으면 단추로 초점
 const peekOpen = () => document.body.classList.contains('aside-peek');

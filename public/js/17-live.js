@@ -43,6 +43,7 @@ function connect() {
     pruneDrafts(next.sessions); // 끝난 · 사라진 세션의 임시 글 · 첨부 정리(09-attach.js)
     restoreFirstPrompts(next.firstPrompts, next.sessions); // 넣지 못한 첫 프롬프트 → 입력 칸(12-panel.js)
     if (prunePrefs(pref, next.sessions.map((s) => s.key), Date.now())) savePref(); // 오래 못 본 세션 열쇠 정리(01-core.js)
+    if (unhideLive(pref, next.sessions)) savePref(); // 숨긴 세션을 다시 열었으면 숨김을 푼다(16-restore.js)
     renderRestore();
     finishBoot();
     render();

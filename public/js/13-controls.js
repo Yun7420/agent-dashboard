@@ -29,7 +29,7 @@ function renderKinds() {
   setHtml($('#kinds'), runningKinds(state.tools, state.sessions).map((k) => `<span class="kind"${k.id === 'claude' ? ' data-lp' : ''}>${kmark(k.id)}<span class="kl">${esc(k.label)}</span>${k.id === 'claude' ? usageHtml() : ''}</span>`).join(''));
   floatSync();
 }
-// 두 무리가 보이는 칸(목록 판 · 패널 사이)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
+// 두 무리가 보이는 칸(왼쪽 띠 · 패널 사이)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
 // 넘치면 범례부터 짧게(.short — 「C 68% · 79%」, 전체 글은 마우스 올림 팝업 · aria-label) → 짧은 꼴도 안 들어가면 범례를 숨긴다(.gone).
 // 예전엔 「C ▾」(.tiny)까지 줄였는데 10px ▾ 가 외톨이 점처럼 보여 무엇인지 알 수 없었다(사용자). 상태 칩은 점 + 숫자로(승인 수는 꼭 봐야 하는 정보).
 // 보이는 칸이 200px 미만이면(패널을 넓게 끌어 조직도 대신 창을 보는 중 — 사용자) 세 무리를 숨긴다(.floats-off). 200px 이상에선 숨기지 않는다
@@ -50,7 +50,7 @@ function floatSync() {
   fitShort($('#status-chips'), room);
 }
 if (typeof ResizeObserver === 'function') { // 브라우저에서만(단위 테스트의 가짜 문서엔 없음)
-  for (const el of [$('main'), $('aside')]) new ResizeObserver(floatSync).observe(el);
+  new ResizeObserver(floatSync).observe($('main'));
   new MutationObserver(floatSync).observe($('main'), { attributes: true, attributeFilter: ['style'] }); // 패널 폭(--dw)이 바뀔 때(07-center.js 의 dwSync)
 }
 // 머리 세 칸: 좁은 쪽 칸을 넓은 묶음 폭까지 넓히면 검색이 화면 정가운데. 다만 검색이 280px 보다 좁아지지 않는 만큼만(좁은 창에선 가운데에 가장 가깝게)
@@ -110,13 +110,12 @@ $('.list-tabs').addEventListener('keydown', (e) => {
   setListTab(pref.listTab === 'live' ? 'ended' : 'live');
   $(`#tab-${pref.listTab}`).focus();
 });
-// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 목록을 「종료」 탭으로 바꾼 뒤. 0 인 칩은 누를 수 없다(render)
+// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 「닫은 세션」 창(16-restore.js), 좁은 화면은 목록 서랍의 「종료」 탭(14-collapse.js). 0 인 칩은 누를 수 없다(render)
 $('#status-chips').addEventListener('click', (e) => {
   const st = e.target.closest('[data-st]')?.dataset.st;
   if (!st) return;
-  if (st === 'ended') setListTab('ended');
-  if (st === 'ended' && matchMedia('(max-width: 860px)').matches) return; // 좁은 화면은 목록 서랍을 종료 탭으로 연다(14-collapse.js)
-  const s = (st === 'ended' ? ordered(state.sessions.filter((x) => !pref.hidden.includes(x.key))) : visible()).find((x) => x.status === st || (st === 'working' && x.status === 'background'));
+  if (st === 'ended') { if (narrowScreen.matches) setListTab('ended'); return; }
+  const s = visible().find((x) => x.status === st || (st === 'working' && x.status === 'background'));
   if (s) select(s.key);
 });
 // 더 볼 게 있는 곳(data-tip): 마우스 올림 · 누르기 · 키보드(Tab → Enter)로 같은 말풍선(#tip). 터치는 올릴 수 없어 누르기로도 열고,

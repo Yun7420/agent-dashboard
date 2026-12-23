@@ -12,18 +12,18 @@ const rule = (css, sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) =
 const prop = (body, name) => new RegExp(`(?:^|[;\\s])${name}:\\s*([^;]+)`).exec(body)?.[1].trim();
 const phone = /@media \(max-width: 600px\) \{([\s\S]*?)\n\}/.exec(narrow)[1];
 
-test('접힌 띠 단추줄은 띠 폭 안 — 1600 접힘(정렬 하나) · 860 이하(☰ + 정렬) · 600 이하(40px 단추, 띠 56px)', () => {
+test('접힌 띠 단추줄은 띠 폭 안 — 860 이하(☰ + 정렬) · 600 이하(40px 단추, 띠 56px)', () => {
   const bar = rule(list, 'body.aside-folded .sort-bar');
   const column = prop(bar, 'flex-direction') === 'column';
   const pad = (prop(bar, 'padding') ?? '0').split(/\s+(?![^(]*\))/);
   const padX = 2 * px(pad[1] ?? pad[0]);
   const gap = column ? 0 : px(prop(rule(list, '.sort-bar'), 'gap'));
   const need = (ws) => padX + (column ? Math.max(...ws) : ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1));
-  const aw = Number(/--aw:\s*(\d+)px/.exec(rule(list, 'body.aside-folded'))[1]);
+  const aw = Number(/--aw:\s*(\d+)px/.exec(/@media \(max-width: 860px\) \{([\s\S]*?)\n\}/.exec(narrow)[1])[1]);
   const awPhone = Number(/--aw:\s*(\d+)px/.exec(phone)[1]);
   const w32 = px(prop(rule(list, '.sort-ic'), 'width'));
   const w40 = Number(/min-width:\s*(\d+)px/.exec(phone)[1]);
-  for (const [label, strip, ws] of [['1600 접힘', aw, [w32]], ['860 이하', aw, [w32, w32]], ['600 이하', awPhone, [w40, w40]]]) {
+  for (const [label, strip, ws] of [['860 이하', aw, [w32, w32]], ['600 이하', awPhone, [w40, w40]]]) {
     assert.ok(need(ws) <= strip, `${label}: 단추줄 ${need(ws)}px > 띠 ${strip}px`);
   }
 });

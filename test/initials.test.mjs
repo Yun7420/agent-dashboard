@@ -29,7 +29,7 @@ test('이미 다른 이니셜 · 한 낱말 이름은 그대로 두 글자', () 
 
 test('목록: 접힌 띠의 이니셜 칸에 겹침을 푼 값이 들어간다', () => {
   const list = { ...el(), innerHTML: '' };
-  const { run: r } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-load.js', '04-list.js'], { window: {}, document: { querySelector: (q) => (q === '#list' ? list : el()), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } } }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {} });
+  const { run: r } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-load.js', '04-list.js'], { window: {}, matchMedia: () => ({ matches: true }), document: { querySelector: (q) => (q === '#list' ? list : el()), querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } } }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout() {} });
   r('renderGraph = () => {}; renderUsage = () => {}; renderDrawerHead = () => {}; envData = null');
   r(`state = { sessions: ${JSON.stringify([
     { key: 'm', title: 'Agent-Dashboard manager', status: 'idle', project: 'p', tmux: true },

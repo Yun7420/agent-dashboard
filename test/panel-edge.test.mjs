@@ -77,43 +77,9 @@ test('두 번 누르면 기본 폭, 키보드 ← 넓게 · → 좁게 · Enter 
   assert.equal(a.w(), 460);
 });
 
-test('목록 접기 탭: 누르면 얇은 띠(aside-folded) · 이름 · aria-expanded 가 바뀌고 agent-deck 의 asideFolded 에 남는다, 다시 누르면 펼침', () => {
-  const stored = { 'agent-deck': JSON.stringify({ welcomed: true }) };
-  const tab = fakeEl();
-  const body = fakeEl();
-  const others = {};
-  const { run } = loadFront(['00-md.js', '01-core.js', '14-collapse.js'], {
-    window: {}, setInterval() {}, setTimeout() {},
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
-    document: { querySelector: (s) => (s === '#aside-fold' ? tab : (others[s] ??= fakeEl())), addEventListener() {}, body }, // 손잡이 등 나머지는 빈 가짜
-    localStorage: { getItem: (k) => stored[k] ?? null, setItem: (k, v) => (stored[k] = v) },
-  });
-  assert.equal(body.cls.has('aside-folded'), false);
-  assert.equal(tab.attrs['aria-expanded'], 'true');
-  tab.listeners.click();
-  assert.equal(body.cls.has('aside-folded'), true);
-  assert.equal(tab.attrs['aria-expanded'], 'false');
-  assert.equal(tab.attrs['aria-label'], '목록 펼치기');
-  assert.equal(JSON.parse(stored['agent-deck']).asideFolded, true);
-  tab.listeners.click();
-  assert.equal(body.cls.has('aside-folded'), false);
-  assert.equal(run('pref.asideFolded'), false);
-});
-
 test('패널 ⋯ 메뉴에 「넓게 보기」는 없다(간추리기 B8) — 넓히기는 손잡이로만', async () => {
   const html = (await import('node:fs')).readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const menu = html.slice(html.indexOf('id="more-menu"'), html.indexOf('</div>', html.indexOf('id="more-menu"')));
   assert.doesNotMatch(menu, /id="wide"/);
   assert.match(menu, /id="d-info-btn"/);
-});
-
-// G5: 접기 탭(‹)이 목록 판 안으로 12px 들어와 카드 오른쪽 끝(목록 여백 8px)을 덮었다 — 판 안으로 들어오는 만큼은 목록 여백보다 작게
-test('접기 탭: 목록 판 안으로 들어오는 폭 < 목록 오른쪽 여백(카드를 덮지 않음)', async () => {
-  const fs = await import('node:fs');
-  const css = fs.readFileSync(new URL('../public/css/02-list.css', import.meta.url), 'utf8');
-  const inside = Number(css.match(/\.edge-tab \{[^}]*left: calc\(var\(--aw\) - (\d+)px\)/)[1]);
-  const sp = Object.fromEntries([...fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8').matchAll(/--sp-(\d):\s*(\d+)px/g)].map((m) => [m[1], Number(m[2])]));
-  const pad = css.match(/^#list \{ padding: 0 (?:var\(--sp-(\d)\)|(\d+)px)/m); // 여백은 --sp 토큰(test/scale.test.mjs)
-  const listPad = pad[1] ? sp[pad[1]] : Number(pad[2]);
-  assert.ok(inside < listPad, `탭 ${inside}px · 여백 ${listPad}px`);
 });

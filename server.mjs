@@ -29,7 +29,7 @@ import { detectEditors, openDir, openFile, detectTerminals, openTerminal } from 
 import { UPLOAD_DIR, UPLOAD_MAX } from './lib/uploads.mjs';
 import { sendText, sendJson, friendly, logPath, logTime, SECURITY_HEADERS } from './lib/respond.mjs';
 import { isObject } from './lib/validate.mjs';
-import { DATA_DIR, TRY, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
+import { DATA_DIR, MAIN_DIR, TRY, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
 import { loadToken } from './lib/token.mjs';
 import { createAuth, loginUrl, SESSION_MS } from './lib/auth.mjs';
 import { openOnStart } from './lib/login-open.mjs';
@@ -43,7 +43,7 @@ import { createCommandsRoute } from './lib/slash-commands.mjs';
 import { createUsageBridge, STATUS_DIR } from './lib/usage-bridge.mjs';
 import * as demo from './lib/demo.mjs';
 import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAlias } from './lib/restore.mjs';
-import { createRecent, liveEntries, recentInfo } from './lib/recent.mjs';
+import { createRecent, liveEntries, recentInfo, recentList } from './lib/recent.mjs';
 import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
 import { cleanOldShare } from './lib/old-share.mjs';
@@ -103,8 +103,8 @@ const notify = createNotifyApi({ demo: DEMO });
 // 예전 계정 한도 추이 기록 폴더 — 이제 쓰지 않고, 켤 때 정리(housekeeping)가 30일 지난 하루 파일을 지운다
 const LIMITS_DIR = path.join(DATA_DIR, 'limits');
 
-// 꺼진 세션 다시 열기: 최근 7일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
-const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json') });
+// 꺼진 세션 다시 열기: 최근 30일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
+const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json'), seed: TRY && path.join(MAIN_DIR, 'recent.json') });
 const restoreLock = createLock(); // 재시동 배너 · 「종료된 세션」의 다시 열기가 같이 쓰는 잠금 — 한 번에 하나의 복구만(같은 세션을 두 번 띄우지 않게)
 // 아직 첫 상태를 만들기 전(서버를 켠 직후)이면 null — 복구는 「무엇이 떠 있는지」를 알 때만 한다
 const liveIdSet = () => (feed.latest() ? new Set(feed.latest().sessions.filter((s) => s.status !== 'ended').map((s) => s.id)) : null);
@@ -115,12 +115,11 @@ const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 �
   buildState,
   afterBuild(latest) {
     notify.tick(lock.forNotify(latest.sessions)); // 잠긴 세션 알림은 「잠긴 세션」으로만
-    if (!DEMO && !TRY) { // 시험용은 복구 목록을 만들지도 쓰지도 않는다(쓰던 쪽이 한다)
-      latest.restore = restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title, cwd: e.cwd }));
-      saveSnapshot(latest.sessions);
-      const def = defaultAlias();
-      try { recent.observe(liveEntries(latest.sessions, (s) => { const m = modelAlias(s.model); return m === def ? null : m; })); recent.markReopen(latest.sessions, liveIdSet()); } catch (e) { console.error(logTime(), '복구 목록 기억 실패:', e.message); }
-    } else latest.restore = [];
+    latest.restore = DEMO || TRY ? [] : restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title })); // 재시동 복구는 쓰던 쪽만(시험용은 만들지도 쓰지도 않는다)
+    if (!DEMO && !TRY) saveSnapshot(latest.sessions);
+    if (DEMO) return;
+    const def = defaultAlias();
+    try { recent.observe(liveEntries(latest.sessions, (s) => { const m = modelAlias(s.model); return m === def ? null : m; })); recent.markReopen(latest.sessions, liveIdSet()); } catch (e) { console.error(logTime(), '복구 목록 기억 실패:', e.message); }
   },
 });
 
@@ -191,6 +190,7 @@ const ROUTES = [
   { path: '/api/notify', handler: notify.route },
   { path: '/api/notify/test', method: 'POST', handler: notify.test },
   { path: '/api/recent', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecent() : await recentInfo({ recent, liveIds: liveIdSet(), capture: tmux.capture })) },
+  { path: '/api/recent/list', handler: async (req, res) => sendJson(res, 200, DEMO ? demo.demoRecentList() : await recentList({ recent, liveIds: liveIdSet(), scan: adapters.find((a) => a.id === 'claude').scan, denied: lock.deniedFor(req) })) },
   { path: '/api/perf', handler: feed.getPerf },
   { path: '/api/changes', handler: feed.getChanges }, // 고른 세션의 이번 턴 변경 본문(목록엔 표식만)
   { path: '/api/history', handler: history.getHistory },
