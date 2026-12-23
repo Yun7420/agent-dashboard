@@ -12,7 +12,7 @@
 .lock-screen h3 { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-lg); color: var(--title); }
 .lock-sub { margin: 0 0 var(--sp-2); color: var(--dim); font-size: var(--fs-sm); }
 .lock-screen label { display: block; text-align: left; margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-sm); color: var(--dim); }
-/* 입력 칸은 패널과 같은 면 + 또렷한 테두리 — 패널보다 어두운 면(--bg)은 밝은 판에서 비활성처럼 보였다 */
+/* 입력 칸은 패널과 같은 면 + 또렷한 테두리 */
 .lock-screen input, .lock-rm input { width: 100%; height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
 .lock-screen input::placeholder { color: var(--faint); }
 .lock-screen input:focus, .lock-rm input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

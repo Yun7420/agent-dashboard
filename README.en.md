@@ -112,7 +112,7 @@ On first launch you'll see an **environment check** and a short guide, with fixe
 
 The **UI language** follows your browser at first (Korean for Korean, English otherwise); pick 한국어 · English under **⋯ → Display → Language**. The choice also applies to terminal logs, macOS notifications and the status line.
 
-Pick the **colors** under **⋯ → Display → Theme**: dark **Green** (default) · **Gray** · **Blue night** · **Black** (black and white, color only for status), light **Light** · **Warm light**, or **Follow system** (Green when macOS is dark, Light when it's light). Every theme follows the same eye-strain rules (body text 7–10:1, about 13:1 in Black, secondary text 4.5:1 or more).
+There is one **color scheme**: black, gray and white. Color is used only for status (needs approval · working · success) and tool marks. Body text contrast is about 13:1, secondary text 4.5:1 or more.
 
 ### Keep it running (recommended)
 

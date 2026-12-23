@@ -7,7 +7,7 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
    z-index(--z-modal 포함)와 상관없이 어떤 칸에도 묻히지 않는다. 넓은 내용(오늘 한 일 · 도움말)은 .wide */
 .modal { padding: var(--sp-5); }
 .modal.wide { width: min(760px, 94vw); }
-/* 터미널 창만 화면을 거의 다 쓴다 — 줄 · 칸이 많을수록 쓸모가 있어서. 바탕은 어느 테마에서나 어두운 색(세션이 어두운 터미널에 맞춰 색을 고른다) */
+/* 터미널 창만 화면을 거의 다 쓴다 — 줄 · 칸이 많을수록 쓸모가 있어서. */
 /* 터미널의 한글은 두 칸(15.6px)을 차지하는데 이 Mac 의 한글 글꼴은 11.2px 라 글자 사이가 벌어진다 → 한글만 112% 로. 칸 폭은 그대로다.
    114% 부터는 굵은 글자의 윗획이 줄(15px)에 잘린다. 받아 오는 글꼴이 아니라 깔린 것(local) — 없으면 전처럼 보인다 */
 @font-face { font-family: 'Term Hangul'; font-weight: 400; src: local('AppleSDGothicNeo-Regular'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }

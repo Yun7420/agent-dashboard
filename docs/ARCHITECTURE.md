@@ -232,7 +232,7 @@
 | `10-env.js` | 환경 점검 화면(`renderEnv`) · 없는 도구면 단추 끄기(`applyTools`) |
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
 | `12-panel.js` | 패널 머리 ⋯ 메뉴 · 폭(`applyDrawerWidth`) · 패널 닫기(`closeDrawer`) · 기록 탭(`renderHistory`) · 폴더 열기 메뉴(`openDirMenu`) |
-| `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 화면 색(`applyTheme`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
+| `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
 | `14-collapse.js` | 가장자리 접기: 왼쪽 목록 접기 탭(`applyAsideFold`) · 오른쪽 패널 폭 손잡이 끌기(`dragVerdict`) |
 | `15-notify.js` | 알림 판단 · 설정(`notifyChanges` · `saveNotifyCfg`) |
 | `16-restore.js` | 재시동 배너(`renderRestore`) · 종료된 세션 카드의 「다시 열기」(`checkLaunched`) |
@@ -252,7 +252,7 @@
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
 | `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 재시동 복구 안내 |
-| `03-graph.css` | 조직도 바탕(점 격자 · 멈춘 오로라 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
+| `03-graph.css` | 조직도 바탕(점 격자 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-drawer.css` | 오른쪽 패널 틀 · 탭 · 지금 탭 · 기록 탭 · 입력 |
 | `05-approval.css` | 승인 창 · 허락할 내용 카드 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |

@@ -64,17 +64,6 @@ function headSync() {
 }
 if (typeof ResizeObserver === 'function') for (const sel of ['header', '.h-left', '.h-right']) new ResizeObserver(headSync).observe($(sel)); // 창 폭 · 칩 글자 · 승인 칩이 바뀔 때
 
-// 화면 색(⋯ → 화면 설정): 테마 목록 — 어두운 판 초록(기본 dark) · 회색 · 푸른 밤 · 블랙, 밝은 판 밝음 · 따뜻한 밝음, 시스템 따라가기(어두우면 초록 · 밝으면 밝음).
-// 고른 값은 agent-deck 의 theme 에(초록은 비움). 예전 값 dark · light · system 은 이름이 같아 그대로 이어진다. 색은 00-base.css 의 :root[data-theme] 토큰
-const THEMES = ['dark', 'gray', 'night', 'black', 'light', 'warm'];
-const themeOf = (choice, systemLight) => (choice === 'system' ? (systemLight ? 'light' : 'dark') : THEMES.includes(choice) ? choice : 'dark');
-const systemLight = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : { matches: false };
-function applyTheme() {
-  document.documentElement.dataset.theme = themeOf(pref.theme, systemLight.matches);
-  $('#set-theme').value = [...THEMES, 'system'].includes(pref.theme) ? pref.theme : 'dark';
-}
-systemLight.addEventListener?.('change', applyTheme);
-applyTheme();
 // 머리 ⋯ 메뉴: 자주 안 쓰는 것(오늘 한 일 · 알림 · 화면 설정 · 도움말)을 한곳에. 항목을 누르면 메뉴는 닫고 그 항목의 창 · 팝업을 연다
 // (항목 단추들이 stopPropagation 하므로 잡기 단계에서 닫는다)
 $('#app-more').addEventListener('click', (e) => { e.stopPropagation(); $('#limits-pop').classList.remove('show'); /* 한도 추이 팝업과 겹치지 않게 */ $('#app-more').setAttribute('aria-expanded', $('#app-menu').classList.toggle('show')); });
@@ -151,10 +140,6 @@ document.addEventListener('keydown', (e) => {
 }, true);
 $('#appr-count').addEventListener('click', () => { const s = visible().find((x) => x.status === 'waiting'); if (s) select(s.key); }); // 승인 필요 → 첫 세션 열기
 $('#settings').addEventListener('click', () => openModal($('#settings-dlg'), $('#app-more')));
-$('#set-theme').addEventListener('change', (e) => {
-  pref.theme = e.target.value === 'dark' ? undefined : e.target.value;
-  savePref(); applyTheme();
-});
 // 화면 언어(설정 메뉴): 고르면 agent-deck 의 lang 에 남기고 새로고침 — 글자를 한 번에 다 바꾸는 가장 단순한 길(00-i18n.js 가 읽는다).
 // 서버에도 남긴다(/api/lang) — 터미널 로그 · macOS 알림 · 상태줄도 같은 언어로. 저장이 실패해도 화면 언어는 바꾼다
 $('#set-lang').value = LANG;
