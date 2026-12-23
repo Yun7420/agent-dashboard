@@ -6,8 +6,9 @@ import { loadFront, browserStub } from './_helpers/vm.mjs';
 const any = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'dataset' ? {} : any()), set: () => true, apply: () => any() });
 const on = {}; // 화면이 건 듣기: 이름 → 함수
 const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
+const box = new Proxy(any(), { get: (o, k) => (k === 'addEventListener' ? listen.addEventListener : o[k]) }); // 터미널 칸(#tv-b)
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['28-term.js'], browserStub({ $: any, window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('기본은 꺼짐. 켜면 tmux 세션만 — tmux 밖 · 끝남 · 잠김은 대화 패널', () => {
@@ -65,4 +66,20 @@ test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫�
   status = 423; ctx.liveLink = 'n3'; on['live-hello']();
   await settle();
   assert.deepEqual([did, run('term')], [['k'], null]);
+});
+
+test('붙여넣기: 글이 있으면 글, 이미지뿐이면 Ctrl+V, 둘 다 없으면 아무것도', async () => {
+  const sent = [];
+  Object.assign(ctx, { TextEncoder, apiFetch: async (_, { body }) => { const { d, paste } = JSON.parse(body); sent.push([d, paste]); return { ok: true }; } });
+  run("term = { key: 'k', queue: [] }");
+  const paste = async (text, ...types) => {
+    on.paste({ preventDefault() {}, stopImmediatePropagation() {}, clipboardData: { getData: () => text, items: types.map((type) => ({ type })) } });
+    await new Promise((r) => setTimeout(r, 5));
+    return sent.splice(0);
+  };
+  assert.deepEqual(await paste('', 'image/png'), [['\x16', undefined]]);
+  assert.deepEqual(await paste('글', 'text/plain', 'image/png'), [['글', true]]);
+  assert.deepEqual(await paste('', 'application/pdf'), []);
+  run('term = null');
+  assert.deepEqual(await paste('', 'image/png'), []);
 });

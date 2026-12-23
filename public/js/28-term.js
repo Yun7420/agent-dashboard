@@ -144,7 +144,9 @@ for (const ev of ['resize', 'focus']) window.addEventListener(ev, termRefit);
 $('#tv-b').addEventListener('paste', (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
   const text = e.clipboardData?.getData('text/plain');
-  if (!term || !text) return;
+  if (!term) return;
+  // 이미지뿐이면 Ctrl+V 를 보낸다: 같은 Mac 이라 세션이 클립보드의 이미지를 직접 읽는다(올리지 않는다)
+  if (!text) { if ([...(e.clipboardData?.items ?? [])].some((i) => i.type.startsWith('image/'))) termSend(term, '\x16'); return; }
   if (new TextEncoder().encode(text).length > TERM_PASTE_MAX) toast(t('Too long to paste (up to 64 KB)')); else termSend(term, text, true);
 }, true);
 
