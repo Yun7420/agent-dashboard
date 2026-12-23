@@ -22,9 +22,17 @@ function nextKey(keys, current, dir) {
 const canApprove = (drawerOpen, s, approvalHidden) => Boolean(drawerOpen && s && s.status === 'waiting' && !approvalHidden);
 
 let armed = null;
+// 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
+const keyCards = () => [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
+const pressCard = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // 누르기와 같은 길로(터미널 또는 대화 패널)
+// 고른 카드 열기. 접혀서 안 그려진 세션이면 대화 패널
+function openCursor() {
+  setPeek(false);
+  const card = keyCards().find((c) => c.dataset.key === kbKey);
+  if (card) pressCard(card); else select(kbKey);
+}
 function moveCursor(dir) {
-  // 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
-  const cards = [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
+  const cards = keyCards();
   const open = $('#drawer').classList.contains('open');
   const focused = document.activeElement?.closest?.('#list .card, #graph .node')?.dataset.key; // Tab 으로 카드에 있으면 거기서부터
   const next = nextKey(cards.map((c) => c.dataset.key), focused ?? (open ? selected : kbKey ?? selected), dir);
@@ -69,7 +77,7 @@ document.addEventListener('keydown', (e) => {
   let done = false;
   if (e.key === 'Escape' && peekOpen()) { setPeek(false); done = true; } // 목록 서랍(14-collapse.js)이 먼저 — 승인 거절로 가지 않게
   else if (e.key === 'j' || e.key === 'k') { moveCursor(e.key === 'j' ? 1 : -1); done = true; }
-  else if ((e.key === 'g' || e.key === 'Enter') && kbKey && !$('#drawer').classList.contains('open')) { setPeek(false); select(kbKey); done = true; }
+  else if ((e.key === 'g' || e.key === 'Enter') && kbKey && !$('#drawer').classList.contains('open')) { openCursor(); done = true; }
   else if (/^[1-9]$/.test(e.key)) done = approveKey(e.key);
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') done = approveKey(e.key === 'ArrowRight' ? 'right' : 'left'); // 질문 창 다음 · 이전(제출 화면으로) — 승인 창이 없으면 그대로
   else if (e.key === '+' || e.key === '=' || e.key === '-') { zoomBy(e.key === '-' ? 1 / 1.2 : 1.2); done = true; } // 조직도 확대 · 축소(= 는 Shift 없이 누른 +)
@@ -88,5 +96,5 @@ $('#graph').addEventListener('focusin', (e) => {
 $('#graph').addEventListener('keydown', (e) => {
   if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches('.node[data-key]')) return;
   e.preventDefault();
-  if (!e.repeat) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  if (!e.repeat) pressCard(e.target);
 });

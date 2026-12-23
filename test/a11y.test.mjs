@@ -54,6 +54,21 @@ test('조직도 카드: Tab 으로 닿으면 j/k 자리도 그 카드 하나로,
   assert.match(graph, /if \(setHtml\(\$\('#viewport'\)[^\n]* && at\) focusNode\(at\)/); // 2초마다 다시 그려도 자리를 잃지 않게
 });
 
+// Enter 가 카드 누르기와 다른 길로 가면 터미널 창을 켜 둔 사람에게 대화 패널이 열린다(2026-12-23)
+test('j/k 뒤 Enter: 고른 카드를 누른 것과 같다(미리 보기는 접고) · 접혀서 안 그려진 세션이면 대화 패널', () => {
+  const did = [];
+  const card = (key) => ({ dataset: { key }, dispatchEvent: (e) => did.push([e.type, key, e.bubbles]) });
+  const { run } = loadFront(['20-keys.js'], {
+    document: { addEventListener() {}, querySelectorAll: () => [card('a'), card('b')] }, $: () => ({ addEventListener() {} }), narrowScreen: { matches: false },
+    MouseEvent: class { constructor(type, o) { Object.assign(this, { type }, o); } }, setPeek: (v) => did.push(['peek', v]), select: (k) => did.push(['select', k]), kbKey: 'b',
+  });
+  run('openCursor')();
+  run("kbKey = 'gone'");
+  run('openCursor')();
+  assert.deepEqual(did, [['peek', false], ['click', 'b', true], ['peek', false], ['select', 'gone']]);
+  assert.match(readFront('20-keys.js'), /e\.key === 'Enter'\)[^\n]*openCursor\(\)/);
+});
+
 // 입력 칸 · select · textarea 는 모두 읽기 프로그램이 읽을 이름이 있어야 한다(placeholder · title 만으로는 부족) — 새 작업 창 label 넷이 칸과 따로 놀았다(2026-12-07)
 test('이름: index.html 의 입력 칸 · select · textarea 는 label for · label 로 감싸기 · aria-label · aria-labelledby 중 하나, 화면 js 가 만드는 칸은 aria-label', () => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
