@@ -103,7 +103,7 @@
 |---|---|
 | `lib/history-api.mjs` | 세션 열쇠로 어댑터 · 기록 파일을 찾아 기록 탭(`promptHistory`) · 마지막 자동 요약 시각(`lastCompact` — 패널 머리 대화 창 말풍선) · 전체 기록 검색(`searchHistory` — 한 번에 하나, 새 검색이 오면 하던 것은 멈춤(409) · 검색어 200자 상한, 점검 G1) · 오늘 한 일(`daySummary`). 크기가 같으면 다시 읽지 않는 캐시. 경로 처리 함수 `getHistory` · `getDay` · `getSearch` |
 | `lib/usage-bridge.mjs` | 상태줄 다리 켜기 · 끄기 · 켜질 때 맞추기(`enableUsage` · `sync`) · 상태줄 파일 읽기(`readStatusFiles` · `usageState`) · `/model` 뒤 기본 모델 되돌리기(`restoreDefaultModel`) |
-| `lib/dialog.mjs` | 화면 맨 아래를 보고 선택창인지(`hasDialog` · `detectDialog`), 선택지와 커서 위치(`parseOptions`), 승인 단추로 쓸 커서 묶음(`dialogOptions` · `cursorRun` — 화면 `05-approval.js:approvalChoices` 와 같은 규칙). 입력칸(가로줄 + `> `)보다 위는 답변이라 보지 않고, 줄마다 앞 500자만 본다 |
+| `lib/dialog.mjs` | 화면 맨 아래를 보고 선택창인지(`hasDialog` · `detectDialog`), 선택지와 커서 위치(`parseOptions`), 승인 단추로 쓸 커서 묶음(`dialogOptions` · `cursorRun` — 화면 `05-approval-read.js:approvalChoices` 와 같은 규칙). 입력칸(가로줄 + `> `)보다 위는 답변이라 보지 않고, 줄마다 앞 500자만 본다. 번호 없는 선택지(2.1.356 폴더 신뢰 창)는 안내 문구가 화면 맨 끝이고 커서 줄과 글 시작 칸이 같은 줄만(`plainOptions`). 글을 적는 칸(「Type something else」 등)은 단추로 만들지 않는다 |
 | `lib/approval.mjs` | 승인 창 맨 위 「허락할 내용」 카드: 종류 · 내용 · 위험 이유(`summarizeTool` · `fileRisks`). 위험은 자르기 전 전체 명령으로 판정한 값(기록 · 화면에서 읽을 때 붙임)을 쓴다 |
 | `lib/command-risk.mjs` | 명령 위험 판정(`commandRisks`): 낱말 단위 — 이름 정리(`/bin/rm` · `\rm` · `"rm"`), 앞에 붙는 명령(sudo · env · xargs …) 건너뛰기, `sh -c` · `eval` 안까지, 다른 삭제(find -delete) · git(push --force · clean -f · checkout .) · 디스크 · 내려받아 실행 · 보이지 않는 글자. 글 길이에 비례, 20만 자 넘으면 앞부분만 |
 | `lib/rules.mjs` | 「읽는 규칙」 항목: 기록 목록 → 종류 · 켤 때/열면서 · 토큰 어림(글자 ÷ 3) · 고친 날 · 읽은 뒤 바뀜(고친 때 > 기록 시각) · 없어짐(`ruleItems`), 기록 없는 세션은 공식 문서 규칙으로 어림(`estimateRules` — 홈에서 멈춤 · @가져오기 4단계 · paths 규칙 빼기 · AGENTS.md 는 CLAUDE.md 없을 때) |
@@ -222,7 +222,8 @@
 | `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀 |
 | `03-graph.js` | 가운데 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList`) · 「N초 전」만 따로 갱신(`updateAgo`) |
-| `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 선택지 읽기(`approvalChoices`, 순수 함수) |
+| `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 마지막 제출 줄의 「답 제출」 단추 |
+| `05-approval-read.js` | 터미널 화면 글에서 선택지 읽기(`approvalChoices` · `plainChoices`, 순수 함수) — 서버 `lib/dialog.mjs` 와 같은 규칙이고, 시험이 같은 실측 화면(`test/fixtures/dialog-*`)으로 둘을 견준다 |
 | `06-history.js` | 오른쪽 패널: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · ⓘ 세션 정보의 대화 창 한 줄(`ctxText` — 패널 머리 대화 창 줄은 없앰) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 입력 칸 안내(`renderComposer`) |
 | `07-center.js` | 가운데 칸(조직도 = 머리 아래 전체 바탕, 목록 · 패널은 뜬 판): 패널 폭 `--dw`(`dwSync`) · 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
 | `08-now.js` | 지금 탭(`renderNow`) · 탭 바꾸기(`setTab`) · 바꾼 파일 diff · 실행한 명령(`renderChanges`) |
@@ -352,7 +353,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
    - 첫 상태가 아직이면 503 「읽는 중」(`hasState`)
    - `findSession(key)` 로 `latest` 에서 세션을 찾고, tmux 창이 없으면 409
    - `approve` 처리: 상태가 `waiting` 이 아니면 409. 숫자면 화면에 보였던 단추 글자(`label`)도 받아, 보내기 직전 화면을 다시 읽고 `lib/dialog.mjs:dialogOptions`(커서 줄에서 번호가 1씩 이어지는 묶음)의 같은 번호 글자와 다르면 409 「화면이 바뀌었어요」 — 승인 창 속 명령 본문의 가짜 「1. No」 줄로 단추를 바꿔치기하거나(점검 B1), 그사이 다음 선택창이 뜬 경우(B6). 맞으면 `lib/tmux.mjs:sendKey` 로 `tmux send-keys -t <창> 1`
-   - (미리보기가 붙은 질문 창은 숫자를 받지 않아서, `lib/dialog.mjs:parseOptions` 로 커서 위치를 읽고 화살표 + Enter 로 보내요)
+   - (미리보기가 붙은 질문 창과 번호 없는 창(폴더 신뢰)은 숫자를 받지 않아서 화살표로 옮긴 뒤, 화면을 다시 읽어 커서가 고른 줄에 있을 때만 Enter 를 보내요. 아니면 누르지 않고 409)
 8. **응답** — `[200, 'ok']` → `sendText`. 성공이면 `processes.invalidate()` 와 `lastJson = ''` 로 다음 틱에 꼭 다시 보내게 해요.
 9. **다음 틱** — Claude Code 가 숫자를 받아 진행하면 기록 파일에 새 줄이 생기고, 화면의 선택창도 사라져요. `buildState` 가 이걸 보고 상태를 `working` 으로 바꿔 SSE 로 보내요.
 10. **화면 갱신** — `17-live.js:connect` → `render` → 승인 카드가 사라지고 「작업 중」으로 바뀌어요.
