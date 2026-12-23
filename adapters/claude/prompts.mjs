@@ -46,15 +46,24 @@ function slashCommand(t) {
   return null;
 }
 
+// 보낸 세션이 남의 Artifact 글을 다룬 적이 있으면 Claude Code 가 메시지 본문 맨 끝에 붙이는 안내(태그 한 줄 + 문장 한 줄, 2026-12 실제 기록 54줄 모두 이 꼴).
+// 그 꼴로 끝날 때만 뗀다 — 본문 가운데에 태그 글자를 직접 쓴 것은 남긴다. 정규식 대신 뒤에서 한 번 찾아 긴 글에도 느려지지 않게
+const NOTICE = '<artifact-content-authored-by-others/>';
+export function peerBody(text) {
+  const t = text.trim(), at = t.lastIndexOf(NOTICE);
+  return at >= 0 && /^\s*The session that sent this message [^\n]*$/.test(t.slice(at + NOTICE.length)) ? t.slice(0, at).trimEnd() : t;
+}
+
 // 새 턴의 시작: 사람이 친 요청, 또는 다른 세션이 SendMessage 로 보낸 메시지.
 // peer 메시지는 isMeta 로 남아 promptText 에서 빠지지만 실제로는 새 턴을 연다 → 따로 나누지 않으면 그 답변이 앞 턴 답변에 붙는다.
 // from = null(사람) 또는 { kind: 'peer', name }
+// 다른 세션의 메시지로 돌던 턴에서 압축되면 요약 줄에도 turnOrigin 'peer' 가 붙는다 → 요약은 여기서도 뺀다(요약이 요청으로 보였다)
 function peerPrompt(d) {
-  if (d.type !== 'user' || d.isSidechain || (d.origin?.kind !== 'peer' && d.turnOrigin !== 'peer')) return null;
+  if (d.type !== 'user' || d.isSidechain || d.isCompactSummary || d.isVisibleInTranscriptOnly || (d.origin?.kind !== 'peer' && d.turnOrigin !== 'peer')) return null;
   const c = d.message?.content;
   const raw = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : '';
   const wrap = raw.match(/<cross-session-message\b[^>]*>([\s\S]*?)<\/cross-session-message>/);
-  const body = (d.origin?.body ?? wrap?.[1] ?? raw).trim();
+  const body = peerBody(d.origin?.body ?? wrap?.[1] ?? raw);
   if (!body) return null;
   const name = d.origin?.name ?? raw.match(/from-name="([^"]*)"/)?.[1] ?? '다른 세션';
   return { prompt: body, from: { kind: 'peer', name } };

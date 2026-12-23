@@ -10,7 +10,7 @@ import { ACCOUNTS } from '../lib/accounts.mjs';
 import { createIncremental, findTurnStart, newTurns, addTurnEvent } from '../lib/history-core.mjs';
 import { usageOf, contextOf, DROP } from '../lib/usage.mjs';
 // 이 어댑터의 조각들(adapters/claude/). 밖(서버 · lib)은 이 파일만 부른다
-import { turnStart } from './claude/prompts.mjs';
+import { peerBody, turnStart } from './claude/prompts.mjs';
 import { historyEvents } from './claude/turns.mjs';
 import { collectChange, attachResult, trackPending } from './claude/changes.mjs';
 import { createLiveSessions } from './claude/live.mjs';
@@ -34,7 +34,7 @@ const startCwd = createLru({ max: 500, ttlMs: 24 * 3600_000 }); // file → 세�
 function peerTexts(d) {
   const a = d.attachment;
   if (a?.type === 'queued_command' && typeof a.prompt === 'string') return [a.prompt];
-  if (d.type === 'user') {
+  if (d.type === 'user' && !d.isCompactSummary) { // 요약이 옮겨 적은 메시지는 새 메시지가 아니다
     const c = d.message?.content;
     if (typeof c === 'string') return [c];
     if (Array.isArray(c)) return c.filter((x) => x.type === 'text').map((x) => x.text);
@@ -144,7 +144,7 @@ const peerReader = createIncremental({
     if (!d) return;
     for (const text of peerTexts(d)) {
       for (const m of text.matchAll(PEER_RE)) {
-        c.msgs.push({ at: d.timestamp, fromAddr: m[1], fromName: m[2], fromPid: Number(m[1].match(/(\d+)\.sock$/)?.[1]) || null, text: clip(m[3].trim(), 300) });
+        c.msgs.push({ at: d.timestamp, fromAddr: m[1], fromName: m[2], fromPid: Number(m[1].match(/(\d+)\.sock$/)?.[1]) || null, text: clip(peerBody(m[3]), 300) });
       }
     }
     if (c.msgs.length > 300) c.msgs.splice(0, c.msgs.length - 300);
