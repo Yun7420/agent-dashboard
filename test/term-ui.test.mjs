@@ -9,7 +9,7 @@ const on = {}; // 화면이 건 듣기: 이름 → 함수
 const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
 const box = new Proxy(any(), { get: (o, k) => (k === 'addEventListener' ? listen.addEventListener : o[k]) }); // 터미널 칸(#tv-b)
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['02-lock.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남 · 잠김은 대화 패널', () => {
@@ -78,20 +78,47 @@ test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫�
   assert.deepEqual([did, run('term')], [['k'], null]);
 });
 
-test('붙여넣기: 글이 있으면 글, 이미지뿐이면 Ctrl+V, 둘 다 없으면 아무것도', async () => {
-  const sent = [];
-  Object.assign(ctx, { TextEncoder, apiFetch: async (_, { body }) => { const { d, paste } = JSON.parse(body); sent.push([d, paste]); return { ok: true }; } });
-  run("term = { key: 'k', queue: [] }");
-  const paste = async (text, ...types) => {
-    on.paste({ preventDefault() {}, stopImmediatePropagation() {}, clipboardData: { getData: () => text, items: types.map((type) => ({ type })) } });
-    await new Promise((r) => setTimeout(r, 5));
-    return sent.splice(0);
-  };
-  assert.deepEqual(await paste('', 'image/png'), [['\x16', undefined]]);
-  assert.deepEqual(await paste('글', 'text/plain', 'image/png'), [['글', true]]);
-  assert.deepEqual(await paste('', 'application/pdf'), []);
+test('붙여넣은 것이 파일인가: 글이 없거나 파일 이름뿐이면 파일, 다른 글이 있으면(표 · 문서 앱) 글', () => {
+  const is = (text, ...names) => run(`pasteIsFiles(${JSON.stringify(text)}, ${JSON.stringify(names)})`);
+  assert.equal(is('', 'image.png'), true); // 화면 캡처
+  assert.equal(is('사진 1.png'.normalize('NFC'), '사진 1.png'.normalize('NFD')), true); // Finder
+  assert.equal(is('a.png\rb.pdf', 'a.png', 'b.pdf'), true);
+  assert.equal(is('/Users/me/a.png\n', 'a.png'), true);
+  assert.equal(is('이름\t값\n가\t1', 'image.png'), false); // 표를 복사하면 그림도 같이 온다
+  assert.equal(is('a.png 를 봐 줘', 'a.png'), false);
+  assert.equal(is('글'), false);
+  assert.equal(is(''), false);
+});
+test('붙여넣기: 파일은 올린 뒤 경로로 · 뒤에 친 키는 기다림 · 실패하면 뒤의 키도 버림 · 올리는 중 닫거나 바꾸면 아무 데도 안 감', async () => {
+  const sent = [], told = [];
+  let finish;
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  Object.assign(ctx, { TextEncoder, File, liveLink: null, toast: (m) => told.push(m), apiFetch: async (p, { body }) => {
+    if (!p.startsWith('/api/upload')) { const { d, paste } = JSON.parse(body); sent.push([p.split('key=')[1], d, paste]); return { ok: true }; }
+    const ok = await new Promise((r) => { (finish ??= []).push(r); });
+    return { ok, text: async () => 'too big', json: async () => ({ path: `/up/${decodeURIComponent(p.split('name=')[1])}` }) };
+  } });
+  const open = (key) => run(`term = { key: '${key}', queue: [] }`);
+  const paste = (text, ...files) => on.paste({ preventDefault() {}, stopImmediatePropagation() {}, clipboardData: { getData: () => text, files } });
+  const done = async (ok = true) => { await settle(); finish.splice(0).forEach((f) => f(ok)); await settle(); return sent.splice(0); };
+  const a = new File(['1'], 'a.png', { type: 'image/png' }), b = new File(['2'], 'b.pdf');
+  open('k');
+  paste('a.png\nb.pdf', a, b); run("termSend(term, '\\r')");
+  await settle();
+  assert.deepEqual(sent, []); // Enter 가 앞지르지 않는다
+  assert.deepEqual(await done(), [['k', '/up/a.png /up/b.pdf ', true], ['k', '\r', undefined]]);
+  paste('', new File(['3'], 'image.png', { type: 'image/png' }));
+  assert.match((await done())[0][1], /^\/up\/pasted-\d+-0\.png $/);
+  paste('표', a);
+  await settle();
+  assert.deepEqual(sent.splice(0), [['k', '표', true]]);
+  paste('', a); run("termSend(term, '\\r')");
+  assert.deepEqual([await done(false), told.splice(0)], [[], ['too big']]);
+  paste('', a); await settle(); open('other');
+  assert.deepEqual([await done(), told], [[], []]);
   run('term = null');
-  assert.deepEqual(await paste('', 'image/png'), []);
+  paste('', a); await settle();
+  assert.deepEqual(finish, []);
 });
 test('한글 글꼴: 깔린 것만(받아 오지 않음) · 한글 범위만 112% 로 · 글꼴이 준비된 뒤에 터미널을 연다', () => {
   const css = readFileSync(new URL('../public/css/06-dialog.css', import.meta.url), 'utf8');

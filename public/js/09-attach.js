@@ -57,6 +57,14 @@ function renderAttachments() {
     return `<span class="att ${a.uploading ? 'up' : ''}" title="${esc(a.path || a.name)}">${view}<button type="button" data-rm="${a.id}" aria-label="${t('Remove')}">✕</button></span>`;
   }).join('');
 }
+// 붙여넣은 화면 캡처는 모두 image.png 라 서로 구분되는 이름으로
+const pastedFiles = (dt) => [...(dt?.files ?? [])].map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `pasted-${Date.now()}-${i}.${f.type.split('/')[1] || 'png'}`, { type: f.type })));
+// 파일 하나를 올리고 저장된 경로를 받는다(입력 칸 · 터미널 창이 같이 씀)
+async function uploadFile(f) {
+  const res = await apiFetch(`/api/upload?name=${encodeURIComponent(f.name || 'pasted.png')}`, { method: 'POST', body: f });
+  if (!res.ok) throw new Error((await res.text()) || t('Upload failed'));
+  return (await res.json()).path;
+}
 // 첨부는 올리기 시작한 세션의 것 — 올리는 사이 다른 세션으로 바꿔도 그 세션에 붙지 않는다
 async function addFiles(files) {
   if (!draftKey) return;
@@ -66,9 +74,7 @@ async function addFiles(files) {
     list.push(a);
     renderAttachments();
     try {
-      const res = await apiFetch(`/api/upload?name=${encodeURIComponent(a.name)}`, { method: 'POST', body: f });
-      if (!res.ok) throw new Error((await res.text()) || t('Upload failed'));
-      a.path = (await res.json()).path;
+      a.path = await uploadFile(f);
       a.uploading = false;
     } catch (err) {
       list.splice(list.indexOf(a), 1);
@@ -92,8 +98,8 @@ $('#attach-list').addEventListener('click', (e) => {
   renderAttachments();
 });
 $('#msg').addEventListener('paste', (e) => {
-  const files = [...(e.clipboardData?.files || [])];
-  if (files.length) { e.preventDefault(); addFiles(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `pasted-${Date.now()}-${i}.${(f.type.split('/')[1] || 'png')}`, { type: f.type })))); }
+  const files = pastedFiles(e.clipboardData);
+  if (files.length) { e.preventDefault(); addFiles(files); }
 });
 const box = $('#composer .box');
 ['dragenter', 'dragover'].forEach((ev) => box.addEventListener(ev, (e) => { if (e.dataTransfer?.types?.includes('Files') && !$('#msg').disabled) { e.preventDefault(); box.classList.add('drop'); } }));

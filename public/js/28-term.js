@@ -12,6 +12,12 @@ function termQueue(q, d, paste = false) {
   const last = q.at(-1);
   if (!paste && last && !last.paste) last.d += d; else q.push(paste ? { d, paste } : { d });
 }
+// 붙여넣은 것이 파일인가: 글이 없거나(화면 캡처 · 웹 이미지), 글이 그 파일 이름뿐일 때(Finder 복사). 표 · 문서 앱은 글에 그림을 덧붙여 주니 글이 맞다
+function pasteIsFiles(text, names) {
+  const name = (s) => s.trim().split('/').pop().normalize('NFC'); // Finder 의 한글 이름은 풀어쓴 글자
+  const known = new Set(names.map(name));
+  return known.size > 0 && text.split(/[\r\n]+/).filter((l) => l.trim()).every((l) => known.has(name(l)));
+}
 // 그 크기를 그릴 글자 크기 — 칸 크기는 기본 글자에서 잰 값
 const termFont = (cell, box, cols, rows) => Math.max(TERM_FONT_MIN, Math.min(TERM_FONT, Math.floor(2 * TERM_FONT * Math.min(box.w / (cell.w * cols), box.h / (cell.h * rows))) / 2));
 const termSize = (cell, box) => ({ cols: Math.max(20, Math.min(500, Math.floor(box.w / cell.w))), rows: Math.max(5, Math.min(200, Math.floor(box.h / cell.h))) });
@@ -134,7 +140,14 @@ async function termSend(me, d, paste) {
   termQueue(me.queue, d, paste);
   if (me.sending) return;
   me.sending = true;
-  try { while (term === me && me.queue.length) { const res = await termPost(me, 'input', me.queue.shift()); if (!res.ok) throw new Error(await res.text()); } }
+  try {
+    while (term === me && me.queue.length) {
+      const next = me.queue.shift(), d = await next.d; // 올리는 중인 파일이면 경로가 올 때까지 — 뒤에 친 Enter 가 앞지르지 않게
+      if (term !== me) break; // 그 사이 닫거나 다른 세션으로 바꿨으면 버린다
+      const res = await termPost(me, 'input', { ...next, d });
+      if (!res.ok) throw new Error(await res.text());
+    }
+  }
   catch (err) { me.queue.length = 0; if (term === me) toast(err.message); } // 못 보낸 뒤의 키만 나중에 들어가지 않게 같이 버린다
   me.sending = false;
 }
@@ -148,10 +161,15 @@ for (const ev of ['resize', 'focus']) window.addEventListener(ev, termRefit);
 // 붙여넣기는 xterm 대신 여기서: 서버가 제어 문자를 빼고 tmux 붙여넣기로 넣는다(여러 줄이어도 저절로 실행되지 않게)
 $('#tv-b').addEventListener('paste', (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
-  const text = e.clipboardData?.getData('text/plain');
+  const text = e.clipboardData?.getData('text/plain') ?? '', files = pastedFiles(e.clipboardData);
   if (!term) return;
-  // 이미지뿐이면 Ctrl+V 를 보낸다: 같은 Mac 이라 세션이 클립보드의 이미지를 직접 읽는다(올리지 않는다)
-  if (!text) { if ([...(e.clipboardData?.items ?? [])].some((i) => i.type.startsWith('image/'))) termSend(term, '\x16'); return; }
+  // 파일은 올린 뒤 경로를 넣는다(터미널에 끌어다 놓은 것과 같은 모양). Ctrl+V 로 세션이 클립보드를 읽게 하면 Finder 파일은 아이콘 그림이 갔다
+  if (pasteIsFiles(text, [...(e.clipboardData?.files ?? [])].map((f) => f.name))) {
+    const paths = Promise.all(files.map(uploadFile)).then((p) => `${p.join(' ')} `);
+    paths.catch(() => {}); // 알림은 보내는 쪽에서 — 창을 닫아 아무도 안 기다릴 때만 여기서 끝난다
+    return void termSend(term, paths, true);
+  }
+  if (!text) return;
   if (new TextEncoder().encode(text).length > TERM_PASTE_MAX) toast(t('Too long to paste (up to 64 KB)')); else termSend(term, text, true);
 }, true);
 
