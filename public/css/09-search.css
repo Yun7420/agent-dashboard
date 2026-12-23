@@ -19,7 +19,7 @@
 .gs-item:hover { background: var(--surface-2); }
 .gs-item[aria-selected="true"] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
 .gs-head { display: flex; gap: var(--sp-2); align-items: baseline; min-width: 0; font-size: var(--fs-xs); color: var(--faint); }
-.gs-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: var(--fs-md); }
+.gs-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-size: var(--fs-md); }
 .gs-head span, .gs-head time { flex: none; }
 .gs-head time { margin-left: auto; font-variant-numeric: tabular-nums; }
 .gs-snip { font-size: var(--fs-sm); line-height: 1.55; color: var(--dim); word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

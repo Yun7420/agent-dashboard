@@ -9,8 +9,8 @@
 .day-item { padding: var(--sp-3); border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
 .day-head { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--faint); }
 .day-head .grow { flex: 1; }
-.day-head .link { text-align: left; background: none; border: none; padding: 0; height: auto; color: var(--text); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
-.day-head > b { color: var(--text); font-size: var(--fs-md); } /* 목록에 없는 세션 이름 — 같은 모양, 누를 수 없음 */
+.day-head .link { text-align: left; background: none; border: none; padding: 0; height: auto; color: var(--title); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
+.day-head > b { color: var(--title); font-size: var(--fs-md); } /* 목록에 없는 세션 이름 — 같은 모양, 누를 수 없음 */
 .day-head .link:hover { color: var(--accent); }
 .day-tok { font-variant-numeric: tabular-nums; cursor: help; } /* 다섯 갈래는 title 로 */
 .day-commits { margin: var(--sp-2) 0 0; padding-left: var(--sp-4); font-size: var(--fs-md); color: var(--text); line-height: 1.7; }

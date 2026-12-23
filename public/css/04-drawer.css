@@ -145,7 +145,7 @@
 .more:hover { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
 .md b { color: var(--text); }
 .md code { background: var(--surface-3); padding: 1px var(--sp-1); border-radius: 4px; color: var(--code-inline); }
-.md .h { color: var(--text); font-weight: 700; }
+.md .h { color: var(--title); font-weight: 700; }
 .md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0; font-size: var(--fs-sm); line-height: 1.55; white-space: normal; }
 .md th, .md td { border: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
 .md th { background: var(--surface-2); color: var(--text); font-weight: 700; white-space: nowrap; }

@@ -280,7 +280,7 @@ test('더 볼 게 있는 곳: data-tip 은 모두 tabindex="0"(또는 단추), �
 // ---------- 테마 대비 ----------
 // 모든 테마(00-base.css 의 :root 와 :root[data-theme])가 눈 피로 규칙을 지키는지 — docs/CONVENTIONS.md 「화면 디자인 규칙」 색 · 대비.
 // 본문 7~10:1(네 면 모두) · 보조 · 강조 · 상태 글자 4.5 이상 · 주 단추 글자 4.5 이상 · 점 · 강조 · 스위치(비텍스트) 3 이상
-test('테마 대비: 초록 · 회색 · 푸른 밤 · 밝음 · 따뜻한 밝음 모두 본문 7~10 · 보조 4.5 · 비텍스트 3 이상', () => {
+test('테마 대비: 초록 · 회색 · 푸른 밤 · 블랙 · 밝음 · 따뜻한 밝음 모두 본문 7~10(블랙만 약 13 · 제목 16까지) · 보조 4.5 · 비텍스트 3 이상', () => {
   const css = read('public/css/00-base.css');
   // 줄 첫머리에서 찾는다 — 예전엔 「:root[data-theme="warm"] {」가 공용 줄(light, warm)에서 먼저 잡혀 따뜻한 밝음 자기 토큰을 한 번도 안 봤다
   const block = (sel) => { const i = css.indexOf(`\n${sel} {`) + 1; assert.ok(i > 0, sel); return css.slice(i, css.indexOf('\n}', i)); };
@@ -291,17 +291,21 @@ test('테마 대비: 초록 · 회색 · 푸른 밤 · 밝음 · 따뜻한 밝�
     dark: base,
     gray: { ...base, ...tokens(block(':root[data-theme="gray"]')) },
     night: { ...base, ...tokens(block(':root[data-theme="night"]')) },
+    black: { ...base, ...tokens(block(':root[data-theme="black"]')) },
     light: lightBase,
     warm: { ...lightBase, ...tokens(block(':root[data-theme="warm"]')) },
   };
   const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
   const bad = [];
+  // 상한은 블랙만 예외(사용자 결정 2026-12-23: 터미널 앱과 같은 검정 · 흰색) — 본문 약 13(정한 두 값 #060606 · #d0d0d0 이 13.14) · 제목 16. 하한은 모두 같다
+  const MAX = { text: 10.05, title: 10.05 }, MAX_BLACK = { text: 13.2, title: 16 };
   for (const [name, t] of Object.entries(themes)) {
+    const max = name === 'black' ? MAX_BLACK : MAX;
     const hex = (k) => { let v = t[k]; for (let i = 0; i < 3 && /^var\(--/.test(v); i++) v = t[v.slice(6, -1)]; assert.match(v, /^#[0-9a-f]{6}$/, `${name} --${k}`); return v; };
     const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
     const need = (a, b, lo, hi = Infinity) => { const r = ratio(a, b); if (r < lo || r > hi) bad.push(`${name}: ${a}/${b} ${r.toFixed(2)}`); };
     for (const s of ['bg', 'surface', 'surface-2', 'surface-3']) {
-      need('text', s, 7, 10.05);
+      for (const k of ['text', 'title']) need(k, s, 7, max[k]);
       for (const k of ['dim', 'faint', 'accent-text', 'working-text', 'waiting-text']) need(k, s, 4.5);
     }
     // 승인 칸(waiting-bg) · 세션 사이 메시지(peer-bg) 바탕 위에서도 본문 7 · 보조 · 상태 4.5
@@ -317,6 +321,12 @@ test('테마 대비: 초록 · 회색 · 푸른 밤 · 밝음 · 따뜻한 밝�
     need('on-primary', 'primary', 4.5);
     for (const k of ['accent', 'working', 'waiting', 'idle', 'ok']) need(k, 'bg', 3);
     for (const k of ['switch-on', 'switch-off']) need('switch-knob', k, 3);
+    need('term-text', 'term-bg', 7, max.text); need('term-text', 'term-sel', 4.5);
+    if (name === 'black') need('switch-on', 'switch-off', 3); // 색이 없으니 켜짐 · 꺼짐을 밝기로 가른다
   }
   assert.deepEqual(bad, []);
+  // 블랙은 이 색들만: 승인 필요 · 작업 중 · 성공 · 도구 표식. 나머지는 모두 무채색(R = G = B) — :root 의 초록이 새 토큰으로 새면 여기서 걸린다
+  const KEEP = /^(waiting|working|ok|claude|codex|kind-)/;
+  const tinted = Object.entries(themes.black).filter(([k, v]) => /^#[0-9a-f]{6}$/.test(v) && !KEEP.test(k) && !/^#(..)\1\1$/.test(v)).map(([k, v]) => `${k} ${v}`);
+  assert.deepEqual(tinted, []);
 });

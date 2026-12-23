@@ -1,4 +1,4 @@
-// 화면 색 설정(public/js/13-controls.js): 테마 목록(초록 · 회색 · 푸른 밤 · 밝음 · 따뜻한 밝음 · 시스템), 기본은 초록, 고른 값은 agent-deck 의 theme 에,
+// 화면 색 설정(public/js/13-controls.js): 테마 목록(초록 · 회색 · 푸른 밤 · 블랙 · 밝음 · 따뜻한 밝음 · 시스템), 기본은 초록, 고른 값은 agent-deck 의 theme 에,
 // 시스템을 고르면 macOS 가 어두우면 초록 · 밝으면 밝음
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,9 +47,9 @@ test('시스템 따라가기: 저장된 값으로 시작하고, macOS 가 밝게
 });
 
 // 테마 목록(VS Code · Cursor 처럼): 고르면 그 이름이 <html data-theme> 로, 예전 저장값(dark · light · system)은 그대로 이어지고, 모르는 값은 초록
-test('테마 목록: 회색 · 푸른 밤 · 따뜻한 밝음도 고른 대로, 예전 값은 이어지고 모르는 값은 초록 · 목록 = CSS 테마 = 설정 칸 선택지', async () => {
+test('테마 목록: 회색 · 푸른 밤 · 블랙 · 따뜻한 밝음도 고른 대로, 예전 값은 이어지고 모르는 값은 초록 · 목록 = CSS 테마 = 설정 칸 선택지', async () => {
   const { root, stored, choose, el } = load({});
-  for (const v of ['gray', 'night', 'warm', 'light']) {
+  for (const v of ['gray', 'night', 'black', 'warm', 'light']) {
     choose(v);
     assert.equal(root.dataset.theme, v);
     assert.equal(JSON.parse(stored['agent-deck']).theme, v);
@@ -63,6 +63,6 @@ test('테마 목록: 회색 · 푸른 밤 · 따뜻한 밝음도 고른 대로, 
   const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const css = [...read('public/css/00-base.css').matchAll(/:root\[data-theme="(\w+)"\]/g)].map((m) => m[1]);
   const opts = [...read('public/index.html').match(/<select id="set-theme">([\s\S]*?)<\/select>/)[1].matchAll(/value="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(opts, ['dark', 'gray', 'night', 'light', 'warm', 'system']);
-  assert.deepEqual([...new Set(css)].sort(), ['gray', 'light', 'night', 'warm']); // dark 는 :root 그대로
+  assert.deepEqual(opts, ['dark', 'gray', 'night', 'black', 'light', 'warm', 'system']);
+  assert.deepEqual([...new Set(css)].sort(), ['black', 'gray', 'light', 'night', 'warm']); // dark 는 :root 그대로
 });

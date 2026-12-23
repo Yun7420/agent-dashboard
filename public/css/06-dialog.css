@@ -74,7 +74,7 @@ div.rl-line { cursor: default; }
 .closed-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; border-bottom: 1px solid var(--border); }
 .closed-main { flex: 1; min-width: 0; font-size: var(--fs-md); }
 .closed-main > * { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.closed-main .link { padding: 0; border: none; background: none; height: auto; color: var(--text); font-size: inherit; font-weight: 700; cursor: pointer; }
+.closed-main .link { padding: 0; border: none; background: none; height: auto; color: var(--title); font-size: inherit; font-weight: 700; cursor: pointer; }
 .closed-main .link:hover { color: var(--accent); }
 .closed-main small { color: var(--faint); font-size: var(--fs-sm); }
 .closed-note { margin: var(--sp-3) 0 0; color: var(--faint); font-size: var(--fs-sm); }

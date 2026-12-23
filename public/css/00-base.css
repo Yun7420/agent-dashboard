@@ -1,7 +1,7 @@
 /* 공통: 색 · 글꼴 변수(:root) · 화면 틀(body 격자) · 스크롤 막대 · 단추 · 입력 칸 같은 공통 컨트롤 */
 /* 색은 여기 토큰으로만(구역 파일은 var · color-mix 로 섞어 쓴다). 테마(화면 설정)는 아래 :root[data-theme] 가 토큰만 덮어쓴다 —
-   어두운 판: 초록(기본, :root) · 회색 · 푸른 밤 / 밝은 판: 밝음 · 따뜻한 밝음. 모든 테마가 같은 대비 규칙(test/conventions.test.mjs 「테마 대비」)
-   오래 보는 화면이라 눈 피로를 줄인다: 순흰 · 순검정 없음, 본문 대비 7~10:1 · 큰 면 약 11:1 이하 · 보조 글자 4.5:1 이상,
+   어두운 판: 초록(기본, :root) · 회색 · 푸른 밤 · 블랙 / 밝은 판: 밝음 · 따뜻한 밝음. 모든 테마가 같은 대비 규칙(test/conventions.test.mjs 「테마 대비」)
+   오래 보는 화면이라 눈 피로를 줄인다: 순흰 · 순검정 없음, 본문 대비 7~10:1 · 큰 면 약 11:1 이하 · 보조 글자 4.5:1 이상(블랙만 상한 예외),
    강조는 차분한 초록 하나(단추 · 선 · 점에만, 넓은 면엔 쓰지 않음), 칸 구분은 테두리보다 면의 밝기 차이로 — 표는 docs/CONVENTIONS.md 「화면 디자인 규칙」 */
 :root {
   color-scheme: dark;
@@ -13,7 +13,7 @@
   --shade: #070908;
   --border: color-mix(in srgb, var(--ink) 6%, transparent);
   --border-strong: color-mix(in srgb, var(--ink) 11%, transparent);
-  --text: #bec4c1;
+  --text: #bec4c1; --title: var(--text); /* title: 제목 · 세션 이름 — 블랙만 본문보다 한 단계 밝다 */
   --dim: #a0a8a4;
   --faint: #949c98;
   --accent: #3f8c6b;
@@ -41,7 +41,7 @@
   --peer-text: #cfe5ee;
   --code-text: #bfc6c2;
   --code-inline: #e3c8a4;
-  --reply-text: #bcc2bf; --term-bg: #171a19; --term-text: #bec4c1; --term-cursor: #86c2a6; --term-sel: #35564a; /* 뒤 넷: 터미널 창(28-term.js) — 모든 테마가 같은 값 */
+  --reply-text: #bcc2bf; --term-bg: #171a19; --term-text: #bec4c1; --term-cursor: #86c2a6; --term-sel: #35564a; /* 뒤 넷: 터미널 창(28-term.js, 열 때 읽음) — 블랙만 제 값, 나머지 테마는 이 값 그대로 */
   --on-status: #171a19;
   --claude: #d39072;
   --codex: #8db6e6;
@@ -102,6 +102,15 @@
   --switch-off: #848c97; --code-text: #bec6d0; --reply-text: #bac2cd; --on-status: #151a22;
   --waiting: #de7e86; /* 고른 카드(surface-3) 위 「승인 필요」 4.47 → 4.64 */
 }
+/* 블랙(사용자 결정 2026-12-23): 하루 종일 보는 터미널 앱과 같은 검정 · 회색 · 흰색. 색은 승인 필요(빨강) · 작업 중(노랑) · 성공(초록) · Claude/Codex 표식만.
+   이 판만 대비 상한이 높다(본문 약 13:1 · 제목 16:1) — 하한은 같다. 스위치는 켜짐 · 꺼짐 바탕의 밝기 차(3:1 이상)로 가른다 */
+:root[data-theme="black"] {
+  --bg: #060606; --surface: #121212; --surface-2: #1a1a1a; --surface-3: #262626; --ink: #e4e4e4; --shade: #000000;
+  --title: #e2e2e2; --text: #d0d0d0; --dim: #a3a3a3; --faint: #949494; --code-text: #d0d0d0; --code-inline: #dcdcdc; --reply-text: #d0d0d0;
+  --accent: #a8a8a8; --accent-2: #c4c4c4; --accent-text: #dcdcdc; --on-accent: #111111; --primary: #dedede; --primary-hover: #c8c8c8; --on-primary: #111111;
+  --idle: #a3a3a3; --ended: #5c5c5c; --peer: #b0b0b0; --peer-bg: #1e1e1e; --peer-text: #d0d0d0; --on-status: #060606; --switch-on: #8f8f8f; --switch-off: #3a3a3a;
+  --glow: transparent; --aurora-1: transparent; --aurora-2: transparent; --term-bg: #060606; --term-text: #d0d0d0; --term-cursor: #d0d0d0; --term-sel: #404040;
+}
 :root[data-theme="light"], :root[data-theme="warm"] { /* 눈부심 줄이기(2026-11-20): 「흰 종이」→「색 있는 종이」 — surface 상대 밝기 94 → 80%(83% 이하, conventions 시험), 글자는 대비 규칙만큼 어둡게 */
   color-scheme: light; --bg: #e1e2dd; --surface: #e7e8e4; --surface-2: #d9dbd5; --surface-3: #d0d3cd;
   --ink: #2a2f2c; --shade: #8f938c; /* 밝은 판의 안쪽 칸 · 그림자는 옅게 */ --text: #343a37; --dim: #4d5450; --faint: #555c58;
@@ -113,24 +122,8 @@
 }
 /* 따뜻한 밝음: 밝은 판 위에 누런 미색 바탕 + 갈색 강조 */
 :root[data-theme="warm"] {
-  --bg: #e4e0d9;
-  --surface: #eae7e1;
-  --surface-2: #ddd8ce;
-  --surface-3: #d4cec2;
-  --ink: #2e2a25;
-  --shade: #948e84;
-  --text: #403b36;
-  --dim: #5a534a;
-  --faint: #5e574d;
-  --accent: #9a5b25;
-  --accent-2: #a86a33;
-  --accent-text: #7f4a1c;
-  --primary: #8a4f1e;
-  --primary-hover: #7d471b;
-  --on-accent: #faf7f1;
-  --code-text: #403b36;
-  --reply-text: #403b36;
-  --on-status: #f9f6f0;
+  --bg: #e4e0d9; --surface: #eae7e1; --surface-2: #ddd8ce; --surface-3: #d4cec2; --ink: #2e2a25; --shade: #948e84; --text: #403b36; --dim: #5a534a; --faint: #5e574d;
+  --accent: #9a5b25; --accent-2: #a86a33; --accent-text: #7f4a1c; --primary: #8a4f1e; --primary-hover: #7d471b; --on-accent: #faf7f1; --code-text: #403b36; --reply-text: #403b36; --on-status: #f9f6f0;
   --waiting-bg: #e8d8d5; --peer-bg: #d4dfe2; --working-text: #78500f; --working: #79500d; --waiting: #9a353f; --claude: #8b4428; --peer: #275e77; /* 어두워진 바탕 위 대비(밝음과 같은 셈) */
 }
 * { box-sizing: border-box; }
@@ -139,6 +132,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 /* 조직도(main)가 머리 아래 화면 전체 바탕, 패널(#drawer)은 그 위에 뜬 판. --aw = 왼쪽 띠 폭 — 좁은 화면에만 있다(12-narrow.css) */
 body { --aw: 0px; display: grid; grid-template-columns: 1fr; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
 body > aside, body > main { grid-area: 2 / 1; }
+h1, h2, h3 { color: var(--title); }
 code, .mono { font-family: var(--mono); font-size: .92em; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: var(--radius); border: 3px solid transparent; background-clip: padding-box; }

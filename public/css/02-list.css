@@ -49,7 +49,7 @@ kbd { font: var(--fs-xs) var(--mono); padding: 0 var(--sp-1); border: 1px solid 
 .card.drop-after { box-shadow: 0 2px 0 var(--accent); }
 .card.ended > :not(.re):not(.x) { opacity: .5; } /* 「다시 열기」 단추는 흐리지 않게 */
 .card .row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.card .title { font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.card .title { color: var(--title); font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
 .card .status { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--dim); flex: none; }
 .card .status.working { color: var(--working); }
 .card .status.waiting { color: var(--waiting); }

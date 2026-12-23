@@ -64,9 +64,9 @@ function headSync() {
 }
 if (typeof ResizeObserver === 'function') for (const sel of ['header', '.h-left', '.h-right']) new ResizeObserver(headSync).observe($(sel)); // 창 폭 · 칩 글자 · 승인 칩이 바뀔 때
 
-// 화면 색(⋯ → 화면 설정): 테마 목록 — 어두운 판 초록(기본 dark) · 회색 · 푸른 밤, 밝은 판 밝음 · 따뜻한 밝음, 시스템 따라가기(어두우면 초록 · 밝으면 밝음).
+// 화면 색(⋯ → 화면 설정): 테마 목록 — 어두운 판 초록(기본 dark) · 회색 · 푸른 밤 · 블랙, 밝은 판 밝음 · 따뜻한 밝음, 시스템 따라가기(어두우면 초록 · 밝으면 밝음).
 // 고른 값은 agent-deck 의 theme 에(초록은 비움). 예전 값 dark · light · system 은 이름이 같아 그대로 이어진다. 색은 00-base.css 의 :root[data-theme] 토큰
-const THEMES = ['dark', 'gray', 'night', 'light', 'warm'];
+const THEMES = ['dark', 'gray', 'night', 'black', 'light', 'warm'];
 const themeOf = (choice, systemLight) => (choice === 'system' ? (systemLight ? 'light' : 'dark') : THEMES.includes(choice) ? choice : 'dark');
 const systemLight = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : { matches: false };
 function applyTheme() {

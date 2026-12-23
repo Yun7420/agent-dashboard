@@ -55,6 +55,7 @@ const KO_PAGE = {
   "Green (dark)": "초록(어두운 판)",
   "Gray (dark)": "회색(어두운 판)",
   "Blue night (dark)": "푸른 밤(어두운 판)",
+  "Black": "블랙",
   "Warm light": "따뜻한 밝음",
   "Good to know": "알아 두세요",
   "Security key": "보안 열쇠",
