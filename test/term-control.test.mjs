@@ -43,15 +43,27 @@ test('control mode 글 읽기: 8진수 풀기 · 조각난 줄 · 우리 답만 
   assert.deepEqual(got, [['%3', 'a b\r'], [['%end 9 9 1', '%output %3 x'], false], [['no'], true], ['%exit']]);
 });
 
+const info = (alt) => [`10 2 3 1 ${alt} 0 1 1 1 0 0 0 0 0 0 1 1`];
 test('처음 화면: 배경색이 다음 줄로 번지지 않게 끄고 다시 켬 · 전체 화면 앱은 지난 줄 뒤에 다른 화면으로', () => {
-  const info = (alt) => [`10 2 3 1 ${alt} 0 1 1 1 0 0 0 0 0 0 1 1`];
   const a = snapshot([info(0), ['\x1b[41mred', 'still\x1b[0m', 'x'], ['\\033[']]);
   assert.deepEqual([a.cols, a.rows, a.alt], [10, 2, false]);
   const t = a.data.toString();
-  assert.ok(t.includes('\x1b[41mred\x1b[0m\r\n\x1b[41mstill\x1b[0m\x1b[0m\r\n\x1b[0mx'), JSON.stringify(t));
+  assert.ok(t.includes('\x1b[41mred\x1b[0m\r\n\x1b[41mstill\x1b[0m\x1b[0m\r\nx'), JSON.stringify(t));
   assert.ok(t.includes('\x1b[2;4H') && t.includes('\x1b[?1003h') && t.includes('\x1b[?1006h') && t.endsWith('\x1b['));
   const b = snapshot([info(1), ['old', 'A', 'B'], ['']]).data.toString();
   assert.ok(b.indexOf('old') < b.indexOf('\x1b[?1049h') && b.indexOf('\x1b[?1049h') < b.indexOf('A\x1b[0m\r\nB'));
+});
+
+test('지난 줄의 색: 지금 켜진 것만 다음 줄로 잇는다 — 줄이 많아도 첫 화면이 불어나지 않는다', () => {
+  const two = (codes) => snapshot([info(0), [codes, 'next'], ['']]).data.toString().match(/\r\n(.*?)next/s)[1];
+  assert.equal(two('\x1b[1m\x1b[32ma\x1b[39m'), '\x1b[1m');
+  assert.equal(two('\x1b[1;4;38;5;12m\x1b[48;2;1;2;3ma\x1b[31mb'), '\x1b[1;4;31;48;2;1;2;3m');
+  assert.equal(two('\x1b[4:3m\x1b[58:5:9m\x1b[95m\x1b[101ma\x1b[59m'), '\x1b[4:3;95;101m');
+  assert.equal(two('\x1b[1;2;3;4;5;7;8;9;53ma\x1b[22;23;24;25;27;28;29;55m'), '');
+  assert.equal(two('\x1b[31;42ma\x1b[0;7mb'), '\x1b[7m');
+  assert.equal(two('\x1b[31ma\x1b[m'), '');
+  const big = snapshot([info(0), Array(2000).fill('\x1b[32mline\x1b[39m ---'), ['']]).data.length;
+  assert.ok(big < 2000 * 40, `${big}`);
 });
 
 const textOf = (msgs) => Buffer.concat(msgs.filter((m) => m.d).map((m) => Buffer.from(m.d, 'base64'))).toString();
@@ -264,4 +276,13 @@ test('서버 문구: 영어 판이 있고 실제로 쓰는 글이다', async () 
   const { EN_TERM } = await import('../lib/i18n-en-term.mjs');
   const src = fs.readFileSync('lib/term-api.mjs', 'utf8');
   for (const k of Object.keys(EN_TERM)) assert.ok(src.includes(`'${k}'`), k);
+});
+
+test('첫 화면이 밀림 한도(1MB)보다 커도 보낸다 — 끊으면 다시 붙어도 또 끊긴다', async () => {
+  const d = 'x'.repeat(3 * 1024 * 1024);
+  const w = await serve({ a: { status: 'idle', tmux: { target: 'x' } } }, { open: async () => ({ add: (send) => { send({ t: 'snap', cols: 1, rows: 1, d }); send({ t: 'out', d: 'y' }); return () => {}; }, close: async () => {} }) });
+  const a = await w.open('a');
+  assert.ok(await until(() => a.msgs.length === 2, 5000));
+  assert.equal(a.msgs[0].d.length, d.length);
+  w.stop();
 });
