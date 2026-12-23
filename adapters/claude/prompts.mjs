@@ -20,7 +20,27 @@ export function promptText(d) {
   if (typeof c !== 'string') return null;
   const t = c.trim();
   if (!t || /^<(local-command|system-reminder|task-notification)/.test(t) || t.startsWith('This session is being continued from a previous conversation')) return null;
-  return slashCommand(t) ?? t;
+  return unpaste(slashCommand(t) ?? t); // 위 검사가 끝난 뒤에 뗀다 — 붙여 넣은 글이 <system-reminder 로 시작해도 요청은 요청이다
+}
+
+// Claude Code 가 붙여 넣은 글의 앞뒤에 두는 꼬리표 줄을 뺀다(안의 글은 그대로). 실제 기록 813쌍 모두 한 줄을 다 쓰고 여닫는 쪽 id 가 같다
+// → 그런 짝만 뺀다. 문장 속에 쓴 것 · 짝이 없는 것 · 붙여 넣은 글 안에 든 다른 짝은 사용자의 글이라 남긴다. 뒤에서 한 번 훑어 긴 글에도 느려지지 않게
+const PASTE = /^<(\/?)pasted_content id="([^"]{1,40})">$/;
+function unpaste(t) {
+  if (!t.includes('</pasted_content id=')) return t;
+  const lines = t.split('\n'), close = new Map(), pair = new Map(); // 여는 줄 → 닫는 줄
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const m = PASTE.exec(lines[i]);
+    if (m?.[1]) close.set(m[2], i);
+    else if (m && close.has(m[2])) pair.set(i, close.get(m[2]));
+  }
+  let end = -1;
+  const kept = lines.filter((_, i) => {
+    if (i <= end) return i < end;
+    end = pair.get(i) ?? -1;
+    return end < 0;
+  });
+  return kept.join('\n').trim() || t;
 }
 
 // 슬래시 명령 줄(<command-name>/x</command-name> … <command-args>인자</command-args>)을 「/x 인자」로.

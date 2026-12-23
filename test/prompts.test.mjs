@@ -54,3 +54,21 @@ test('압축 요약은 turnOrigin 이 peer 여도 새 요청이 아니다', () =
   assert.equal(turnStart({ ...summary, isCompactSummary: true, isVisibleInTranscriptOnly: true }), null);
   assert.equal(turnStart({ ...summary, isVisibleInTranscriptOnly: true }), null);
 });
+
+test('붙여 넣은 글: id 가 맞는 꼬리표 줄만 빼고 안의 글은 그대로 — 그것뿐인 요청도 빠지지 않는다', () => {
+  const P = (id, body) => `<pasted_content id="${id}">\n${body}\n</pasted_content id="${id}">`;
+  const both = (t, want) => { assert.equal(turnStart(U(t)).prompt, want); assert.equal(turnStart(U([{ type: 'text', text: t }])).prompt, want); };
+  both(P('a2ae', '예시 글\n  들여 쓴 둘째 줄'), '예시 글\n  들여 쓴 둘째 줄');
+  both(`이거 봐 줘\n\n${P('a2ae', '하나')}\n\n그리고\n${P('b301', '둘')}\n끝`, '이거 봐 줘\n\n하나\n\n그리고\n둘\n끝');
+  both(P('a2ae', '<system-reminder>\n옮겨 적은 글'), '<system-reminder>\n옮겨 적은 글');
+  both(P('a2ae', `앞\n${P('b301', '속')}\n뒤`), `앞\n${P('b301', '속')}\n뒤`); // 붙여 넣은 글 안에 든 짝은 그 글의 일부
+  for (const mine of [ // 직접 쓴 것
+    '말풍선에 <pasted_content id="a2ae"> 와 </pasted_content id="a2ae"> 가 보인다',
+    '<pasted_content id="a2ae">\n짝이 다르다\n</pasted_content id="b301">',
+    '</pasted_content id="a2ae">\n거꾸로\n<pasted_content id="a2ae">',
+    '<pasted_content>\nid 없음\n</pasted_content>', P('a2ae', ''),
+  ]) both(mine, mine);
+  const many = `${'<pasted_content id="a2ae">\n'.repeat(40000)}</pasted_content id="b301">`, t0 = performance.now();
+  assert.equal(promptText(U(many)), many);
+  assert.ok(performance.now() - t0 < 200, `${Math.round(performance.now() - t0)}ms`);
+});
