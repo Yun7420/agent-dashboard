@@ -21,6 +21,10 @@ test('영어 판: 세션(서버 문구까지) · 연결 · 기록 · 하루 요�
   assert.deepEqual(hangulIn(trEnv(demo.DEMO_ENV, 'en')), []);
   assert.ok(!HANGUL.test(demo.demoTerm(req('en')).text));
   assert.match(demo.demoTerm(req('ko')).text, /가격 필터를 넣었어요/);
+  // 승인 필요 세션(%3)은 승인 질문이 뜬 화면
+  assert.match(demo.demoTerm(req('ko'), '%3').text, /테스트를 돌려 볼게요[\s\S]*Do you want to proceed\?/);
+  assert.ok(!HANGUL.test(demo.demoTerm(req('en'), '%3').text));
+  assert.ok(!demo.demoTerm(req('ko'), '%4').text.includes('proceed'));
 });
 
 test('영어 판은 새 값: 한국어 원본은 그대로 · 바꾸지 않는 값(숫자 · null · 영어 글)은 같게', () => {

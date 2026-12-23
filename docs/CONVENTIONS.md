@@ -51,7 +51,7 @@ public/    ──▶ (서버 파일을 import 하지 않는다 — HTTP 로만)
     |---|---|---|
     | `spawn.mjs` | `claude --session-id` · `--name` · `--model` 인자 | 어댑터 `newSessionArgs(o)` |
     | `restore.mjs` · `restore-cli.mjs` · `recent.mjs` | `claude --resume <ID>`, 복구 목록의 도구가 `claude` 하나 | 어댑터 `resumeCommand(e)` · 목록 항목에 `tool` |
-    | `dialog.mjs` · `approval.mjs` | Claude Code 화면의 영어 안내 문구 · 선택지 모양 · 도구 이름 | 어댑터 `dialog(screen)` · `summarizeTool` |
+    | `dialog.mjs` | Claude Code 화면의 영어 안내 문구 | 어댑터 `dialog(screen)` |
     | `claude-settings.mjs` · `bridge.mjs` · `usage-bridge.mjs` | `~/.claude/settings.json` 상태줄 · 기본 모델 · 상태줄 값 | 어댑터 `usage` 조각 |
     | `env.mjs` | `claude --version` 등 환경 점검 줄 | 어댑터 `envItems()` |
     | `server.mjs` | `adapters/claude.mjs` 의 `unknownStatuses` 를 직접 부름 | 어댑터 목록에서 모으기 |
@@ -124,7 +124,7 @@ public/    ──▶ (서버 파일을 import 하지 않는다 — HTTP 로만)
 | 색 · 대비 | 바탕은 거의 검정(`#060606`), 본문 대비 7~13.2:1 · 제목 16:1 까지 · 보조 글자 4.5:1 이상. 강조는 밝은 회색으로 단추 · 선 · 점에만, 칸 구분은 테두리보다 면 밝기(`--surface` → `-2` → `-3`) |
 | 장식 | 배경 점 · 격자 · 번짐 · 그라데이션 글자 없음. 끝없는 애니메이션은 로딩 고리(`.spinner`)만 |
 | 더 볼 게 있는 곳 | 숨은 설명은 `data-tip`(+ `tabindex="0"`) 하나로: 글자는 점선 밑줄(1px dotted `--dim`) · 도움말 커서, 칩(`.badge`)은 끝에 ⓘ. 팝업이 열리는 칩 · 단추는 `.pops`(끝에 ▾). 마우스 올림만이 아니라 누르기 · Tab → Enter 로도 열리고 바깥 누름 · Esc 로 닫힌다(터치는 올릴 수 없음, `13-controls.js` 의 말풍선 하나). 단추 이름 `title` · 잘린 글자의 전체 글자는 대상 아님. 처음 쓰는 사람용 일회성 안내는 두지 않는다(`test/conventions.test.mjs`) |
-| 가장자리 | 왼쪽 목록은 오른쪽 가장자리 가운데 둥근 탭(‹ / ›), 오른쪽 패널은 왼쪽 가장자리 가운데 세로 손잡이(끌기 · 두 번 누르기 · ← → · Enter). 860px 이하는 손잡이 대신 ⋯ → 「패널 닫기」 |
+| 가장자리 | 넓은 화면에는 접는 판이 없다. 860px 이하만 왼쪽에 얇은 띠, 맨 위 ☰ 로 목록 서랍을 펴고 닫는다 |
 
 대비 숫자(2026-12-23, 바탕 · 목록 · 칸 · 가장 밝은 칸):
 
@@ -194,7 +194,7 @@ public/    ──▶ (서버 파일을 import 하지 않는다 — HTTP 로만)
 
 ### ② 나누는 기준
 
-- **화면 기능은 그 단추 · 칸이 있는 화면 구역 파일에 둬요.** 예: 바꾼 파일 · 진행 표시는 지금 탭(`08-now.js`), 📎 첨부는 입력 칸(`09-attach.js`), 승인 카드 · 단추는 승인 창(`05-approval.js`). 2026-11-16 `07-changes.js` 를 나눈 근거예요.
+- **화면 기능은 그 단추 · 칸이 있는 화면 구역 파일에 둬요.** 예: 터미널 창은 `28-term.js`, 비밀번호 창은 `23-lock.js`, 「닫은 세션」 창은 `16-restore.js`.
 - **파일 하나 = 하는 일 하나.** 머리 주석의 「무엇을」이 「·」 세 개를 넘거나, 서로 부르지 않는 함수 묶음이 둘 이상이면 나눌 때예요.
 - 나눌 땐 **동작을 그대로** 두고, 원래 자리에 「어디로 옮겼는지」를 남기지 않아요. 지도(ARCHITECTURE 2절 표)를 고쳐요.
 - 화면은 새 파일을 끝 번호 뒤에 붙이지 말고 **쓰는 쪽보다 앞 번호**에 둬요(번호를 다시 매겨도 돼요).
