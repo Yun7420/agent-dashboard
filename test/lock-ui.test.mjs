@@ -11,7 +11,7 @@ const calls = [];
 const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
 // 뒤 번호 파일 몫은 적어 두기만: 읽기 창 닫기 · 세션 열기(28-term.js 가 받아 잠겼으면 다시 askUnlock)
 const STUBS = `var did = []; render = () => {}; openModal = (d) => { d.open = true; }; closeRead = () => { did.push('reader closed'); selected = null; };
-  window.dispatchEvent = (e) => did.push(e.detail); CustomEvent = function (n, o) { this.detail = o.detail; };`;
+  window.dispatchEvent = (e) => did.push(e.detail); CustomEvent = function (n, o) { this.detail = n === 'open-session' ? o.detail : n + ' ' + o.detail; };`;
 run(STUBS);
 const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
 
@@ -95,12 +95,12 @@ test('잠그면 보던 창을 닫고 다시 묻지 않는다 · 서버가 잠김
   const open = JSON.stringify({ ...LOCKED, unlockedView: true });
   run(`var keepApi = api; api = async () => '{}'; toast = (m) => did.push(m); pwKey = null; did.length = 0;
     const put = () => { state = { sessions: [${JSON.stringify(LOCKED)}] }; lockOpen.until.set('claude:s', Date.now() + 60000); lockOpen.full.set('claude:s', ${open}); lockOverlay(state); }; globalThis.put = put;
-    put(); termKey = 'claude:s'; $('#term-view').open = true;`);
+    put();`);
   await run("relock('claude:s')");
-  assert.deepEqual([els['#term-view'].open, run('sealedKey("claude:s")'), run('did.join()')], [false, true, '']);
-  run(`termKey = null; put(); selected = 'claude:s';`);
+  assert.deepEqual([run('sealedKey("claude:s")'), run('did.splice(0).join()')], [true, 'session-shut claude:s']); // 터미널 창은 그 칸만(29-term-split.js)
+  run(`put(); selected = 'claude:s';`);
   await run("relock('claude:s')");
-  assert.equal(run('did.splice(0).join()'), 'reader closed');
+  assert.equal(run('did.splice(0).join()'), 'session-shut claude:s,reader closed');
   run("put(); lockLost('claude:s');");
   assert.deepEqual([run('sealedKey("claude:s")'), run('did.splice(0).join()')], [true, 'claude:s']);
   run("state = { sessions: [{ key: 'claude:s' }] }; lockLost('claude:s');");

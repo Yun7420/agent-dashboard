@@ -34,7 +34,7 @@ afterEach(async () => { for (const v of servers.splice(0)) { v.closeAllConnectio
 after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
 // 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
 const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
-const { createTermApi, MAX_SESSIONS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
+const { createTermApi, MAX_SESSIONS, MAX_TERMS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
 
 test('control mode 글 읽기: 8진수 풀기 · 조각난 줄 · 우리 답만 · 답 안의 가짜 %end 는 글', () => {
   assert.equal(unescape('a\\033[1m\\134\\015\\012').toString(), 'a\x1b[1m\\\r\n');
@@ -305,6 +305,22 @@ test('첫 화면이 밀림 한도(1MB)보다 커도 보낸다 — 끊으면 다�
 // ---------- 상태 연결에 싣기 ----------
 const fake = () => { const f = { sends: new Set(), closed: 0, adds: 0 }; f.open = async () => ({ add: (send) => { f.adds += 1; f.sends.add(send); send({ t: 'snap', cols: 1, rows: 1, d: '' }); return () => f.sends.delete(send); }, keys() {}, size() {}, close: async () => { f.closed += 1; } }); return f; };
 const S = { status: 'idle', tmux: { target: 'x' } };
+
+test('연결 하나에 터미널 4개 · 서버 전체 8개까지: 넘친 것만 429, 이미 열린 칸은 그대로 받고 친다', async () => {
+  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k${i}`, S])), { open: f.open });
+  const one = await w.link(), two = await w.link('B'), three = await w.link();
+  const heard = async (v, n) => { const from = v.msgs.length; for (const send of f.sends) send({ t: 'out', d: 'eA==' }); await until(() => v.msgs.length === from + n); return v.msgs.slice(from).map((m) => m.key); };
+  for (let i = 0; i < MAX_TERMS; i += 1) assert.equal(await w.post(one, 'open', `k${i}`), 200);
+  assert.equal(await w.post(one, 'open', 'k4'), 429); // 다섯째
+  assert.deepEqual(await heard(one, 4), ['k0', 'k1', 'k2', 'k3']);
+  for (let i = 4; i < MAX_SESSIONS; i += 1) assert.equal(await w.post(two, 'open', `k${i}`), 200);
+  assert.equal(await w.post(three, 'open', 'k8'), 429); // 아홉째
+  assert.deepEqual([await heard(one, 4), await heard(two, 4), w.api.count(), one.closed, two.closed], [['k0', 'k1', 'k2', 'k3'], ['k4', 'k5', 'k6', 'k7'], 8, false, false]);
+  for (const [v, k] of [[one, 'k0'], [one, 'k3'], [two, 'k4'], [two, 'k7']]) assert.equal(await w.post(v, 'input', k, { d: 'x' }), 200);
+  assert.equal(await w.post(one, 'close', 'k3'), 200); // 하나 닫으면 그 자리에 연다
+  assert.equal(await w.post(one, 'open', 'k8'), 200);
+  w.stop();
+});
 
 test('연결 번호: 다른 로그인 · 끊긴 번호 · 없는 번호는 똑같은 답으로 거절 · 옛 stream 은 없다', async () => {
   const f = fake(), w = await serve({ a: S }, { open: f.open });

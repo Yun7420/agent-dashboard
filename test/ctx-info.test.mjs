@@ -9,9 +9,9 @@ test('세션 정보: 폴더 · 세션 번호 · PID · 실행 시간 · 기록 �
   const el = (q) => (els[q] ??= { hidden: false, innerHTML: '', dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {} });
   const { run } = loadFront(['00-md.js', '01-core.js', '02-load.js', '02-lock.js', '06-history.js'], { window: { addEventListener() {} }, document: { querySelector: el, hidden: true, addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {}, setTimeout: (fn) => fn(), clearTimeout() {} });
   const s = { key: 'a', id: '0123456789ab', tool: 'claude', title: 'T', cwd: '/w/<a>', status: 'working', waitingFor: '질문', model: 'claude-opus-5-6', tmux: { target: '%1' }, pid: 42, startedAt: new Date(Date.now() - 65 * 60000).toISOString(), ide: true, sizeMB: 3.2, load: { cpu: 6, mem: 317 * 2 ** 20, kids: 0 }, context: { used: 300000, window: 1000000, percent: 30 } };
-  run(`state = { sessions: [${JSON.stringify(s)}] }; termKey = 'a'; renderInfo();`);
+  run(`state = { sessions: [${JSON.stringify(s)}] }; selected = 'a'; renderInfo();`);
   assert.equal(els['#d-meta-info'].innerHTML.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|'), '|/w/&lt;a&gt;|세션 01234567|PID 42|실행 1h 5m|기록 3.2MB|');
-  assert.equal(els['#tv-load'].innerHTML.replace(/<[^>]*>/g, ''), 'CPU 6% · 메모리 317MB'); // CPU · 메모리는 창 머리에
+  assert.equal(els['#rv-load'].innerHTML.replace(/<[^>]*>/g, ''), 'CPU 6% · 메모리 317MB'); // CPU · 메모리는 창 머리에
 });
 
 test('대화 창 줄은 없다 — 화면 · 모양 · 좁을 때 규칙 어디에도(추이 띠 · /api/trend 도 없음)', () => {

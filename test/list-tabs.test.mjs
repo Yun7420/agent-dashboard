@@ -62,7 +62,7 @@ test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 탭
   assert.match(html, /class="list-tabs seg" role="tablist"/);
   assert.equal((html.match(/<button type="button" class="tab[" ][^>]*role="tab"/g) || []).length, 2);
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
-  assert.match(base, /\.tab\[aria-selected="true"\] \{ background: var\(--surface-3\)/);
+  assert.match(base, /\.tab:is\(\[aria-selected="true"\], \[aria-pressed="true"\]\) \{ background: var\(--surface-3\)/);
 });
 
 test('카드는 이름 · 상태 · 흐린 한 줄(폴더 · 시간)만 — 대화 창 막대 없음(조직도 물 채우기 · 패널 머리 % 가 맡음)', () => {

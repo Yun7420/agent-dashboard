@@ -1,10 +1,11 @@
-// 터미널 창: 세션을 열면(openSession, 02-lock.js) 그 세션의 진짜 tmux 화면을 창으로 연다.
+// 터미널 하나: 세션의 진짜 tmux 화면을 칸(29-term-split.js 가 만들어 준다)에 그린다. 칸마다 하나씩, 서로 섞이지 않게 상태는 모두 me 에 둔다.
 // 서버(lib/term-api.mjs)가 화면 글을 상태 연결(/events)에 실어 보내고, 친 키 · 붙여넣기 · 크기는 POST 로 보낸다. 화면이 보내는 것은 세션 key 와 그 값뿐.
 // 그리기는 xterm.js(public/vendor/xterm) — 처음 열 때만 불러온다. 닫힘 · 잠김 · 로그아웃이면 그려 둔 글자까지 지운다(가림막)
 const TERM_FONT = 13, TERM_FONT_MIN = 10; // 남의 크기를 따라야 할 때 여기까지만 줄이고, 그래도 넘치면 스크롤
 const TERM_PASTE_MAX = 64 * 1024; // 서버의 입력 상한과 같다
 const TERM_RETRY = 5; // 서버가 다시 켜졌을 때 1초 간격으로 다시 여는 횟수
-let term = null; // 열린 창 { key, x: xterm, queue, sending, cell, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
+const terms = new Map(); // 켜 둔 터미널: 세션 key → me { key, body: 그릴 곳, note: 안내 글, over: 저절로 끝나면 부를 것, x: xterm, queue, sending, cell, asked: 청한 크기, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
+const termOn = (me) => terms.get(me.key) === me;
 
 // ---------- 순수한 부분(test/term-ui.test.mjs) ----------
 // 보낼 줄: 한 번에 하나씩 보내 차례가 섞이지 않게 하고, 기다리는 동안 친 키는 하나로 합친다(붙여넣기는 따로)
@@ -41,112 +42,83 @@ const loadXterm = () => (xtermReady ??= new Promise((ok, no) => {
 // xterm 은 처음 그릴 때 글자 폭을 재서 기억한다 — 한글 글꼴이 준비된 뒤에 열어야 칸이 맞다
 const termFonts = () => Promise.allSettled(['', 'bold '].map((w) => document.fonts.load(`${w}${TERM_FONT}px 'Term Hangul'`, '\uac00')));
 
-const termBox = () => { const b = $('#tv-b'); return { w: b.clientWidth - 16, h: b.clientHeight }; }; // 16: xterm 의 스크롤 막대 자리
+const termBox = (me) => ({ w: me.body.clientWidth - 16, h: me.body.clientHeight }); // 16: xterm 의 스크롤 막대 자리
 const termCell = (x) => { const r = x.element.querySelector('.xterm-screen').getBoundingClientRect(); return { w: r.width / x.cols, h: r.height / x.rows }; };
 
-// ⋯ 메뉴는 읽기 창의 것을 그대로 옮겨 쓴다(두 벌 두지 않게) — 닫으면 제자리로
-const menuWrap = $('#more-btn').parentElement;
-function termMenu(key) {
-  termKey = key;
-  menuHide(); renderInfo();
-  $(key ? '#tv-note' : '#rv-note').after(menuWrap);
-}
-$('#more-btn').addEventListener('click', () => renderLock()); // 잠그기 · 종료를 보일지(23-lock.js) — 펼칠 때 그 세션 것으로
-$('#more-menu').addEventListener('click', (e) => { if (!e.target.closest('#d-info-btn')) term?.x.focus(); }, true); // 여는 창이 닫히면 터미널로 돌아온다
-window.addEventListener('live-state', () => { if (term && menuSel()) { $('#tv-t').textContent = menuSel().title; renderInfo(); } });
-
-// openSession(02-lock.js)이 부른다. 다른 세션의 터미널이 떠 있으면(알림을 누름) 닫고 바꾼다
-window.addEventListener('open-session', ({ detail: key }) => {
-  const s = state?.sessions.find((v) => v.key === key);
-  if (selected !== key || termable(s)) closeRead();
-  askUnlock(sealed(s) ? s : null); // 잠겼으면 비밀번호부터(23-lock.js) — 풀리면 이리로 다시 온다
-  if (term?.key === key) return;
-  closeTermView();
-  if (termable(s)) openTermView(key); else if (!sealed(s)) select(key);
-});
-async function openTermView(key) {
-  const s = state.sessions.find((v) => v.key === key);
-  try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
-  if (term || !termable(s)) return;
-  $('#tv-t').textContent = s.title;
-  termMenu(key);
-  openModal($('#term-view'), { isConnected: true, focus: () => focusCard(key) }); // 여는 동안 다시 그려져도 닫으면 그 카드로
+// 보이는 칸에 켠다(크기를 재야 해서) — xterm · 글꼴은 부르는 쪽이 먼저 불러 둔다
+function termStart(key, { body, note, over }) {
   const css = getComputedStyle(document.documentElement), color = (n) => css.getPropertyValue(n).trim();
   const x = new Terminal({
     fontSize: TERM_FONT, fontFamily: color('--term-font'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
     theme: { background: color('--term-bg'), foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
   });
-  const me = term = { key, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };
-  x.open($('#tv-b'));
+  const me = { key, body, note, over, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };
+  terms.set(key, me);
+  x.open(body);
   termGuard(x);
   me.cell = termCell(x);
   x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; return true; });
   // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다) · 작업 중의 Esc 는 두 번(27-term-esc.js)
   x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d); });
-  x.focus();
   termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
+  return me;
 }
-
-// 그린 글자 · 지난 줄 · 못 보낸 입력까지 버린다
-function closeTermView() {
-  const me = term;
-  if (!me) return;
-  term = null;
-  me.queue.length = 0; clearTimeout(me.esc);
-  termLeave(me);
+// 보기만 끊는다(tmux 세션은 그대로). 그린 글자 · 지난 줄 · 못 보낸 입력까지 버린다
+function termStop(me) {
+  if (!termOn(me)) return;
+  terms.delete(me.key);
+  me.queue.length = 0; clearTimeout(me.esc); clearTimeout(me.again);
+  if (me.live) termLeave(me);
   me.x.dispose();
-  termMenu(null);
-  $('#tv-b').replaceChildren();
-  $('#tv-t').textContent = $('#tv-note').textContent = '';
-  if ($('#term-view').open) $('#term-view').close();
+  me.body.replaceChildren();
+  me.note.textContent = '';
 }
+// 저절로 끝남: 까닭(login · locked · gone)과 알릴 글을 칸에 넘긴다. 서버 쪽은 이미 닫혔으니 닫기는 보내지 않는다
+function termEnd(me, why, text) { if (termOn(me)) { me.live = false; termStop(me); me.over(why, text); } }
 
 // ---------- 화면 받기 ----------
-// 화면 글은 상태 연결(17-live.js)로 같이 온다. 연결마다 새 번호가 오고(live-hello), 열기 · 닫기는 그 번호로 한 줄로 보낸다 —
+// 화면 글은 상태 연결(17-live.js) 하나로 모든 칸 것이 같이 온다(글마다 key). 연결마다 새 번호가 오고(live-hello), 열기 · 닫기는 그 번호로 한 줄로 보낸다 —
 // 닫자마자 다시 열어도 앞의 닫기가 새 것을 닫지 않게. 방금 잠근 세션은 서버가 스스로 닫으니 보내지 않는다(보내면 423)
 let termLine = Promise.resolve();
 const termInLine = (fn) => (termLine = termLine.then(fn, fn));
-const termOpen = (me) => termInLine(async () => {
-  const on = () => term === me && liveLink && !loginShown && !document.hidden;
-  for (let left = TERM_RETRY; on() && left > 0; left -= 1) {
-    me.live = true; // 이보다 먼저 온 글은 방금 닫은 창의 것
-    const res = await termPost(me, 'open').catch(() => null);
-    if (!on()) break;
-    if (res?.ok) { termFit(me); return; }
-    if (res?.status === 410) { connect(); return; } // 번호가 이 로그인 것이 아니다 — 새로 연결하면 다시 연다
-    if (res?.status === 423) { closeTermView(); lockLost(me.key); return; }
-    if (res && !(me.seen && [404, 409].includes(res.status))) { const text = await res.text(); if (term === me) { closeTermView(); toast(text); } return; }
-    await new Promise((r) => setTimeout(r, 1000)); // 다시 켜진 서버가 아직 세션 목록을 못 읽음
-  }
-  if (term === me && loginShown) closeTermView();
-  else if (on()) { closeTermView(); toast(t('The terminal connection was lost')); }
+const termOpen = (me, left = TERM_RETRY) => termInLine(async () => {
+  clearTimeout(me.again);
+  const on = () => termOn(me) && liveLink && !loginShown && !document.hidden;
+  if (!on()) return;
+  me.live = true; // 이보다 먼저 온 글은 방금 닫은 것
+  const res = await termPost(me, 'open').catch(() => null);
+  if (loginShown) return termEnd(me, 'login');
+  if (!on()) return;
+  if (res?.ok) return void termFit(me);
+  if (res?.status === 410) return void connect(); // 번호가 이 로그인 것이 아니다 — 새로 연결하면 다시 연다
+  if (res?.status === 423) return termEnd(me, 'locked');
+  if (res && !(me.seen && [404, 409].includes(res.status))) return termEnd(me, 'gone', await res.text());
+  if (left <= 1) return termEnd(me, 'gone', t('The terminal connection was lost'));
+  me.again = setTimeout(() => termOpen(me, left - 1), 1000); // 다시 켜진 서버가 아직 세션 목록을 못 읽음 — 기다리는 동안 다른 칸은 먼저 연다
 });
 const termLeave = (me) => { me.live = false; const id = liveLink; if (id && !sealedKey(me.key)) termInLine(() => termPost(me, 'close', { id }).catch(() => {})); };
-window.addEventListener('live-hello', () => { if (term) termOpen(term); });
-window.addEventListener('live-term', ({ detail: m }) => { const me = term; if (me?.live && me.key === m.key) me.line = me.line.then(() => termShow(me, m)); });
+const termEach = (fn) => { for (const me of [...terms.values()]) fn(me); };
+window.addEventListener('live-hello', () => termEach((me) => termOpen(me)));
+window.addEventListener('live-term', ({ detail: m }) => { const me = terms.get(m.key); if (me?.live) me.line = me.line.then(() => termShow(me, m)); });
 // 끊기면 다시 붙을 때까지 그대로 두고 알린다. 로그인이 끝난 것이면 글자까지 지운다
-window.addEventListener('live-lost', () => {
-  if (loginShown) closeTermView(); else if (term) { term.live = false; $('#tv-note').textContent = t('Reconnecting…'); }
-});
+window.addEventListener('live-lost', () => termEach((me) => {
+  if (loginShown) termEnd(me, 'login'); else { me.live = false; me.note.textContent = t('Reconnecting…'); }
+}));
 // 안 보이는 탭은 화면 글을 받지 않는다 — 다시 보이면 새 화면부터
-document.addEventListener('visibilitychange', () => { if (term) (document.hidden ? termLeave : termOpen)(term); });
+document.addEventListener('visibilitychange', () => termEach((me) => (document.hidden ? termLeave(me) : termOpen(me))));
 
 // 메시지 하나. 크기가 바뀌는 새 화면(snap)은 앞에 쓴 글이 다 그려진 뒤에
 async function termShow(me, m) {
-  if (term !== me) return;
-  if (m.t === 'end') {
-    closeTermView();
-    if (m.why === 'login') loginNeeded(); else if (m.why === 'locked') lockLost(me.key); else toast(t('This terminal has ended'));
-    return;
-  }
+  if (!termOn(me)) return;
+  if (m.t === 'end') return termEnd(me, ['login', 'locked'].includes(m.why) ? m.why : 'gone', t('This terminal has ended'));
   const bytes = Uint8Array.from(atob(m.d), (c) => c.charCodeAt(0));
   if (m.t === 'snap') {
     await new Promise((r) => me.x.write('', r));
-    if (term !== me) return;
+    if (!termOn(me)) return;
     me.seen = true;
-    $('#tv-note').textContent = '';
+    me.note.textContent = '';
     me.x.reset();
-    me.x.options.fontSize = termFont(me.cell, termBox(), m.cols, m.rows);
+    me.x.options.fontSize = termFont(me.cell, termBox(me), m.cols, m.rows);
     me.x.resize(m.cols, m.rows);
   }
   me.x.write(bytes);
@@ -159,42 +131,41 @@ async function termSend(me, d, paste) {
   if (me.sending) return;
   me.sending = true;
   try {
-    while (term === me && me.queue.length) {
+    while (termOn(me) && me.queue.length) {
       const next = me.queue.shift(), d = await next.d; // 올리는 중인 파일이면 경로가 올 때까지 — 뒤에 친 Enter 가 앞지르지 않게
-      if (term !== me) break; // 그 사이 닫거나 다른 세션으로 바꿨으면 버린다
+      if (!termOn(me)) break; // 그 사이 닫거나 다른 세션으로 바꿨으면 버린다
       const res = await termPost(me, 'input', { ...next, d });
       if (!res.ok) throw new Error(await res.text());
     }
   }
-  catch (err) { me.queue.length = 0; if (term === me) toast(err.message); } // 못 보낸 뒤의 키만 나중에 들어가지 않게 같이 버린다
+  catch (err) { me.queue.length = 0; if (termOn(me)) toast(err.message); } // 못 보낸 뒤의 키만 나중에 들어가지 않게 같이 버린다
   me.sending = false;
 }
-// 이 창 크기에 맞추기 — 같은 세션을 두 탭에서 보면 마지막에 연(누른) 탭의 크기. 다른 터미널이 붙어 있으면 서버가 그쪽을 따르고, 여기서는 글자를 줄인다
-const termFit = (me) => termPost(me, 'size', termSize(me.cell, termBox())).catch(() => {});
+// 칸 크기에 맞추기 — 같은 세션을 두 탭에서 보면 마지막에 연(누른) 탭의 크기. 다른 터미널이 붙어 있으면 서버가 그쪽을 따르고, 여기서는 글자를 줄인다
+// 지난번에 청한 크기로 그려져 있으면 서버가 곧 새 크기의 화면을 보낸다 — 먼저 글자를 바꾸면 한 번 튄다. 다르면 남의 크기라 새 화면이 안 오니 여기서 글자만 다시 맞춘다
+function termFit(me) {
+  const box = termBox(me), { cols, rows } = me.x, was = me.asked;
+  me.asked = termSize(me.cell, box);
+  if (was && (was.cols !== cols || was.rows !== rows)) me.x.options.fontSize = termFont(me.cell, box, cols, rows);
+  return termPost(me, 'size', me.asked).catch(() => {});
+}
 
 let termFitTimer = null;
-const termRefit = () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => { if (term) termFit(term); }, 150); };
+const termRefit = () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => termEach(termFit), 150); };
 for (const ev of ['resize', 'focus']) window.addEventListener(ev, termRefit);
 
 // 붙여넣기는 xterm 대신 여기서: 서버가 제어 문자를 빼고 tmux 붙여넣기로 넣는다(여러 줄이어도 저절로 실행되지 않게)
-$('#tv-b').addEventListener('paste', (e) => {
+$('#tv-panes').addEventListener('paste', (e) => {
+  const me = [...terms.values()].find((v) => v.body.contains(e.target)); // 붙여넣은 그 칸
+  if (!me) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const text = e.clipboardData?.getData('text/plain') ?? '', files = pastedFiles(e.clipboardData);
-  if (!term) return;
   // 파일은 올린 뒤 경로를 넣는다(터미널에 끌어다 놓은 것과 같은 모양). Ctrl+V 로 세션이 클립보드를 읽게 하면 Finder 파일은 아이콘 그림이 갔다
   if (pasteIsFiles(text, [...(e.clipboardData?.files ?? [])].map((f) => f.name))) {
     const paths = Promise.all(files.map(uploadFile)).then((p) => `${p.join(' ')} `);
     paths.catch(() => {}); // 알림은 보내는 쪽에서 — 창을 닫아 아무도 안 기다릴 때만 여기서 끝난다
-    return void termSend(term, paths, true);
+    return void termSend(me, paths, true);
   }
   if (!text) return;
-  if (new TextEncoder().encode(text).length > TERM_PASTE_MAX) toast(t('Too long to paste (up to 64 KB)')); else termSend(term, text, true);
+  if (new TextEncoder().encode(text).length > TERM_PASTE_MAX) toast(t('Too long to paste (up to 64 KB)')); else termSend(me, text, true);
 }, true);
-
-const termDlg = $('#term-view');
-termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }); // 다른 세션으로 바꾸며 늦게 온 닫힘이면 그대로
-termDlg.addEventListener('cancel', (e) => {
-  if (e.defaultPrevented) { term?.x.focus(); return; } // 메뉴를 닫은 Esc(12-panel.js)
-  if ($('#tv-b').contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ✕
-});
-termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게

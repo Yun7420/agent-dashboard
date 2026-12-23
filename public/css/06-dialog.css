@@ -18,9 +18,39 @@ dialog.modal.full { width: 96vw; height: 92dvh; max-width: none; max-height: non
 .win-load { flex: 0 9999 auto; min-width: 0; height: 1lh; overflow: hidden; color: var(--faint); font-size: var(--fs-sm); } /* 자리가 모자라면 제목보다 먼저: 못 들어간 값은 다음 줄로 밀려 가려진다 */
 .win-load::before { content: ''; display: inline-block; } .win-load span { white-space: nowrap; }
 .win-load .hot { color: var(--working-text); font-weight: 700; } /* 조직도 노드(.ld.hot)와 같은 강조 */
-.win-load[hidden], #tv-load:has(+ #tv-note:not(:empty)) { display: none; } /* 안내(「한 번 더 누르면…」)가 뜨는 동안은 안내만 */
+.win-load[hidden], .win-load:has(+ .pane-note:not(:empty)) { display: none; } /* 안내(「한 번 더 누르면…」)가 뜨는 동안은 안내만 */
 .modal.full .modal-h small { flex: 1; color: var(--faint); font-size: var(--fs-sm); }
-.modal.full .modal-b { flex: 1; overflow: auto; margin: 0; padding: var(--sp-2); border-radius: 8px; background: var(--term-bg); } #tv-b { height: 100%; }
+.modal.full .modal-b { flex: 1; overflow: auto; margin: 0; padding: var(--sp-2); border-radius: 8px; background: var(--term-bg); }
+/* 터미널 창의 칸(29-term-split.js): 창 틀은 비워 두고 칸 하나하나가 창 모양 — 사이 틈으로는 뒤의 흐린 바탕(::backdrop)이 보인다. ＋ 자리만큼 오른쪽을 비운다 */
+#term-view { padding: 0; border: none; background: none; box-shadow: none; overflow: visible; }
+#tv-panes { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--sp-3); }
+#tv-panes:not([data-n="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 더할 때마다 창 하나만 준다: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래로(시계 방향 — 화면은 1 2 / 4 3) */
+[data-n="3"] .pane:first-child { grid-row: span 2; }
+.pane:nth-child(3) { grid-area: 2 / 2; } .pane:nth-child(4) { grid-area: 2 / 1; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--sp-3); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: var(--shadow); outline: none; transform-origin: 0 0; }
+.pane:not([data-n="1"] > *).on { border-color: var(--accent-2); } [data-n="1"] .pane-st { display: none; }
+.pane.on .pane-more, .pane .icon-btn[hidden] { display: none; } /* 누른 칸엔 진짜 ⋯ 메뉴가 와 있다 */
+.pane-b { height: 100%; }
+/* ＋(세션 추가): 3칸까지 오른쪽 여백의 동그라미, 4칸이면 그 자리도 없다.
+   올리거나 Tab 으로 가면 칸들이 비켜 새 창 끝자락(::after)과 글자가 나온다 — 누르는 자리(단추)는 움직이지 않아 경계에서 떨리지 않는다 */
+#tv-panes:not([data-n="4"]) { margin-right: calc(var(--sp-6) + var(--sp-2)); }
+#tv-add { position: absolute; z-index: var(--z-raised); right: calc(-1vw - 2px); top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--surface); }
+#tv-add span { position: absolute; top: calc(100% + var(--sp-2)); width: calc(40px + 2vw); opacity: 0; font-size: var(--fs-sm); white-space: normal; pointer-events: none; transition: opacity .2s; }
+[data-n="4"] #tv-add { display: none; }
+#tv-add:is(:hover, :focus-visible) span { opacity: 1; }
+#term-view::after { content: ''; position: absolute; inset: 0 -2vw 0 calc(100% - 52px); border: 1px solid var(--border-strong); border-right: none; border-radius: 16px 0 0 16px; background: var(--surface); opacity: 0; transform: translateX(100%); pointer-events: none; transition: transform .2s ease-out, opacity .2s; }
+.pane { transition: transform .2s ease-out; }
+/* 머리를 끌어 자리 바꾸기(30-term-drag.js): 끄는 칸(.lift)은 떠서 마우스를 따라오고, 놓으면 바뀔 칸(.drop)은 테두리가 밝다 */
+#tv-panes:not([data-n="1"]) .modal-h { cursor: grab; user-select: none; touch-action: none; } #tv-panes .info-wrap { cursor: auto; user-select: text; }
+.pane.lift { position: relative; z-index: var(--z-raised); transition: none; box-shadow: var(--shadow-panel); } #tv-panes .pane.lift .modal-h { cursor: grabbing; }
+#tv-panes .pane.drop { border-color: var(--accent-2); }
+#tv-panes:has(#tv-add:is(:hover, :focus-visible)) .pane { transform: translateX(calc(-1 * var(--sp-5))); }
+#term-view:has(#tv-add:is(:hover, :focus-visible))::after { opacity: 1; transform: none; }
+.pane-st { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; }
+#pick-list .pick { display: flex; align-items: center; gap: var(--sp-2); width: 100%; height: 40px; border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: none; text-align: left; white-space: nowrap; }
+#pick-list .pick:hover { background: var(--surface-2); }
+.pick b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 /* 창 크기 한 규칙(12-11 — 설정 창 · 시작 안내가 화면 밖까지 늘어났다): 폭은 보통 520 · 넓음(.wide) 760 두 단계, 높이는 화면 80% 까지.
    넘치면 본문(.modal-b)만 스크롤하고 머리(제목 · ✕) · 아래 단추 줄은 늘 보인다. 좌우 2px 는 본문 끝 단추의 초점 테두리가 잘리지 않게 */
 dialog[open] { display: flex; flex-direction: column; max-height: 80dvh; }
