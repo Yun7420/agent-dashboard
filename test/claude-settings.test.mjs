@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeAtomic } from '../lib/atomic-write.mjs';
-import { updateJson, updateText, enableStatusLine, disableStatusLine, restoreModelText, modelOf, isBridge, pruneBackups, SettingsError } from '../lib/claude-settings.mjs';
+import { updateJson, updateText, enableStatusLine, disableStatusLine, modelOf, isBridge, pruneBackups, SettingsError } from '../lib/claude-settings.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
 // 실제 ~/.claude 는 건드리지 않는다 — 모두 임시 폴더의 가짜 settings.json
@@ -147,25 +147,11 @@ test('쓰다 실패해도 임시 파일이 남지 않는다', () => {
   assert.deepEqual(tmpLeft(dir), []);
 });
 
-test('기본 모델 줄: 그 줄만 바꾸고 서식은 그대로, 이미 같으면 null(잠시 뒤 다시)', () => {
-  const text = '{\n  "permissions": {},\n  "model": "sonnet",\n  "theme": "dark"\n}\n';
-  assert.equal(restoreModelText(text, 'opus[1m]'), '{\n  "permissions": {},\n  "model": "opus[1m]",\n  "theme": "dark"\n}\n');
-  assert.equal(restoreModelText(text, 'sonnet'), null);
-  assert.equal(restoreModelText('{\n  "model": "sonnet",\n  "x": 1\n}\n', null), '{\n  "x": 1\n}\n'); // 원래 줄이 없었으면 지움
-  assert.equal(restoreModelText(null, 'opus'), null);
-});
-
-test('기본 모델 줄: 최상위 "model" 만 — 다른 객체 안의 model 은 읽지도 고치지도 않는다', () => {
+test('기본 모델: 최상위 "model" 만 — 다른 객체 안의 model 은 읽지 않는다', () => {
   const nested = '{\n  "env": {\n    "model": "sonnet"\n  },\n  "theme": "dark"\n}\n';
   assert.equal(modelOf(nested), null);
-  assert.equal(restoreModelText(nested, 'opus'), null); // 최상위 model 이 없으니 넣지도 바꾸지도 않음
-  assert.equal(restoreModelText(nested, null), null);
   const both = '{\n  "env": {\n    "model": "sonnet"\n  },\n  "model": "haiku"\n}\n';
   assert.equal(modelOf(both), 'haiku');
-  assert.equal(restoreModelText(both, 'opus'), '{\n  "env": {\n    "model": "sonnet"\n  },\n  "model": "opus"\n}\n');
-  const first = '{\n  "a": { "model": "x" },\n  "model": "haiku",\n  "b": 1\n}\n';
-  assert.equal(restoreModelText(first, null), '{\n  "a": { "model": "x" },\n  "b": 1\n}\n');
-  assert.equal(restoreModelText('{"model": "haiku"}', 'opus'), null); // 한 줄 JSON 은 줄을 못 가려 건드리지 않음
 });
 
 // 원래 상태줄의 여백(padding)을 0 으로 덮어 모양이 바뀌었다 → 그대로 둔다(호환성 검토 C10). 원래 상태줄을 부르는 시간 제한은 넉넉히(10초)

@@ -36,8 +36,8 @@ test('api · apiJson: 403 이면 로그인 안내(켠 방법의 open 명령 · �
   banner.hidden = true;
   await assert.rejects(apiJson('/api/search?q=ab'), /로그인이 필요해요/);
   assert.equal(banner.hidden, true); // 두 번째부터는 다시 띄우지 않는다(이미 떠 있음)
-  next = res(409, '지금은 승인 요청이 없어요');
-  await assert.rejects(api('/api/cmd/approve', {}), /^Error: 지금은 승인 요청이 없어요$/);
+  next = res(409, '이미 끝난 세션이에요');
+  await assert.rejects(api('/api/cmd/close', {}), /^Error: 이미 끝난 세션이에요$/);
   next = res(200, '{"items":[1]}');
   assert.deepEqual(JSON.parse(JSON.stringify(await apiJson('/api/history?key=a'))), { items: [1] });
 });

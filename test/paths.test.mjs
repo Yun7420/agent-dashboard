@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOME, DATA_DIR, dirOf, isInside, isInsideReal, allInside, tildify, expandHome } from '../lib/paths.mjs';
+import { HOME, DATA_DIR, dirOf, isInside, isInsideReal, tildify, expandHome } from '../lib/paths.mjs';
 import { relPath } from '../lib/approval.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 import { request } from './_helpers/http.mjs';
@@ -42,24 +42,6 @@ test('isInside: 자기 자신 · 아래는 안, 옆 폴더 · 부모 · .. 로 �
   assert.equal(isInside('/Users/me', '/Users/me-other/p'), false);
   assert.equal(isInside('/Users/me', '/Users/me/p'), true);
   assert.equal(isInside('/', '/etc'), true);
-});
-
-test('allInside: 첨부 경로 — uploads-x · 배열 아님 · 없는 파일 · 밖을 가리키는 링크는 거절', () => {
-  const T = tmpDir('ad-up-');
-  const up = path.join(T, 'uploads'), d = path.join(up, 'd');
-  fs.mkdirSync(d, { recursive: true });
-  fs.mkdirSync(`${up}-x`);
-  for (const f of [path.join(d, 'a.png'), path.join(d, 'b.txt'), `${up}-x/b.png`, path.join(T, 'secret.txt')]) fs.writeFileSync(f, 'x');
-  fs.symlinkSync(path.join(T, 'secret.txt'), path.join(d, 'out.txt'));
-  fs.symlinkSync(path.join(d, 'a.png'), path.join(d, 'in.png'));
-  assert.equal(allInside(up, [path.join(d, 'a.png'), path.join(d, 'b.txt')]), true);
-  assert.equal(allInside(up, [path.join(d, 'a.png'), `${up}-x/b.png`]), false);
-  assert.equal(allInside(up, [path.join(d, '없는.png')]), false);
-  assert.equal(allInside(up, [path.join(d, 'out.txt')]), false); // 글자로는 uploads 안, 링크를 풀면 밖
-  assert.equal(allInside(up, [path.join(d, 'in.png')]), true);
-  assert.equal(allInside(up, path.join(d, 'a.png')), false); // 문자열 하나
-  assert.equal(allInside(up, 5), false);
-  assert.equal(allInside(up, []), true);
 });
 
 test('tildify · relPath: 홈 아래만 ~ 로, 옆 폴더와 「..foo」 파일 이름은 그대로', () => {

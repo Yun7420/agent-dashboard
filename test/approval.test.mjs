@@ -10,7 +10,20 @@ function pendingToolOf(records) {
   for (const d of records) if (d) trackPending(d, pending);
   return [...pending.values()].at(-1) ?? null;
 }
-import { DEMO_PANE } from '../lib/demo.mjs';
+const PANE = `⏺ Bash(npm test -- filter)
+  ⎿  Running…
+
+──────────────────────────────────────────────────────────────
+ Bash command
+
+   npm test -- filter
+   Run filter component tests
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for npm test commands in this project
+   3. No, and tell Claude what to do differently (esc)
+`;
 
 const use = (id, name, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
 const result = (id) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] } });
@@ -72,7 +85,7 @@ test('요약: 종류 · 핵심 내용 · 위험', () => {
 });
 
 test('화면에서 추정: 기록에 없을 때 승인 창 머리 아래 줄을 읽는다', () => {
-  assert.deepEqual(guessFromScreen(DEMO_PANE), { name: 'Bash', input: { command: 'npm test -- filter', description: 'Run filter component tests', risks: [] }, source: 'screen' });
+  assert.deepEqual(guessFromScreen(PANE), { name: 'Bash', input: { command: 'npm test -- filter', description: 'Run filter component tests', risks: [] }, source: 'screen' });
   assert.deepEqual(guessFromScreen(' Edit file\n ╭────╮\n │ src/a.js │\n\n Do you want to make this edit?\n ❯ 1. Yes').input, { file_path: 'src/a.js' });
   assert.equal(guessFromScreen('평범한 화면\n> '), null);
 });

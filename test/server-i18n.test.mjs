@@ -32,8 +32,8 @@ test('터미널 언어: LC_ALL → LC_MESSAGES → LANG, ko_KR 만 한국어(C.U
 });
 
 test('tr: 같은 글은 그대로, {자리} 는 값을 옮기고 값도 사전에 있으면 다시 바꿈, 빈 자리 · 모르는 글은 그대로', () => {
-  assert.equal(tr('빈 메시지', 'ko'), '빈 메시지');
-  assert.equal(tr('빈 메시지', 'en'), 'Empty message');
+  assert.equal(tr('없는 파일이에요', 'ko'), '없는 파일이에요');
+  assert.equal(tr('없는 파일이에요', 'en'), 'No such file');
   assert.equal(tr('세션 3개를 다시 열었어요. 몇 초 뒤 목록에 나타나요', 'en'), 'Reopened 3 sessions. They appear in the list in a few seconds');
   assert.equal(tr('켜짐 — 5시간·주간 한도와 정확한 대화 창 사용량을 보여 줘요 · 상태줄 node /usr/bin/node (v24.1.0)', 'en'),
     'On — shows the 5-hour and weekly limits and exact context use · status line node /usr/bin/node (v24.1.0)');

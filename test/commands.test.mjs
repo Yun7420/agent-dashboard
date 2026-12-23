@@ -1,16 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createCommands } from '../lib/commands.mjs';
 import { createLock } from '../lib/lock.mjs';
 import { createSpawned, findCommand, NO_CLAUDE } from '../lib/spawn.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
-
-const UP = tmpDir('ad-cmd-up-'); // 첨부는 실제로 있는 파일만 받는다(링크를 풀어 본다)
-fs.mkdirSync(path.join(UP, 'd'));
-fs.writeFileSync(path.join(UP, 'd', 'a.png'), 'x');
 
 // 가짜 tmux · 가짜 상태로 실제 모드 명령을 시험한다(실제 세션 · tmux 는 건드리지 않음)
 function setup({ sessions = [], hasState = true, screen = '────────\n❯ ', claudeBin = '/fake/bin/claude' } = {}) {
@@ -28,8 +23,7 @@ function setup({ sessions = [], hasState = true, screen = '───────
   const run = createCommands({
     demo: false, demoRecentRestore: () => '', tmux, claudeBin: () => claudeBin,
     findSession: (k) => sessions.find((s) => s.key === k) ?? null, sessions: () => sessions,
-    hasState: () => hasState, liveIdSet: () => new Set(), uploadDir: UP,
-    readDefaultModel: () => ({ exists: false, value: null }), restoreDefaultModel: () => calls.push(['restoreModel']),
+    hasState: () => hasState, liveIdSet: () => new Set(),
     enableUsage: () => '켰어요', disableUsage: () => '껐어요', openDir: async () => {},
     recent, restoreLock, restoreSessions: async (e) => e.map((x) => ({ id: x.id, title: 'x', tmuxSession: 't' })), restoreCandidates: () => [],
     spawned, onChanged: () => (changed += 1), lockRenamed: (x, n) => calls.push(['lockRenamed', x.key, n]),
@@ -45,37 +39,22 @@ test('명령 표: 모르는 이름(표 밖 함수 이름 포함)은 404', async 
 
 test('tmux 가 필요한 명령: 세션이 없거나 tmux 밖이면 명령마다 예전 문장으로 409', async () => {
   const { run } = setup({ sessions: [S('idle', null)] });
-  assert.deepEqual(await run('send', { key: 'claude:a', text: 'x' }), [409, 'tmux 로 띄운 세션에만 보낼 수 있어요']);
-  assert.deepEqual(await run('approve', { key: 'claude:a' }), [409, 'tmux 로 띄운 세션만 여기서 승인할 수 있어요']);
-  assert.deepEqual(await run('stop', { key: 'claude:a' }), [409, 'tmux 로 띄운 세션만 여기서 멈출 수 있어요']);
   assert.deepEqual(await run('close', { key: 'claude:a' }), [409, 'tmux 로 띄운 세션만 여기서 닫을 수 있어요']);
-  assert.deepEqual(await run('model', { key: 'claude:a', model: 'opus' }), [409, 'tmux 로 띄운 세션만 여기서 모델을 바꿀 수 있어요']);
-  // model 은 예전처럼 모델 이름 검사가 tmux 검사보다 먼저
-  assert.deepEqual(await run('model', { key: 'claude:a', model: 'gpt' }), [400, '알 수 없는 모델']);
 });
 
 test('tmux 가 필요한 명령: 첫 상태를 만들기 전이면 409(tmux 밖) 대신 503(읽는 중), tmux 를 부르지 않는다', async () => {
   const { run, calls } = setup({ sessions: [], hasState: false });
-  for (const a of ['send', 'approve', 'stop', 'close']) assert.deepEqual(await run(a, { key: 'claude:a', text: 'x', choice: '1' }), [503, '세션 목록을 읽는 중이에요. 잠시 뒤에 다시 눌러 주세요'], a);
+  for (const a of ['close', 'rename']) assert.deepEqual(await run(a, { key: 'claude:a', name: 'x' }), [503, '세션 목록을 읽는 중이에요. 잠시 뒤에 다시 눌러 주세요'], a);
   assert.deepEqual(calls, []);
 });
 
-test('send · approve · stop · close · model: 상태 검사 뒤 tmux 에 보낸다', async () => {
+test('close: 선택 창이 떠 있으면 409, 아니면 입력을 Esc 로 비우고 /exit', async () => {
   const w = setup({ sessions: [S('waiting')] });
-  assert.deepEqual(await w.run('send', { key: 'claude:a', text: 'x' }), [409, '승인을 기다리는 중이라 보내지 않았어요. 먼저 승인/거절하세요']);
-  assert.deepEqual(await w.run('approve', { key: 'claude:a', choice: 'esc' }), [200, 'ok']);
-  assert.deepEqual(await w.run('approve', { key: 'claude:a', choice: 'x' }), [400, '알 수 없는 선택']);
-  assert.deepEqual(w.calls, [['key', '%1', 'Escape']]);
+  assert.deepEqual(await w.run('close', { key: 'claude:a' }), [409, '선택 창이 떠 있어요. 먼저 승인/거절하세요']);
+  assert.deepEqual(w.calls, []);
   const i = setup({ sessions: [S('idle')] });
-  assert.deepEqual(await i.run('send', { key: 'claude:a', text: '  ' }), [400, '빈 메시지']);
-  assert.deepEqual(await i.run('send', { key: 'claude:a', text: 'x', files: [`${UP}-x/a`] }), [400, '잘못된 첨부 경로']);
-  assert.deepEqual(await i.run('send', { key: 'claude:a', text: 'x', files: [path.join(UP, 'd', '없는.png')] }), [400, '잘못된 첨부 경로']);
-  assert.deepEqual(await i.run('send', { key: 'claude:a', text: 'y'.repeat(20001) }), [400, '메시지가 너무 길어요']);
-  assert.deepEqual(await i.run('send', { key: 'claude:a', text: ' 안녕 ', files: [path.join(UP, 'd', 'a.png')] }), [200, 'ok']);
-  assert.deepEqual(await i.run('stop', { key: 'claude:a' }), [409, '지금 작업 중이 아니에요']);
   assert.deepEqual(await i.run('close', { key: 'claude:a' }), [200, 'ok']);
-  assert.deepEqual(await i.run('model', { key: 'claude:a', model: 'sonnet' }), [200, 'ok']);
-  assert.deepEqual(i.calls, [['text', '%1', '안녕'], ['key', '%1', 'Escape'], ['text', '%1', '/exit'], ['closed', 'a'], ['key', '%1', 'Escape'], ['text', '%1', '/model claude-sonnet-5-6'], ['restoreModel']]);
+  assert.deepEqual(i.calls, [['key', '%1', 'Escape'], ['text', '%1', '/exit'], ['closed', 'a']]);
 });
 
 test('rename: 줄바꿈 · 제어 · 보이지 않는 서식 문자 · 빈 이름 · 61자는 세션을 찾기 전에 400, tmux 에 아무것도 보내지 않는다', async () => {

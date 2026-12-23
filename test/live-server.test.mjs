@@ -76,69 +76,6 @@ test('보안 층은 시험 모드에서도 그대로: 토큰 · Host · Origin 4
   assert.equal(ok.headers['x-frame-options'], 'DENY');
 });
 
-test('send: 첨부가 uploads 안이면 load-buffer → paste → Enter, uploads-x · 없는 파일 · 밖을 가리키는 링크면 400 이고 tmux 를 부르지 않는다', async () => {
-  const before = fakeLog().length;
-  assert.deepEqual([(await cmd('send', { key: `claude:${ID[0]}`, text: '안녕', files: [`${UPLOADS}-x/a.png`] })).status], [400]);
-  assert.equal(fakeLog().slice(before).filter((x) => x.cmd === 'tmux' && x.args[0] !== 'list-panes' && x.args[0] !== 'capture-pane').length, 0);
-  const day = path.join(UPLOADS, '2026-11-13');
-  fs.mkdirSync(day, { recursive: true });
-  fs.writeFileSync(path.join(day, 'a.png'), 'x');
-  fs.writeFileSync(path.join(HOME, 'secret.txt'), 'x');
-  fs.symlinkSync(path.join(HOME, 'secret.txt'), path.join(day, 'out.png')); // uploads 안의 링크가 밖을 가리킴
-  for (const f of [path.join(day, '없는.png'), path.join(day, 'out.png')]) assert.equal((await cmd('send', { key: `claude:${ID[0]}`, text: '안녕', files: [f] })).status, 400, f);
-  assert.equal(fakeLog().slice(before).filter((x) => x.cmd === 'tmux' && x.args[0] !== 'list-panes' && x.args[0] !== 'capture-pane').length, 0);
-  const r = await cmd('send', { key: `claude:${ID[0]}`, text: ' 안녕 ', files: [path.join(day, 'a.png')] });
-  assert.equal(r.status, 200);
-  const load = tmuxCalls('load-buffer').at(-1);
-  assert.equal(load.stdin, '안녕');
-  assert.deepEqual(tmuxCalls('paste-buffer').at(-1).args.slice(-2), ['-t', '%1']);
-  assert.deepEqual(tmuxCalls('send-keys').at(-1).args, ['send-keys', '-t', '%1', 'Enter']);
-  // 슬래시 명령 한 줄은 붙여넣기 대신 글자로(Claude Code 가 붙여 넣은 글은 명령으로 보지 않음), 첨부가 붙으면 붙여넣기 그대로
-  const pastes = tmuxCalls('paste-buffer').length;
-  assert.equal((await cmd('send', { key: `claude:${ID[0]}`, text: '/compact 요약' })).status, 200);
-  assert.deepEqual(tmuxCalls('send-keys').slice(-2).map((c) => c.args), [['send-keys', '-l', '-t', '%1', '--', '/compact 요약'], ['send-keys', '-t', '%1', 'Enter']]);
-  assert.equal(tmuxCalls('paste-buffer').length, pastes);
-  assert.equal((await cmd('send', { key: `claude:${ID[0]}`, text: '/compact 요약', files: [path.join(day, 'a.png')] })).status, 200);
-  assert.equal(tmuxCalls('load-buffer').at(-1).stdin, '/compact 요약');
-});
-
-test('approve: 승인 기다리는 세션에만, 화면의 번호 · 글자가 맞으면 숫자를 그 창으로 보낸다', async () => {
-  assert.deepEqual([(await cmd('approve', { key: `claude:${ID[0]}`, choice: '1', label: 'Yes' })).status], [409]); // 대기 중인 세션엔 승인 요청이 없음
-  home.setScreen(' Do you want to proceed?\n ❯ 1. Yes\n   2. No\n Esc to cancel');
-  try {
-    assert.equal((await cmd('approve', { key: `claude:${ID[1]}`, choice: '2', label: 'No' })).status, 200);
-    assert.deepEqual(tmuxCalls('send-keys').at(-1).args, ['send-keys', '-t', '%2', '2']);
-    // 질문 창(실측 test/fixtures/ask): 「Type something」(글을 치는 칸)은 누르지 않고, 커서가 그 칸에 있으면 숫자를 보내지 않는다(그 칸에 숫자가 쳐져 안 넘어갔다)
-    const fx = (f) => fs.readFileSync(new URL(`./fixtures/ask/${f}`, import.meta.url), 'utf8');
-    const sent = tmuxCalls('send-keys').length;
-    home.setScreen(fx('b-q1.txt'));
-    assert.equal((await cmd('approve', { key: `claude:${ID[1]}`, choice: '3', label: 'Type something.' })).status, 409);
-    home.setScreen(fx('d-typed.txt'));
-    assert.equal((await cmd('approve', { key: `claude:${ID[1]}`, choice: '1', label: 'Go' })).status, 409);
-    assert.equal(tmuxCalls('send-keys').length, sent, '글 칸에는 아무 키도 보내지 않았다');
-    home.setScreen(fx('a-multi.txt')); // 여러 개 고르기: 숫자는 고르기 · → 는 제출 화면으로
-    assert.equal((await cmd('approve', { key: `claude:${ID[1]}`, choice: '1', label: 'Apple' })).status, 200);
-    assert.equal((await cmd('approve', { key: `claude:${ID[1]}`, choice: 'right' })).status, 200);
-    assert.deepEqual(tmuxCalls('send-keys').slice(-2).map((c) => c.args.at(-1)), ['1', 'Right']);
-  } finally {
-    home.setScreen('> ');
-  }
-});
-
-test('pane: tmux 창 세션은 그 창 화면(capture-pane -t 창), 목록에 없는 세션은 404', async () => {
-  const st = await firstState();
-  const s = st.sessions.find((x) => x.id === ID[0]);
-  const before = tmuxCalls('capture-pane').length;
-  const r = await req(`/api/pane?key=${encodeURIComponent(s.key)}`, { headers: H });
-  assert.equal(r.status, 200);
-  assert.equal(r.text, '>'); // 가짜 tmux 의 기본 화면 「> 」(끝 공백은 뗀다)
-  assert.equal(r.headers['x-focus-tab'], ''); // 질문 탭 줄이 없으면 빈 값
-  // 2초 틱의 선택창 감시도 승인 대기 세션(%2)을 capture-pane 하므로 「마지막 호출」이 아니라 요청 뒤 호출들 중에서 찾는다(CI 에서 엇갈린 적 있음)
-  const targets = tmuxCalls('capture-pane').slice(before).map((c) => c.args[c.args.indexOf('-t') + 1]);
-  assert.ok(targets.includes('%1'), JSON.stringify(targets));
-  for (const key of ['claude:없는-세션', '']) assert.equal((await req(`/api/pane?key=${encodeURIComponent(key)}`, { headers: H })).status, 404, key);
-});
-
 // 첫 프롬프트는 인자가 아니라(ps 에 보임 — 점검 C5) 새 창(-P 로 받은 %N)의 입력칸이 뜬 뒤 tmux 버퍼로
 test('spawn: 홈 밖은 400, 첫 프롬프트는 claude 인자에 없고 입력칸이 뜬 새 창에 붙여 넣는다', async () => {
   assert.equal((await cmd('spawn', { cwd: '/etc' })).status, 400);

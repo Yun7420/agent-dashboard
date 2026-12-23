@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpDir } from './_helpers/tmp.mjs';
 import { FAKE_BIN } from './_helpers/server.mjs';
-import { listPanes, findPane, capture, captureWithFocus, sendText, sendKey, newSession, cleanText, isSlashLine, SESSION_ENV } from '../lib/tmux.mjs';
+import { listPanes, findPane, capture, sendText, sendKey, newSession, cleanText, isSlashLine, SESSION_ENV } from '../lib/tmux.mjs';
 
 const dir = tmpDir('ad-tmux-');
 const LOG = path.join(dir, 'fake.log');
@@ -32,24 +32,10 @@ test('findPane: 부모를 거슬러(창 → 셸 → claude) 창을 찾고, 8단�
   assert.equal(findPane(30, panes, deep), null);
 });
 
-test('capture · captureWithFocus: 끝 공백을 떼고, 여러 질문 창 맨 위 줄에서 배경색 칸을 지금 질문으로', async () => {
+test('capture: 끝 공백을 뗀 화면', async () => {
   answer('screen.txt', '첫 줄\n❯ 1. 예  \n\n\n');
   assert.equal(await capture('%3', 60), '첫 줄\n❯ 1. 예');
   assert.deepEqual(calls().at(-1).args, ['capture-pane', '-p', '-J', '-t', '%3', '-S', '-60']);
-  answer('screen.txt', '← ☐ 일정  \x1b[30;48;5;12m☒ 방식\x1b[0m  ✔ Submit →\n\x1b[1m❯ 1. 빠르게\x1b[0m\n');
-  const r = await captureWithFocus('%3');
-  assert.deepEqual(r, { text: '← ☐ 일정  ☒ 방식  ✔ Submit →\n❯ 1. 빠르게', focus: '방식' });
-  assert.deepEqual(calls().at(-1).args.slice(0, 3), ['capture-pane', '-e', '-p']);
-  // 창 오른쪽 테두리(│)가 붙은 화면에서도 탭 줄을 알아본다(2026-12-07 실제 화면 — 줄 끝 「   │」 때문에 지금 질문을 못 찾았다)
-  answer('screen.txt', `${'←  ☐ 일정  \x1b[30;48;5;12m☒ 방식\x1b[0m  ✔ Submit  →'.padEnd(120)}│\n❯ 1. 빠르게${' '.repeat(100)}│\n`);
-  assert.equal((await captureWithFocus('%3')).focus, '방식');
-  // 2.1.356: 지금 질문이 배경색 대신 반전 색(7 · 1;7), 답한 질문은 이름 뒤에 ✔
-  answer('screen.txt', '  \x1b[1mAsk \x1b[7m Fruit ✔ \x1b[0m  Color   Submit\n  Which fruits?\n');
-  assert.equal((await captureWithFocus('%3')).focus, 'Fruit');
-  answer('screen.txt', '  \x1b[1mAsk\x1b[0m  Fruit ✔   Color ✔  \x1b[1;7m Submit \x1b[0m\n');
-  assert.equal((await captureWithFocus('%3')).focus, 'Submit');
-  answer('screen.txt', '그냥 화면\n');
-  assert.equal((await captureWithFocus('%3')).focus, null);
 });
 
 test('sendText: 붙여넣기 버퍼(stdin) → paste-buffer → Enter 순서, sendKey · newSession 인자', async () => {
@@ -71,22 +57,20 @@ test('sendText: 붙여넣기 버퍼(stdin) → paste-buffer → Enter 순서, se
 });
 
 // 보안 검토 2026-11-18: ESC · 붙여넣기 끝 신호가 섞이면 붙여넣기 밖으로 빠져 키 입력으로 읽힐 수 있다 → \n · \t 만 남기고 지운다
-test('sendText: 줄바꿈 · 탭을 뺀 제어 문자(ESC · 붙여넣기 끝 신호 · CR · DEL)는 지우고 보낸다 — 붙여넣기 · send-keys · 첨부 경로 글 모두', async () => {
+test('sendText: 줄바꿈 · 탭을 뺀 제어 문자(ESC · 붙여넣기 끝 신호 · CR · DEL)는 지우고 보낸다 — 붙여넣기 · send-keys 모두', async () => {
   assert.equal(cleanText('a\x1b[201~b\r\nc\td\x7f\x00\x07e'), 'a[201~b\nc\tde');
-  const subs = async (text, opts) => { const before = calls().length; await sendText('%5', text, opts); return calls().slice(before); };
+  const subs = async (text) => { const before = calls().length; await sendText('%5', text); return calls().slice(before); };
   const pasted = await subs('끝\x1b[201~\x1b[A 위로\n줄');
   assert.equal(pasted[0].stdin, '끝[201~[A 위로\n줄');
   const typed = await subs('/compact\x1b\x03');
   assert.deepEqual(typed[0].args, ['send-keys', '-l', '-t', '%5', '--', '/compact']);
-  const withFile = await subs('봐 줘\n[첨부] /up/a\x1b]0;x\x07.png', { paste: true });
-  assert.equal(withFile[0].stdin, '봐 줘\n[첨부] /up/a]0;x.png');
 });
 
-test('sendText: 한 줄 슬래시 명령은 send-keys -l 로 쳐 넣고 Enter, 여러 줄 · 일반 글 · paste: true 는 붙여넣기', async () => {
-  const subs = async (text, opts) => { const before = calls().length; await sendText('%4', text, opts); return calls().slice(before).map((c) => c.args); };
+test('sendText: 한 줄 슬래시 명령은 send-keys -l 로 쳐 넣고 Enter, 여러 줄 · 일반 글은 붙여넣기', async () => {
+  const subs = async (text) => { const before = calls().length; await sendText('%4', text); return calls().slice(before).map((c) => c.args); };
   assert.deepEqual(await subs('/compact 요약 -t x'), [['send-keys', '-l', '-t', '%4', '--', '/compact 요약 -t x'], ['send-keys', '-t', '%4', 'Enter']]);
-  for (const [text, opts] of [['/compact\n둘째 줄'], ['그냥 /compact'], ['/'], ['/compact', { paste: true }]]) {
-    assert.deepEqual((await subs(text, opts)).map((a) => a[0]), ['load-buffer', 'paste-buffer', 'send-keys'], JSON.stringify(text));
+  for (const text of ['/compact\n둘째 줄', '그냥 /compact', '/']) {
+    assert.deepEqual((await subs(text)).map((a) => a[0]), ['load-buffer', 'paste-buffer', 'send-keys'], JSON.stringify(text));
   }
 });
 

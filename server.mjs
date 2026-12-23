@@ -1,4 +1,4 @@
-// Agent Dashboard — 내 컴퓨터에 떠 있는 AI 코딩 에이전트 세션을 한 화면에서 보고, tmux 로 띄운 세션에는 채팅·승인까지 하는 로컬 대시보드.
+// Agent Dashboard — 내 컴퓨터에 떠 있는 AI 코딩 에이전트 세션을 한 화면에서 보고, tmux 로 띄운 세션은 터미널 창으로 열어 쓰는 로컬 대시보드.
 // 의존성 없음(Node 18+). 훅·전역 설정을 건드리지 않고, 각 도구가 남기는 세션 기록 파일과 프로세스 목록만 읽는다.
 // 도구별 차이는 adapters/ 에만 있다 — 새 에이전트는 어댑터 파일 하나로 붙인다.
 //
@@ -39,7 +39,6 @@ import { createLiveFeed } from './lib/live-feed.mjs';
 import { startHousekeeping } from './lib/housekeeping.mjs';
 import { createHistoryApi } from './lib/history-api.mjs';
 import { createRulesApi } from './lib/rules-api.mjs';
-import { createCommandsRoute } from './lib/slash-commands.mjs';
 import { createUsageBridge, STATUS_DIR } from './lib/usage-bridge.mjs';
 import * as demo from './lib/demo.mjs';
 import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAlias } from './lib/restore.mjs';
@@ -81,7 +80,7 @@ const history = createHistoryApi({ demo: DEMO, demoData: demo, adapters, session
 // ---------- 계정 사용 한도 (상태줄 다리) · 기본 모델 보존 (lib/usage-bridge.mjs) ----------
 const usage = createUsageBridge({ root: ROOT });
 
-// ---------- 명령: 채팅·승인·새 세션 ----------
+// ---------- 명령: 닫기 · 이름 · 복구 · 새 세션 ----------
 // 명령은 마지막으로 만든 상태(feed.latest(), 아래 틱)를 기준으로 대상 · 상태를 확인한다
 function findSession(key) {
   return feed.latest()?.sessions.find((s) => s.key === key) ?? null;
@@ -165,7 +164,7 @@ async function handle(req, res) {
     sendText(res, 403, auth.deniedText);
     return;
   }
-  if (await lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 변경 · 터미널 화면 · 「/」 목록(풀지 않았으면 423)
+  if (await lock.blocked(req, res, url)) return; // 잠긴 세션의 기록 · 규칙 · 터미널(풀지 않았으면 423)
   const route = ROUTES.find((r) => (r.prefix ? url.pathname.startsWith(r.prefix) : url.pathname === r.path) && (!r.method || r.method === req.method));
   return route ? route.handler(req, res, url) : serveStatic(req, res, url);
 }
@@ -173,8 +172,8 @@ async function handle(req, res) {
 // 명령 처리(/api/cmd/<이름>)는 lib/commands.mjs — 필요한 것만 이름 붙여 넘긴다
 const handleCommand = createCommands({
   demo: DEMO, demoRecentRestore: demo.demoRecentRestore, tmux, claudeBin: () => findCommand('claude'),
-  findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet, uploadDir: UPLOAD_DIR,
-  readDefaultModel: usage.readDefaultModel, restoreDefaultModel: usage.restoreDefaultModel, enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
+  findSession, sessions: () => feed.latest()?.sessions ?? [], hasState: () => Boolean(feed.latest()), liveIdSet,
+  enableUsage: usage.enableUsage, disableUsage: usage.disableUsage,
   openDir,
   recent, restoreLock, restoreSessions, restoreCandidates, spawned, onChanged: feed.invalidate, lockRenamed: (s, name) => lock.renamed(s, name),
 });
@@ -196,27 +195,12 @@ const ROUTES = [
   { path: '/api/history', handler: history.getHistory },
   { path: '/api/day', handler: history.getDay },
   { path: '/api/search', handler: history.getSearch },
-  { path: '/api/commands', handler: createCommandsRoute({ demo: DEMO, demoCommands: demo.demoCommands, session: findSession }) }, // 입력 칸 「/」 자동 완성(세션 폴더 기준, lib/slash-commands.mjs)
-  { path: '/api/pane', handler: getPane },
   { prefix: '/api/rules', handler: rules.route }, // 「읽는 규칙」: 목록 · 에디터로 열기 · 앞부분 보기(lib/rules-api.mjs)
   { prefix: '/api/term/', handler: term.route },
   { prefix: '/api/lock', handler: lock.route }, // 세션 잠금: 상태 · 풀기 · 지금 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용(lib/lock-api.mjs)
   { path: '/api/upload', method: 'POST', handler: postUpload },
   { prefix: '/api/cmd/', method: 'POST', handler: postCommand },
 ];
-
-// tmux 세션 화면(색 정보로 「지금 보고 있는 질문 탭」도)
-async function getPane(req, res, url) {
-  if (DEMO) return void sendText(res, 200, demo.demoPane(url.searchParams.get('key'), req));
-  const s = findSession(url.searchParams.get('key'));
-  if (!s?.tmux) return void sendText(res, 404, 'tmux 로 띄운 세션만 화면을 볼 수 있어요');
-  try {
-    const { text, focus } = await tmux.captureWithFocus(s.tmux.target);
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Focus-Tab': encodeURIComponent(focus ?? '') }).end(text);
-  } catch (e) {
-    sendText(res, ...friendly(e, '세션 화면을 읽지 못했어요'));
-  }
-}
 
 async function postUpload(req, res, url) {
   if (DEMO) return void sendJson(res, 200, { path: `/Users/me/.agent-dashboard/uploads/${url.searchParams.get('name')}`, name: url.searchParams.get('name'), size: 0 });
@@ -227,7 +211,7 @@ async function postUpload(req, res, url) {
   }
 }
 
-// 명령(채팅 · 승인 · 종료 · 새 세션 …): /api/cmd/<이름> 에 JSON 본문
+// 명령(닫기 · 이름 · 복구 · 새 세션 …): /api/cmd/<이름> 에 JSON 본문
 async function postCommand(req, res, url) {
   const body = await jsonBody(req, res);
   if (body === undefined) return;

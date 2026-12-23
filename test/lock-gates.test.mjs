@@ -37,7 +37,7 @@ const KEYED = KEYED_PATHS.map((p) => `${p}?key=${KEY}`);
 const hit = (auth, p) => (p.startsWith('/api/term/open') || p.startsWith('/api/term/close') ? post(auth, p, { id: links.get(auth).id })
   : p.startsWith('/api/term/input') ? post(auth, p, { id: links.get(auth).id, d: 'x' }) : p.startsWith('/api/term/size') ? post(auth, p, { id: links.get(auth).id, cols: 80, rows: 24 })
   : p.startsWith('/api/rules/open') ? post(auth, p, { i: 0, app: 'finder' }) : p.startsWith('/api/rules/peek') ? post(auth, p, { i: 0 }) : get(auth, p));
-const CMDS = [['send', { key: KEY, text: 'hi' }], ['approve', { key: KEY, choice: 1 }], ['stop', { key: KEY }], ['close', { key: KEY }], ['model', { key: KEY, model: 'opus' }], ['first-prompt-ack', { key: KEY }]];
+const CMDS = [['close', { key: KEY }], ['rename', { key: KEY, name: 'x' }], ['first-prompt-ack', { key: KEY }]];
 
 test('잠그기: 비밀번호를 정해 잠그면 잠근 브라우저도 바로 잠긴 화면 · 파일은 600 · 비밀번호 원문 없음', async () => {
   const r = await post(A, '/api/lock/add', { key: KEY, password: PW, confirm: PW });
@@ -82,7 +82,7 @@ test('이 브라우저만 풀기: 틀리면 남은 횟수 · 맞으면 그 세�
   assert.equal((await post(A, '/api/lock/unlock', { key: KEY, password: PW })).status, 200);
   assert.ok(JSON.parse((await get(A, '/api/lock')).text).open[KEY] > Date.now()); // 이 브라우저가 푼 세션 · 만료
   for (const p of KEYED) assert.equal((await hit(A, p)).status, 200, p);
-  assert.equal((await post(A, '/api/cmd/send', { key: KEY, text: 'hi' })).status, 200);
+  assert.equal((await post(A, '/api/cmd/close', { key: KEY })).status, 200);
   const full = JSON.parse((await get(A, `/api/lock/session?key=${KEY}`)).text);
   assert.ok(full.lastPrompt && full.locked === true);
   const found = JSON.parse((await get(A, `/api/search?q=${encodeURIComponent('필터')}`)).text);
@@ -114,7 +114,7 @@ test('터미널: 다른 로그인의 연결 번호는 없는 번호와 똑같이
 });
 
 test('막는 key 경로 목록 · 영어 문구', () => {
-  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/pane', '/api/commands', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/open', '/api/term/close', '/api/term/input', '/api/term/size']);
+  assert.deepEqual(KEYED_PATHS, ['/api/history', '/api/changes', '/api/rules', '/api/rules/open', '/api/rules/peek', '/api/term/open', '/api/term/close', '/api/term/input', '/api/term/size']);
   assert.equal(EN_LOCK['잠긴 세션이에요 — 잠금을 풀어 주세요'], 'This session is locked — unlock it first');
 });
 
