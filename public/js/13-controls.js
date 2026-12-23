@@ -29,30 +29,24 @@ function renderKinds() {
   setHtml($('#kinds'), runningKinds(state.tools, state.sessions).map((k) => `<span class="kind"${k.id === 'claude' ? ' data-lp' : ''}>${kmark(k.id)}<span class="kl">${esc(k.label)}</span>${k.id === 'claude' ? usageHtml() : ''}</span>`).join(''));
   floatSync();
 }
-// 두 무리가 보이는 칸(왼쪽 띠 · 패널 사이)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
+// 두 무리가 보이는 칸(왼쪽 띠 오른쪽)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.
 // 넘치면 범례부터 짧게(.short — 「C 68% · 79%」, 전체 글은 마우스 올림 팝업 · aria-label) → 짧은 꼴도 안 들어가면 범례를 숨긴다(.gone).
 // 예전엔 「C ▾」(.tiny)까지 줄였는데 10px ▾ 가 외톨이 점처럼 보여 무엇인지 알 수 없었다(사용자). 상태 칩은 점 + 숫자로(승인 수는 꼭 봐야 하는 정보).
-// 보이는 칸이 200px 미만이면(패널을 넓게 끌어 조직도 대신 창을 보는 중 — 사용자) 세 무리를 숨긴다(.floats-off). 200px 이상에선 숨기지 않는다
-// 판이 미끄러지는 중의 사각형이 아니라 끝난 자리(--aw · --dw)로 세고, 폭은 .short 를 잠깐 떼고 긴 꼴로 잰다
-const GAP = 16, FLOATS_MIN = 200;
-const dwOf = () => parseFloat($('main').style.getPropertyValue?.('--dw')) || 0;
-const visibleW = () => $('main').clientWidth - asideW() - dwOf();
+// 폭은 .short 를 잠깐 떼고 긴 꼴로 잰다
+const GAP = 16;
+const visibleW = () => $('main').clientWidth - asideW();
 function fitShort(el, room) {
   el.classList.remove('short');
   el.classList.toggle('short', el.offsetWidth > room);
 }
 function floatSync() {
-  $('main').classList.toggle('floats-off', visibleW() < FLOATS_MIN);
   const room = visibleW() - 2 * GAP, k = $('#kinds');
   k.classList.remove('gone');
   fitShort(k, room);
   k.classList.toggle('gone', k.classList.contains('short') && k.offsetWidth > room); // 짧은 꼴도 안 들어가면 숨김 — 경계는 이 계산 하나
   fitShort($('#status-chips'), room);
 }
-if (typeof ResizeObserver === 'function') { // 브라우저에서만(단위 테스트의 가짜 문서엔 없음)
-  new ResizeObserver(floatSync).observe($('main'));
-  new MutationObserver(floatSync).observe($('main'), { attributes: true, attributeFilter: ['style'] }); // 패널 폭(--dw)이 바뀔 때(07-center.js 의 dwSync)
-}
+if (typeof ResizeObserver === 'function') new ResizeObserver(floatSync).observe($('main')); // 브라우저에서만(단위 테스트의 가짜 문서엔 없음)
 // 머리 세 칸: 좁은 쪽 칸을 넓은 묶음 폭까지 넓히면 검색이 화면 정가운데. 다만 검색이 280px 보다 좁아지지 않는 만큼만(좁은 창에선 가운데에 가장 가깝게)
 function headSync() {
   const h = $('header'), cs = getComputedStyle(h), w = (sel) => Math.ceil($(sel).getBoundingClientRect().width);

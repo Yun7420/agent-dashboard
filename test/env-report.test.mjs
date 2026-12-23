@@ -77,7 +77,7 @@ test('toast: 열린 창이 있으면 그 창 안으로 옮겨 띄우고, 창이 
   const mk = (id, r) => ({ id, style: {}, classList: { contains: () => false }, getBoundingClientRect: () => r, children: [], append(c) { c.parentElement = this; } });
   const body = mk('body', rect(0, 900)), dlg = mk('welcome', rect(100, 600));
   const el = { ...mk('toast', rect(0, 0)), parentElement: body };
-  const byId = { '#toast': el, '#drawer': mk('drawer', rect(0, 900)), '#graph': mk('graph', rect(0, 900)), '#composer': mk('composer', rect(800, 50)) };
+  const byId = { '#toast': el, '#graph': mk('graph', rect(0, 900)) };
   let open = [dlg];
   const { run } = loadFront(['00-md.js', '01-core.js'], browserStub({ innerHeight: 900, setTimeout: () => 0, clearTimeout() {}, document: { body, querySelector: (s) => byId[s] ?? null, querySelectorAll: (s) => (s === 'dialog[open]' ? open : []), addEventListener() {} } }));
   run(`toast('a')`);

@@ -15,16 +15,13 @@
   body { --aw: 64px; grid-template-rows: 56px 1fr; }
   aside { display: block; }
   #closed-btn { display: none; } /* 서랍의 「종료」 탭이 같은 일을 한다 */
-  header { gap: var(--sp-2); padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 — 패널 머리 ⋯ 와 한 세로줄 */
+  header { gap: var(--sp-2); padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 */
   .brand h1 span { display: none; }
   #conn { font-size: 0; gap: 0; }
-  #drawer { top: 0; right: 0; bottom: 0; width: calc(100% - var(--aw)); border-radius: 0; border: none; } /* 목록 띠 오른쪽을 다 덮는다 */
-  .drawer-handle { display: none; } /* 패널이 화면을 덮으니 폭 손잡이 대신 ⋯ 메뉴의 「패널 닫기」 */
   /* 목록 서랍: 띠 맨 위 단추로 목록을 조직도 위에 덮어 펼친다(14-collapse.js) — 조직도 칸(--aw)은 그대로, 판만 넓어짐 */
   #aside-peek { display: inline-grid; }
   body.aside-peek aside { position: fixed; top: 56px; left: 0; bottom: 0; width: min(320px, calc(100vw - 48px)); z-index: var(--z-head); box-shadow: var(--shadow-panel); animation: peek-in var(--slide); }
   body.aside-peek #aside-scrim { display: block; position: fixed; inset: 56px 0 0; z-index: var(--z-scrim); background: color-mix(in srgb, var(--shade) 45%, transparent); }
-  body:has(#drawer.open) :is(.status-chips, .kinds) { visibility: hidden; } /* 패널이 가운데를 다 덮으니 그 위로 뜨지 않게 */
   /* 검색은 🔍 하나로 — 누르면(또는 /) 칸이 머리 폭을 덮으며 펼쳐지고, 결과 목록은 그 아래 머리 폭 그대로 */
   .gs { position: static; justify-self: end; }
   #gs-btn { display: inline-grid; }
@@ -46,7 +43,7 @@
   /* 휴대폰은 손가락으로 누르니 아이콘 · 주 단추의 누를 자리를 40px 로(docs/CONVENTIONS.md 「화면 디자인 규칙」) */
   :root { --ctl-h: 40px; } /* 누르는 것 · 입력 한 높이(00-base) — 창 단추 · select · 입력 칸까지 손가락 자리 40 */
   .icon-btn, .icon-btn.sm, #new-session, .appr-count, .sort-ic { min-width: 40px; height: 40px; }
-  .tab, #stop, .k-use { height: 40px; } .lock-forgot { min-height: 40px; } /* 패널 머리 · 목록 탭 · 멈추기 · 범례 사용 한도 · 「잊었나요」도 */
+  .tab, .k-use { height: 40px; } .lock-forgot { min-height: 40px; } /* 목록 탭 · 범례 사용 한도 · 「잊었나요」도 */
   .rename input, .rename button { height: 40px; } /* 세션 정보 창 이름 칸 · 저장도 손가락 자리 40px */
   /* 오늘 한 일 카드: 좁으면 이름 한 줄 → 폴더 · 시간 → 숫자 줄로 쌓는다(한 줄에 몰면 이름 · 숫자가 3~4줄로 쪼개졌다) */
   .day-head { flex-wrap: wrap; row-gap: 2px; }
@@ -55,10 +52,6 @@
   .day-head > span:not(.grow) { white-space: nowrap; }
   .status-chips button, .kind { height: 40px; } /* 손가락 자리 40px — 두 무리 높이도 같게 */
   body { --aw: 56px; }
-  /* 패널 머리: 이름 · 탭 · ⋯ · 닫기만 남겨 오른쪽 단추가 잘리지 않게 */
-  #d-model { display: none; }
-  #drawer .head-top h2 { max-width: none; flex: 1 1 auto; }
-  #drawer .head-top .grow { display: none; }
 }
 
 @media (max-width: 600px) { #app-menu { position: fixed; top: 56px; left: 16px; right: 16px; width: auto; } } /* 좁은 화면에선 ⋯ 단추 기준으로 두면 왼쪽이 화면 밖으로 나간다 */
@@ -70,15 +63,6 @@
   body.aside-peek aside { animation: none; } /* 목록 서랍은 미끄러지지 않고 바로 */
   *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
-/* 휴대폰 너비 승인 창: 위험 카드 → 터미널 화면 → 단추 순서는 그대로, 단추 줄만 상자 아래에 붙여 첫 화면에 보이게 */
-@media (max-width: 600px) {
-  #drawer.approving #approval .btns { position: sticky; bottom: calc(-1 * var(--sp-3)); z-index: var(--z-raised); margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-3)); padding: var(--sp-2) var(--sp-4) var(--sp-3); background: linear-gradient(color-mix(in srgb, var(--waiting) 6%, transparent), color-mix(in srgb, var(--waiting) 6%, transparent)), var(--surface); border-top: 1px solid color-mix(in srgb, var(--waiting) 25%, transparent); }
-}
-/* 패널 머리 [● 이름][지금|기록] …… [모델][⋯] 가 좁으면 줄이는 순서: ① 모델 선택 여백 · 화살표 → ② 이름 말줄임(최소 4글자, 04-drawer.css)
-   → ③ 이름 최소 2글자(점 + 말줄임) · 탭 여백 6px. 탭 글자 · ⋯ 는 줄이지 않는다 */
-@container (max-width: 480px) { #d-model { padding: 0 18px 0 var(--sp-2); background-position: right 6px center; } }
-@container (max-width: 420px) { #drawer .head-top h2 { margin-inline: 0; } #drawer .head-top .tab { padding: 0 var(--sp-2); } } /* 탭은 글자 그대로, 여백만 */
-@container (max-width: 385px) { #drawer .head-top h2 { min-width: 2em; } #drawer .head-top .tab { padding: 0 var(--sp-1); } } /* 이름(점 + 말줄임까지)과 탭 여백이 먼저 준다 */
 /* 터치 화면 · 좁은 화면은 마우스를 올릴 수 없으니 코드 복사 단추를 늘 보인다 */
 @media (max-width: 600px) { .rl-dir, .rl-tok { display: none; } } /* 「읽는 규칙」 줄: 좁으면 폴더 · 토큰을 빼고(펼치면 전체 경로 · 토큰은 위 합계) 이름 · 종류 · 고친 날만 — 고친 날 경고색이 잘리지 않게 */
 @media (hover: none), (max-width: 860px) { .copy-code, .card .x { opacity: 1; } } /* 목록 카드의 ✕ 도 */

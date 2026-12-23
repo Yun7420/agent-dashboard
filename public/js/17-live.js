@@ -47,8 +47,7 @@ function connect() {
     const newPrompt = Boolean(a && b && (a.lastPromptAt !== b.lastPromptAt || (a.status !== b.status && b.status === 'idle')));
     notifyChanges(state?.sessions, next.sessions);
     state = lockOverlay(next); // 이 브라우저가 푼 잠긴 세션은 전체 상태로(02-lock.js)
-    pruneDrafts(next.sessions); // 끝난 · 사라진 세션의 임시 글 · 첨부 정리(09-attach.js)
-    restoreFirstPrompts(next.firstPrompts, next.sessions); // 넣지 못한 첫 프롬프트 → 입력 칸(12-panel.js)
+    restoreFirstPrompts(next.firstPrompts); // 넣지 못한 첫 프롬프트 → 「새 작업」 창(12-panel.js)
     if (prunePrefs(pref, next.sessions.map((s) => s.key), Date.now())) savePref(); // 오래 못 본 세션 열쇠 정리(01-core.js)
     if (unhideLive(pref, next.sessions)) savePref(); // 숨긴 세션을 다시 열었으면 숨김을 푼다(16-restore.js)
     renderRestore();
@@ -56,7 +55,7 @@ function connect() {
     render();
     window.dispatchEvent(new Event('live-state')); // 터미널 창의 제목 · 세션 정보(28-term.js)
     if (pendingSelect && state.sessions.some((s) => s.key === pendingSelect)) { const k = pendingSelect; pendingSelect = null; openSession(k); }
-    else if (newPrompt) reloadLog(selected); // 기록만(render() 가 목록 · 조직도 · 패널 머리를 이미 그렸다)
+    else if (newPrompt) reloadLog(selected); // 기록만(render() 가 목록 · 조직도 · 읽기 창 머리를 이미 그렸다)
   };
 }
 if (loginShown) connState('waiting', t('Login needed')); else connect(); // 로그인 전이면 /events 를 열지 않는다(01-core.js)

@@ -50,7 +50,7 @@ test('활성 탭: 떠 있는 세션만, 탭 숫자는 활성 2 · 종료 1(목�
   assert.deepEqual([els['#tab-live'].attrs['aria-selected'], els['#tab-ended'].attrs['aria-selected']], ['true', 'false']);
 });
 
-test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 · 패널 탭은 같은 세그먼트 컴포넌트(.seg · .tab)', async () => {
+test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 탭은 세그먼트 컴포넌트(.seg · .tab)', async () => {
   const { run, els, keys } = load();
   keys();
   assert.deepEqual([els['#tab-live-n'].cls.has('zero'), els['#tab-ended-n'].cls.has('zero')], [false, false]);
@@ -60,10 +60,9 @@ test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 · 
   const fs = await import('node:fs');
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /class="list-tabs seg" role="tablist"/);
-  assert.match(html, /class="tabs seg" role="tablist"/);
-  assert.equal((html.match(/<button type="button" class="tab[" ][^>]*role="tab"/g) || []).length, 4); // 목록 둘 · 패널 둘(지금 · 기록)
+  assert.equal((html.match(/<button type="button" class="tab[" ][^>]*role="tab"/g) || []).length, 2);
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
-  assert.match(base, /\.tab:is\(\.on, \[aria-selected="true"\]\) \{ background: var\(--surface-3\)/);
+  assert.match(base, /\.tab\[aria-selected="true"\] \{ background: var\(--surface-3\)/);
 });
 
 test('카드는 이름 · 상태 · 흐린 한 줄(폴더 · 시간)만 — 대화 창 막대 없음(조직도 물 채우기 · 패널 머리 % 가 맡음)', () => {

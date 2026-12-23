@@ -1,15 +1,15 @@
-// 판 배치: 조직도는 화면 전체 바탕, 목록 · 패널은 위에 뜬 판. 판을 열고 닫거나 폭 · 접기를 바꿔도 조직도 배율 · 위치는 그대로,
+// 판 배치: 조직도는 화면 전체 바탕, 목록은 위에 뜬 판. 판을 열고 닫거나 폭 · 접기를 바꿔도 조직도 배율 · 위치는 그대로,
 // 고른 노드가 판에 가려졌을 때만 배율 그대로 보이는 칸으로(07-center.js 의 revealSel), 제자리로 · 확대 · 키 + - 0(+ − ⌖ 단추는 12-11 에 뺌)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, readFront } from './_helpers/vm.mjs';
 
-// 보이는 칸: 화면 1440 × 800, 목록 판 296, 패널 540 → x 296 ~ 900
-function load({ open = true, nodes = [], keys = false } = {}) {
+// 보이는 칸: 화면 1440 × 800, 목록 판 296 → x 296 ~ 1440
+function load({ nodes = [], keys = false } = {}) {
   const on = {};
-  const el = (sel, extra = {}) => ({ sel, style: { setProperty() {} }, classList: { contains: (c) => c === 'open' && open, add() {}, remove() {}, toggle() {} },
+  const el = (sel, extra = {}) => ({ sel, style: { setProperty() {} }, classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
     addEventListener(ty, fn) { (on[sel] ??= {})[ty] = fn; }, setAttribute() {}, getBoundingClientRect: () => ({}), ...extra });
-  const els = { '#graph': el('#graph', { getBoundingClientRect: () => ({ width: 1440, height: 800, left: 0, top: 0 }) }), '#drawer': el('#drawer', { getBoundingClientRect: () => ({ width: 540 }) }) };
+  const els = { '#graph': el('#graph', { getBoundingClientRect: () => ({ width: 1440, height: 800, left: 0, top: 0 }) }) };
   const g = nodes.map(([key, x, y]) => ({ dataset: { key }, getAttribute: () => `translate(${x},${y})`, querySelector: () => ({ getAttribute: (a) => (a === 'width' ? '170' : '54') }) }));
   const keydown = [];
   const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js', '07-center.js', ...(keys ? ['20-keys.js'] : [])], {
@@ -24,22 +24,15 @@ function load({ open = true, nodes = [], keys = false } = {}) {
 }
 const view = (run) => { const v = run('view'); return [v.x, v.y, v.k]; };
 
-test('폭을 바꿀 때 맞춤(view.init = false)을 부르지 않는다', () => {
-  const collapse = readFront('14-collapse.js');
-  const done = collapse.match(/const done = [^\n]*/)[0];
-  assert.doesNotMatch(done, /view\.init = false|autoFit/);
-  assert.match(done, /revealSel\(\)/); // 폭을 바꾼 뒤엔 가려졌는지만 본다
-});
-
-test('고른 노드가 패널에 가려지면 배율 그대로 가장 조금만 옮기고, 보이면 그대로', () => {
-  const { run } = load({ nodes: [['a', 1000, 300], ['b', 500, 300]] });
+test('고른 노드가 화면 밖이면 배율 그대로 가장 조금만 옮기고, 보이면 그대로', () => {
+  const { run } = load({ nodes: [['a', 1400, 300], ['b', 500, 300]] });
   run("selected = 'b'; revealSel()");
-  assert.deepEqual(view(run), [0, 0, 1]); // 500~670 은 보이는 칸(296~900) 안
+  assert.deepEqual(view(run), [0, 0, 1]); // 500~670 은 보이는 칸(296~1440) 안
   run("selected = 'a'; revealSel()");
-  assert.deepEqual(view(run), [900 - 24 - 1170, 0, 1]); // 오른쪽 끝(1170)이 패널 왼쪽 − 여백 24 로
-  run("view.x = 0; selected = 'b'; view.k = 2; revealSel()");
+  assert.deepEqual(view(run), [1440 - 24 - 1570, 0, 1]); // 오른쪽 끝(1570)이 화면 오른쪽 − 여백 24 로
+  run("view.x = 0; selected = 'a'; view.k = 2; revealSel()");
   assert.equal(run('view.k'), 2);
-  assert.equal(run('view.x'), 900 - 24 - 1340); // 2배: 1000~1340 → 오른쪽 끝을 안으로
+  assert.equal(run('view.x'), 1440 - 24 - 3140); // 2배: 2800~3140 → 오른쪽 끝을 안으로
   run("view.x = -300; view.k = 1; selected = 'b'; revealSel()"); // 목록 판(296) 밑으로 들어간 경우도 같은 규칙: 왼쪽 끝을 296 + 24 로
   assert.equal(run('view.x'), 296 + 24 - 500);
 });
@@ -48,7 +41,7 @@ test('제자리로(키 0): 고른 노드를 보이는 칸 가운데 · 배율 1,
   const { run, on } = load({ nodes: [['a', 1000, 300]] });
   run("selected = 'a'; view.k = 0.6");
   run('recenter()');
-  assert.deepEqual(view(run), [296 + 604 / 2 - 1085, 400 - 327, 1]);
+  assert.deepEqual(view(run), [296 + 1144 / 2 - 1085, 400 - 327, 1]);
   run('selected = null; renderGraph = () => (globalThis.__fit = view.init)');
   run('recenter()');
   assert.equal(run('globalThis.__fit'), false);
@@ -58,7 +51,7 @@ test('확대는 보이는 칸 가운데를 기준으로, 키 + · = · - · 0 �
   const { run, on, keydown } = load({ keys: true });
   run('zoomBy(1.2)');
   assert.equal(run('view.k'), 1.2);
-  const cx = 296 + 604 / 2;
+  const cx = 296 + 1144 / 2;
   assert.ok(Math.abs(run('view.x') - (cx - cx * 1.2)) < 1e-9); // 가운데 점은 제자리
   const press = (key) => keydown.at(-1)({ key, preventDefault() {}, stopImmediatePropagation() {} });
   const k = () => +run('view.k').toFixed(4);

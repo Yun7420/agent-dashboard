@@ -19,7 +19,7 @@ async function loadLock() {
   renderLockList();
 }
 
-// 풀린 세션의 전체 상태(방금 푼 · 패널에서 고른 · 터미널 창이 보여 주는 세션을 이 브라우저가 풀었을 때만) — 끝나면 다시 잠긴 화면
+// 풀린 세션의 전체 상태(방금 푼 · 읽기 창이 보여 주는 · 터미널 창이 보여 주는 세션을 이 브라우저가 풀었을 때만) — 끝나면 다시 잠긴 화면
 async function pullUnlocked() {
   clearTimeout(lockPoll); lockPoll = null;
   const s = pwSel() ?? menuSel();
@@ -35,17 +35,14 @@ async function pullUnlocked() {
   if (lockLive(s.key)) lockPoll = setTimeout(pullUnlocked, 2000);
 }
 
-// 잠긴 판을 받으면(다른 탭에서 잠금 · 해제 만료 · 지금 잠그기) 이 패널이 이미 받아 둔 그 세션의 내용을 지운다 — 화면 DOM 과 메모리 캐시 모두(보안 검토 9)
+// 잠긴 판을 받으면(다른 탭에서 잠금 · 해제 만료 · 지금 잠그기) 이 화면이 이미 받아 둔 그 세션의 내용을 지운다 — 화면 DOM 과 메모리 캐시 모두(보안 검토 9)
 let wipedKey = null;
 function wipeSealed(key) {
   if (wipedKey === key) return;
   wipedKey = key;
-  // 그린 기억(setHtml 의 drawn · dataset.sig)도 같이 지운다 — 남아 있으면 다시 풀었을 때 같은 내용이라 다시 그리지 않아, 승인 단추 · 카드가 빈 채였다(2026-12-07 실제 0.1.24)
-  for (const id of ['#rv-t', '#log-list', '#pane', '#now-prompt', '#now-reply', '#now-changes', '#approve-card', '#approve-btns']) { $(id).innerHTML = ''; forget($(id)); delete $(id).dataset.sig; }
-  delete $('#pane').dataset.seen;
-  promptLog = []; // 01-core
+  // 그린 기억(setHtml 의 drawn)도 같이 지운다 — 남아 있으면 다시 풀었을 때 같은 내용이라 다시 그리지 않아 빈 채였다(2026-12-07 실제 0.1.24)
+  for (const id of ['#rv-t', '#log-list']) { $(id).innerHTML = ''; forget($(id)); }
   Object.assign(hist, { key: null, items: [], total: 0, next: null, error: null }); // 06-history
-  Object.assign(chg, { want: '', key: null, data: null }); // 08-now
 }
 
 // 잠긴 세션을 열면 비밀번호부터(28-term.js 의 open-session). 이미 푼 세션이면(새로 고침 뒤) 묻지 않고 전체 상태만 받는다.
@@ -149,7 +146,7 @@ $('#lock-form').addEventListener('submit', async (e) => {
   $('#lock-p1').value = $('#lock-p2').value = '';
   try {
     await api('/api/lock/add', body);
-    // SSE 의 잠긴 판(최대 2초 뒤)을 기다리지 않고 지금 상태에서도 잠긴 판으로 — 그 사이 패널이 화면 · 기록을 묻지 않게
+    // SSE 의 잠긴 판(최대 2초 뒤)을 기다리지 않고 지금 상태에서도 잠긴 판으로 — 그 사이 기록을 묻지 않게
     state.sessions = state.sessions.map((s) => (s.key === body.key ? { key: s.key, tool: s.tool, toolLabel: s.toolLabel, id: s.id, title: s.title, project: s.project, cwd: s.cwd, status: s.status, lastAt: s.lastAt, tmux: s.tmux ? { locked: true } : null, subagents: [], locked: true } : s));
     render();
     $('#lock-dlg').close();

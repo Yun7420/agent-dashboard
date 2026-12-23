@@ -81,7 +81,7 @@ gsQ.addEventListener('keydown', (e) => {
     if (open && n && gs.q === gsQ.value.trim()) gsPick(Math.max(gs.active, 0));
     else { clearTimeout(gs.timer); runSearch(); } // 목록이 지금 칸의 글자로 만든 것이 아니면 기다리지 않고 바로 찾는다
   } else if (e.key === 'Escape') {
-    // 한 번: 목록만 닫기 · 두 번: 칸을 비우고 초점 빼기. 패널 닫기(15-notify.js)로 넘어가지 않게 여기서 멈춘다
+    // 한 번: 목록만 닫기 · 두 번: 칸을 비우고 초점 빼기. 다른 Esc 처리(15-notify.js)로 넘어가지 않게 여기서 멈춘다
     e.preventDefault();
     e.stopPropagation();
     if (open) gsShow(false);

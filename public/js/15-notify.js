@@ -72,7 +72,7 @@ function notifyChanges(prevSessions, next) {
   }
 }
 
-// Esc: 열린 팝업 → 패널 순서로 닫기
+// Esc: 열린 팝업 닫기
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (tip.el) { tipHide(); e.stopPropagation(); e.preventDefault(); return; } // 말풍선이 먼저 — 모달 안이면 모달은 그대로(preventDefault 가 없으면 브라우저가 Esc 로 모달도 닫았다)
@@ -81,5 +81,4 @@ document.addEventListener('keydown', (e) => {
   if ($('#app-menu').classList.contains('show')) { $('#app-menu').classList.remove('show'); $('#app-more').focus(); return; }
   if ($('#limits-pop').classList.contains('show')) { $('#limits-pop').classList.remove('show'); return; }
   if ($('#more-menu').classList.contains('show') || $('#d-meta').classList.contains('show')) { $('#more-menu').classList.remove('show'); $('#d-meta').classList.remove('show'); return; }
-  if (document.activeElement === $('#msg') && $('#msg').value) return; // 입력 중인 글이 있으면 패널을 닫지 않는다
 });

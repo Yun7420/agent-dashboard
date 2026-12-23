@@ -1,5 +1,5 @@
 // 오늘 한 일: 세션별로 하루 동안의 요청 수 · 고친 파일 · 실행한 명령 수 · 커밋을 모아 보고, 마크다운으로 복사.
-// 세션 이름은 지금 목록에 있는 것만 눌러 열 수 있다(기록은 24시간 지난 세션도 담지만 목록 · 패널엔 없다)
+// 세션 이름은 지금 목록에 있는 것만 눌러 열 수 있다(기록은 24시간 지난 세션도 담지만 목록엔 없다)
 const day = { date: null, items: [] };
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const shortPath = (f) => f.split('/').slice(-2).join('/');

@@ -40,9 +40,8 @@ body.aside-folded aside .empty-line { display: none; } /* 접힌 띠(64px)에는
    면이 칠해진 카드(고름 · 올림 · 승인 필요)의 위아래에선 숨겨 면과 선이 겹치지 않게 */
 .card + .card::before { content: ''; position: absolute; left: var(--sp-3); right: var(--sp-3); top: -3px; height: 1px; background: var(--card-line); pointer-events: none; }
 .card:is(.sel, :hover, .waiting)::before, .card:is(.sel, :hover, .waiting) + .card::before, body.aside-folded .card::before { display: none; }
-/* 키보드(j/k)로 고른 카드 · 위험 요청에서 숫자를 한 번 누른 단추(한 번 더 누르면 허락) */
+/* 키보드(j/k)로 고른 카드 */
 .card.kb:not(.sel) { outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -2px; }
-#approve-btns button.kb-arm { outline: 2px solid var(--working); outline-offset: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--working) 18%, transparent); }
 kbd { font: var(--fs-xs) var(--mono); padding: 0 var(--sp-1); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-3); color: var(--text); }
 .card[draggable="true"] { cursor: grab; }
 .card.dragging { opacity: .35; }

@@ -64,14 +64,14 @@ test('이상한 저장값 표: 전체가 객체가 아니면 통째로 기본값
   }
   const bad = { order: 'x', hidden: {}, seen: [], expandSubs: null, drafts: 'str', drawerW: 'abc', sort: 7, listTab: null, theme: 'warm', lang: null, restoreDismissed: 5, seenProblems: 7, welcomed: 'no', asideFolded: 1, notify: 'yes', usageLinked: 'x', chatFolded: true, chatH: 300 }; // theme 과 마지막 둘은 뺀 기능(테마 고르기 · 실시간 공유 채팅)의 맞는 값 — 그래도 지운다
   const { p, saved } = open(JSON.stringify(bad));
-  assert.deepEqual([p.order, p.hidden, p.seen, p.drafts], [[], [], {}, undefined]); // drafts 기본값은 09-attach 가 넣는다
-  for (const k of ['expandSubs', 'drawerW', 'listTab', 'theme', 'lang', 'restoreDismissed', 'seenProblems', 'welcomed', 'asideFolded', 'notify', 'usageLinked', 'chatFolded', 'chatH']) assert.equal(k in p, false, k);
+  assert.deepEqual([p.order, p.hidden, p.seen], [[], [], {}]);
+  for (const k of ['expandSubs', 'drafts', 'drawerW', 'listTab', 'theme', 'lang', 'restoreDismissed', 'seenProblems', 'welcomed', 'asideFolded', 'notify', 'usageLinked', 'chatFolded', 'chatH']) assert.equal(k in p, false, k);
   assert.equal(p.sort, 'manual');
   assert.ok(saved.length >= 1 && !JSON.parse(saved[0]).order); // 고친 모양을 바로 저장
-  const inner = open(JSON.stringify({ order: ['a', 1, null, 'b'], hidden: ['c', {}], seen: { a: 5, b: 'yesterday' }, drafts: { a: 'hi', b: 123 } })).p;
-  assert.deepEqual([inner.order, inner.hidden, inner.drafts], [['a', 'b'], ['c'], { a: 'hi' }]); // 목록 안의 틀린 것만 뺀다
+  const inner = open(JSON.stringify({ order: ['a', 1, null, 'b'], hidden: ['c', {}], seen: { a: 5, b: 'yesterday' }, drafts: { a: 'hi' } })).p;
+  assert.deepEqual([inner.order, inner.hidden, 'drafts' in inner], [['a', 'b'], ['c'], false]); // 목록 안의 틀린 것만 뺀다 · 옆 패널이 쓰던 임시 글은 지운다
   assert.equal(inner.seen.b, undefined);
-  const good = { welcomed: true, sort: 'status', order: ['a'], hidden: [], seen: { a: 1 }, expandSubs: { a: true }, drafts: { a: 'x' }, drawerW: 500, listTab: 'ended', lang: 'en', notify: true, usageLinked: true, restoreDismissed: 's', seenProblems: '' };
+  const good = { welcomed: true, sort: 'status', order: ['a'], hidden: [], seen: { a: 1 }, expandSubs: { a: true }, listTab: 'ended', lang: 'en', notify: true, usageLinked: true, restoreDismissed: 's', seenProblems: '' };
   const ok = open(JSON.stringify(good));
   assert.deepEqual(ok.p, good); // 맞는 값은 하나도 안 바뀐다
   assert.equal(ok.saved.length, 0); // 고친 게 없으면 저장도 안 한다

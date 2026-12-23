@@ -8,8 +8,7 @@
 <link rel="stylesheet" href="/css/01-header.css">
 <link rel="stylesheet" href="/css/02-list.css">
 <link rel="stylesheet" href="/css/03-graph.css">
-<link rel="stylesheet" href="/css/04-drawer.css">
-<link rel="stylesheet" href="/css/05-approval.css">
+<link rel="stylesheet" href="/css/04-read.css">
 <link rel="stylesheet" href="/css/06-dialog.css">
 <link rel="stylesheet" href="/css/07-onboarding.css">
 <link rel="stylesheet" href="/css/08-lock.css">
@@ -97,54 +96,6 @@
     <div class="lp-foot"><span id="limits-asof"></span><span id="limits-sw"></span></div>
   </div>
   <div class="empty" id="empty" hidden><div class="empty-line"><span>No sessions running</span><button type="button" class="primary" data-new-session aria-label="New task — run an agent" title="New task — run an agent">+ New task</button></div></div>
-  <section id="drawer" inert>
-    <div class="head">
-      <div class="head-top">
-        <span class="dot-s" id="d-dot"></span>
-        <h2 id="d-title"></h2>
-        <div class="tabs seg" role="tablist" aria-label="Session panel views">
-          <button type="button" class="tab on" data-tab="now" id="tab-now" role="tab" aria-selected="true" aria-controls="now-view">Now</button>
-          <button type="button" class="tab" data-tab="log" id="tab-log" role="tab" aria-selected="false" tabindex="-1">History</button>
-        </div>
-        <span class="grow"></span>
-        <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
-          <option value="" disabled>Model</option>
-        </select>
-      </div>
-    </div>
-    <div id="now-view" role="tabpanel" aria-labelledby="tab-now">
-      <div class="now-prompt" id="now-prompt"></div>
-      <div class="now-card">
-        <div class="now-head"><span class="who-now">CLAUDE</span><span id="now-state"></span><span id="now-time" class="now-time"></span><button type="button" class="stop-btn" id="stop" title="Stop the current task (session keeps running)" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop</button></div>
-        <div class="now-reply md" id="now-reply"></div>
-        <div id="now-changes"></div>
-      </div>
-    </div>
-    <div id="approval" hidden>
-      <h3>⚠ Approval request — check what you allow before you press</h3>
-      <div id="approve-card" hidden></div>
-      <pre id="pane"></pre>
-      <div class="btns" id="approve-btns"></div>
-    </div>
-    <form id="composer">
-      <div class="box">
-        <div id="attach-list"></div>
-        <textarea id="msg" placeholder="Send a message" aria-label="Message · drop or paste files" aria-autocomplete="list" aria-controls="slash-pop"></textarea>
-        <input type="file" id="file-input" multiple hidden />
-        <div class="bar">
-          <div class="actions">
-        <button type="button" id="attach" class="icon-btn" title="Attach files · images" aria-label="Attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
-        <button class="primary icon-btn" id="send" title="Send (Enter)" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <!-- 입력 칸 「/」 자동 완성 목록(21-slash.js) — 입력 상자 바로 위에 뜬다 -->
-      <div id="slash-pop" class="slash-pop" role="listbox" aria-label="Commands" hidden></div>
-    </form>
-  </section>
-  <!-- 폭 손잡이: 패널 테두리선 위에 걸친 둥근 탭(⋮⋮) — 끌면 폭, 최소보다 더 끌면 접힘, 두 번 누르면 기본 폭, ← → 폭 · Enter 접기.
-       패널 밖(형제)에 둔다 — 안에 두면 패널의 overflow 에 잘려 안쪽 스크롤 막대 자리와 겹쳐 보였다 -->
-  <button type="button" class="drawer-handle" id="resize" title="Drag to resize · double-click for default width" aria-label="Panel width (← → resize · Enter fold)"><span class="dh-tab"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="6" cy="11" r="1.1"/></svg></span></button>
 </main>
 <dialog id="notify-dlg" class="modal" aria-labelledby="notify-t">
   <div class="modal-h"><h3 id="notify-t">Notifications</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
@@ -252,7 +203,7 @@
       </select>
       <label for="sp-prompt">First prompt (optional)</label>
       <textarea id="sp-prompt" rows="3"></textarea>
-      <div class="note">Opens inside tmux, so you can chat · approve from the dashboard. To watch it in a terminal: <code>tmux attach -t dash-…</code></div>
+      <div class="note">Opens inside tmux, so you can use its terminal right here. To watch it in another terminal: <code>tmux attach -t dash-…</code></div>
     </div>
     <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Run</button></div>
   </form>
@@ -294,13 +245,6 @@
     <div class="row"><button value="cancel">Close</button></div>
   </form>
 </dialog>
-<!-- 입력 칸 첨부 이미지 크게 보기: 제목은 파일 이름(09-attach.js 가 넣음) -->
-<dialog id="img-dlg" class="modal wide" aria-labelledby="img-t">
-  <div class="modal-h"><h3 id="img-t"></h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <div class="modal-b">
-    <img id="img-view" alt="">
-  </div>
-</dialog>
 <dialog id="close-dlg">
   <form method="dialog">
     <h3 id="cl-title">Close session</h3>
@@ -308,16 +252,6 @@
       <div id="cl-body"></div>
     </div>
     <div class="row"><button value="cancel">Cancel</button><button class="danger" id="cl-ok" value="ok">Close</button></div>
-  </form>
-</dialog>
-<!-- 터미널 전용 명령을 채팅으로 보낼 때 확인(21-slash.js) -->
-<dialog id="term-dlg">
-  <form method="dialog">
-    <h3>Terminal-only command</h3>
-    <div class="modal-b">
-      <p><code id="term-cmd"></code> <span>is a terminal-only command. Sent from the dashboard, its menu inside the terminal can capture your next message too (commands that save settings change your defaults).</span></p>
-    </div>
-    <div class="row"><button value="cancel">Cancel</button><button class="danger" value="ok">Send anyway</button></div>
   </form>
 </dialog>
 <div class="menu-pop" id="dir-menu"></div>
@@ -347,18 +281,18 @@
         <h4>Good to know</h4>
         <ul>
           <li data-th="help.local"><b>This computer only.</b> It opens on 127.0.0.1 alone, and prompts and code paths are shown as they are, so don't share the address with anyone.</li>
-          <li data-th="help.tmux"><b>Chat · approve · end</b> work only for <b>sessions started in tmux</b>. Sessions from a plain terminal or editor (Cursor etc.) are view-only. The <b>+ New task</b> button runs one inside tmux for you.</li>
-          <li data-th="help.approve"><b>Approve buttons</b> grant real permissions. Check the terminal screen (command · file) in the panel before you press.</li>
+          <li data-th="help.tmux"><b>Terminal · end</b> work only for <b>sessions started in tmux</b>. Sessions from a plain terminal or editor (Cursor etc.) are view-only. The <b>+ New task</b> button runs one inside tmux for you.</li>
+          <li data-th="help.approve"><b>Needs approval</b>: click the session and answer in its terminal. Your answer grants real permissions, so check the command · file first.</li>
           <li data-th="help.auto">If a session's default permission mode is <b>auto</b>, most actions are allowed automatically and approval prompts rarely appear.</li>
-          <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or pinch to zoom · double-click to fit · click a node to open that session's panel. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
-          <li data-th="help.keys"><b>Shortcuts</b>: <kbd>j</kbd>/<kbd>k</kbd> next · previous session, <kbd>g</kbd> or <kbd>Enter</kbd> open panel, <kbd>/</kbd> search everything, <kbd>+</kbd> · <kbd>-</kbd> zoom the org chart · <kbd>0</kbd> recenter, in the message box <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line, in an approval prompt <kbd>1</kbd>~<kbd>9</kbd> choose · <kbd>Esc</kbd> twice within 2 seconds rejects (if marked risky, press the same number again within 2 seconds too), otherwise <kbd>Esc</kbd> closes the panel. They don't work while you are typing.</li>
+          <li data-th="help.graph"><b>Org chart</b>: drag to move · wheel or pinch to zoom · double-click to fit · click a node to open that session. A <span class="peer-t">blue arrow</span> means messages between sessions.</li>
+          <li data-th="help.keys"><b>Shortcuts</b>: <kbd>j</kbd>/<kbd>k</kbd> next · previous session, <kbd>g</kbd> or <kbd>Enter</kbd> open, <kbd>/</kbd> search everything, <kbd>+</kbd> · <kbd>-</kbd> zoom the org chart · <kbd>0</kbd> recenter. They don't work while you are typing.</li>
         </ul>
       </div>
       <div class="notice key">
         <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg>Security key <code>~/.agent-dashboard/token</code></h4>
         <div id="token-status" class="token-status"></div>
         <ul>
-          <li data-th="help.key-what"><b>What is it?</b> A password just for this dashboard. It is never put in the page; only a browser that came in through a <b>login link</b> made from this key can read logs and send commands (message · approve · end · run agent).</li>
+          <li data-th="help.key-what"><b>What is it?</b> A password just for this dashboard. It is never put in the page; only a browser that came in through a <b>login link</b> made from this key can read logs and send commands (use terminals · end · run agent).</li>
           <li data-th="help.key-login"><b>How do I log in?</b> Open the link printed in the terminal at start (10 min, once) or run <code>agent-dashboard open</code> (in the repo: <code>node bin/agent-dashboard.mjs open</code>); that browser stays logged in for 7 days. For another browser or after 7 days, open it again.</li>
           <li data-th="help.key-why"><b>Why is it needed?</b> Any website, other accounts or programs on this Mac can send requests to the dashboard address. Without a login they can't push commands into your Claude sessions.</li>
           <li data-th="help.key-how"><b>Where does it come from?</b> It is made <b>automatically</b> on this computer the first time you start. It sits in <code>~/.agent-dashboard/token</code> in your home folder, readable only by you (600), outside the repo and package folders, so it never ends up in git. Nothing to do.</li>
@@ -389,11 +323,8 @@
 <script src="/js/02-water.js"></script>
 <script src="/js/03-graph.js"></script>
 <script src="/js/04-list.js"></script>
-<script src="/js/05-approval-read.js"></script>
-<script src="/js/05-approval.js"></script>
 <script src="/js/06-history.js"></script>
 <script src="/js/07-center.js"></script>
-<script src="/js/08-now.js"></script>
 <script src="/js/09-attach.js"></script>
 <script src="/js/10-env.js"></script>
 <script src="/js/11-usage.js"></script>
@@ -406,7 +337,6 @@
 <script src="/js/18-search.js"></script>
 <script src="/js/19-day.js"></script>
 <script src="/js/20-keys.js"></script>
-<script src="/js/21-slash.js"></script>
 <script src="/js/23-lock.js"></script>
 <script src="/js/24-rename.js"></script>
 <script src="/js/26-rules.js"></script>

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadFront, readFront } from './_helpers/vm.mjs';
 
-// 조직도는 화면 전체 바탕(1440) — 보이는 칸은 목록 판(--aw 296) 오른쪽 ~ 열린 패널 왼쪽, view.x 는 화면 왼쪽 끝부터
-function fit(treeW, { width = 1440, drawer = 540, selected = null } = {}) {
-  const el = (box) => ({ getBoundingClientRect: () => box, classList: { contains: () => drawer > 0 }, addEventListener() {} });
-  const els = { '#graph': el({ width, height: 700 }), '#drawer': el({ width: drawer }) };
+// 조직도는 화면 전체 바탕(1440) — 보이는 칸은 목록 판(--aw 296) 오른쪽, view.x 는 화면 왼쪽 끝부터
+function fit(treeW, { width = 1440, selected = null } = {}) {
+  const el = (box) => ({ getBoundingClientRect: () => box, classList: { contains: () => false }, addEventListener() {} });
+  const els = { '#graph': el({ width, height: 700 }) };
   const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], {
     window: { addEventListener() {} }, innerWidth: width, getComputedStyle: () => ({ getPropertyValue: (k) => (k === '--aw' ? '296px' : '') }),
     document: { querySelector: (s) => els[s] ?? el({}), addEventListener() {} },
@@ -16,19 +16,19 @@ function fit(treeW, { width = 1440, drawer = 540, selected = null } = {}) {
   });
   // 가로로 treeW 만큼 넓은 나무(뿌리 하나 + 맨 오른쪽 노드 하나)
   run(`selected = ${JSON.stringify(selected)}`);
-  run(`autoFit({ x: 0, y: 0, w: 170, h: 54, children: [{ key: 'a', x: ${Math.min(400, treeW - 170)}, y: 200, w: 170, h: 54, children: [] }, { x: ${treeW - 170}, y: 200, w: 170, h: 54, children: [] }] })`);
+  run(`autoFit({ x: 0, y: 0, w: 170, h: 54, children: [{ key: 'a', x: ${Math.min(800, treeW - 170)}, y: 200, w: 170, h: 54, children: [] }, { x: ${treeW - 170}, y: 200, w: 170, h: 54, children: [] }] })`);
   return run('view');
 }
 
 test('넓은 나무(세션 많음)도 1배 — 노드 이름 12px 그대로, 나무 가운데를 보이는 칸 가운데에 · 나머지는 끌어서', () => {
   const v = fit(1600);
   assert.equal(v.k, 1);
-  assert.equal(v.x, 296 + (1144 - 540) / 2 - 800);
+  assert.equal(v.x, 296 + 1144 / 2 - 800);
 });
 
 test('고른 세션이 있으면 그 노드를 보이는 칸 가운데에(양 끝을 넘어 비우지는 않음)', () => {
-  assert.equal(fit(1600, { selected: 'a' }).x, 296 + (1144 - 540) / 2 - 485);
-  assert.equal(fit(1600, { selected: 'zz' }).x, 296 + (1144 - 540) / 2 - 800); // 없는 세션이면 나무 가운데
+  assert.equal(fit(1600, { selected: 'a' }).x, 296 + 1144 / 2 - 885);
+  assert.equal(fit(1600, { selected: 'zz' }).x, 296 + 1144 / 2 - 800); // 없는 세션이면 나무 가운데
 });
 
 test('좁은 나무는 가운데에, 크게 해도 1.2배까지', () => {
@@ -81,7 +81,7 @@ test('서브에이전트: 진행 중 전부 + 끝난 건 「완료 N개」 하�
 // G2 · G3: 보이는 칸에서 떠 있는 무리의 위 · 아래 띠(상태 칩 / 범례, 가장자리 16 + 틈 8)를 뺀다 — 맞춤 · 제자리 · 확대 가운데가 같은 칸을 본다
 test('visibleBox: 위 띠 = 상태 칩, 아래 띠 = 범례 · 맞춤은 위 띠 아래에서 시작', () => {
   const el = (box, extra = {}) => ({ getBoundingClientRect: () => box, classList: { contains: () => false }, addEventListener() {}, ...extra });
-  const els = { '#graph': el({ width: 1440, height: 800 }), '#drawer': el({ width: 0 }), '.status-chips': el({}, { offsetHeight: 36 }), '.kinds': el({}, { offsetHeight: 36 }) };
+  const els = { '#graph': el({ width: 1440, height: 800 }), '.status-chips': el({}, { offsetHeight: 36 }), '.kinds': el({}, { offsetHeight: 36 }) };
   const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js'], {
     window: { addEventListener() {} }, innerWidth: 1440, getComputedStyle: () => ({ getPropertyValue: (k) => (k === '--aw' ? '296px' : '') }),
     document: { querySelector: (s) => els[s] ?? el({}), addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, setInterval() {},

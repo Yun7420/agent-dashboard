@@ -1,6 +1,6 @@
 // 연동 중 화면 · 환경 점검
 const LV_ICON = { ok: '✓', warn: '!', error: '✕', info: 'i' };
-// 마지막 점검 결과 envData 는 01-core.js — 목록 · 패널이 「없는 도구」 안내에 쓴다
+// 마지막 점검 결과 envData 는 01-core.js — 목록이 「없는 도구」 안내에 쓴다
 let envError = '';
 let envSeq = 0; // 늦게 온 응답이 새 것을 덮지 않게(시작 점검 · 다시 점검 · 사용 한도 켜고 끄기가 겹칠 수 있음)
 async function loadEnv(refresh = false) {

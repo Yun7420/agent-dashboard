@@ -1,17 +1,8 @@
 // 가운데 칸: 조직도 · 상태 칩 · 범례만. 대화 창은 조직도 노드 물 채우기(02-water.js), 정확한 숫자는 ⓘ 세션 정보(06-history.js 의 ctxText)
 // 예전 탭 「구조 / 대화 창」 · 바탕 그래프 · 큰 % 는 없앴다. agent-deck 에 남은 centerView 는 읽지 않는다(남아 있어도 오류 없음)
 
-// 가운데 칸 위의 것(폭 손잡이)은 오른쪽 패널 왼쪽까지만 — 패널 폭을 --dw 로(좁은 창은 패널이 화면을 덮으니 0).
-// 판이 열리거나 넓어져 고른 노드를 가리면 그 노드만 보이는 칸으로 옮긴다(끄는 중엔 손을 놓은 뒤 14-collapse.js 가)
-const dwSync = () => {
-  $('main').style.setProperty('--dw', `${$('#drawer').classList.contains('open') && innerWidth > 860 ? $('#drawer').getBoundingClientRect().width : 0}px`);
-  if (!$('#drawer').classList.contains('dragging')) revealSel();
-};
-new ResizeObserver(dwSync).observe($('#drawer'));
-new MutationObserver(dwSync).observe($('#drawer'), { attributes: true, attributeFilter: ['class'] });
-
 // ---------- 조직도: 확대 · 제자리(키 + − 0 — 20-keys.js, 단추는 12-11 사용자 결정으로 뺌 · 휠 · 핀치는 그대로) · 가려진 노드 옮기기 · 마우스 올린 노드 강조 · 상태가 바뀐 노드 한 번 빛남 ----------
-// 옮기기는 0.22초 미끄러지듯(판과 같은 시간) — 그동안만 rAF, 동작 줄이기면 바로
+// 옮기기는 0.22초 미끄러지듯 — 그동안만 rAF, 동작 줄이기면 바로
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let glideId = 0;
 function glideTo(x, y, k = view.k) {
@@ -31,7 +22,7 @@ const nodeBox = (g) => { const [, x, y] = g.getAttribute('transform').match(/tra
 const selNode = () => (selected ? [...document.querySelectorAll('#graph .node[data-key]')].find((g) => g.dataset.key === selected) : null);
 // 고른 노드가 판에 가려졌을 때만 · 배율 그대로 · 가장 조금 움직여 여백 24 안으로
 function revealSel(g = selNode()) {
-  if (!g || !view.init || innerWidth <= 860) return; // 좁은 화면은 패널이 다 덮으니 옮기지 않는다
+  if (!g || !view.init || innerWidth <= 860) return; // 좁은 화면은 목록으로 고르니 옮기지 않는다
   const { L, T, width, height } = visibleBox(), n = nodeBox(g), M = 24;
   const sx = view.x + n.x * view.k, sy = view.y + n.y * view.k, sw = n.w * view.k, sh = n.h * view.k;
   const dx = sx < L + M ? L + M - sx : sx + sw > L + width - M ? L + width - M - sx - sw : 0;
@@ -61,7 +52,7 @@ $('#graph').addEventListener('pointerover', (e) => {
 });
 $('#graph').addEventListener('pointerleave', () => $('#graph').classList.remove('hl'));
 // 바탕 스포트라이트: 마우스(터치 아님) 둘레 점만 진하게 — 위치는 rAF 한 번에 모아 .spot 에만(다른 요소의 스타일 다시 계산 없음).
-// 멈춘 지 2초 · 조직도를 벗어나면(목록 · 패널 · 범례 위) 꺼진다. 동작 줄이기면 멈춘 바탕만
+// 멈춘 지 2초 · 조직도를 벗어나면(목록 · 범례 위) 꺼진다. 동작 줄이기면 멈춘 바탕만
 let spotXY = null, spotRaf = 0, spotIdle = 0;
 const spotOff = () => { clearTimeout(spotIdle); $('#spot').classList.remove('on'); };
 $('#graph').addEventListener('pointermove', (e) => {

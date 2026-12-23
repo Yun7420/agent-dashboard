@@ -16,7 +16,7 @@ const btnClasses = new Set([...markup.matchAll(/<button[^>]*class="([^"$]*)"/g)]
 // 다른 규칙에서 nowrap 을 물려받는 단추(같은 줄에 적지 않아도 되는 까닭)
 const INHERITS = { '#app-menu .mi': '.menu-pop button', '#more-menu .mi': '.menu-pop button', '.appr-count': 'header > *, .h-side > *', '.status-chips button': '.status-chips, .kinds' };
 
-test('높이가 정해진 글자 단추는 모두 nowrap — 좁은 패널에서 글자가 꺾이지 않게(아이콘만 있는 정사각 단추는 뺀다)', () => {
+test('높이가 정해진 글자 단추는 모두 nowrap — 좁은 창에서 글자가 꺾이지 않게(아이콘만 있는 정사각 단추는 뺀다)', () => {
   const hits = [];
   for (const { sel, body } of rules) {
     if (!/(^|[;\s])height:\s*\d+px/.test(body) || /(^|[;\s])width:\s*\d+px/.test(body)) continue;
@@ -29,17 +29,5 @@ test('높이가 정해진 글자 단추는 모두 nowrap — 좁은 패널에서
       else assert.match(body, /white-space:\s*nowrap/, `${one} 에 white-space: nowrap`);
     }
   }
-  for (const s of ['.stop-btn', '.reopen', '.q-nav button', '#limits-pop button', '.tab', '.k-use', '.copy-code']) assert.ok(hits.includes(s), `${s} 를 검사했다`);
-});
-
-test('세션 패널 머리줄 「CLAUDE · 상태 · 시간 · 멈추기」는 한 줄: 시간 · 멈추기는 줄지 않고 상태 글만 말줄임 + title', () => {
-  const body = (sel) => rules.find((r) => r.sel === sel)?.body ?? '';
-  for (const s of ['.who-now', '.now-time', '.stop-btn']) assert.match(body(s), /flex:\s*none/, `${s} flex: none`);
-  assert.match(body('.now-time'), /white-space:\s*nowrap/);
-  assert.match(body('#now-state'), /min-width:\s*0/); // 없으면 flex 항목이 글자 폭 밑으로 줄지 않아 옆을 민다
-  assert.match(body('.now-st'), /min-width:\s*0.*overflow:\s*hidden.*text-overflow:\s*ellipsis.*white-space:\s*nowrap/);
-  const now = read('js', '08-now.js');
-  const html = now.slice(now.indexOf('const stateHtml'), now.indexOf("if ($('#now-state').innerHTML"));
-  assert.equal((html.match(/class="now-st"/g) ?? []).length, 4); // 작업 중 · 승인 · 백그라운드 · 그 밖 — 상태 글은 모두 말줄임 칸에
-  assert.match(now, /\$\('#now-state'\)\.title = \$\('#now-state'\)\.textContent/);
+  for (const s of ['.reopen', '#limits-pop button', '.tab', '.k-use', '.copy-code']) assert.ok(hits.includes(s), `${s} 를 검사했다`);
 });

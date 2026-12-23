@@ -1,5 +1,5 @@
 // 세션 잠금 화면(public/js/02-lock.js · 23-lock.js): 푼 세션만 전체 상태로 끼우고 만료되면 버림 · 잠긴 채면 비밀번호 창부터(승인 필요 안내) ·
-// 풀린 동안 남은 시간 · 처음 잠글 땐 비밀번호 두 칸 · 목록 이름은 이스케이프 · 잠긴 채면 기록 · 변경 · 화면 · 「/」 목록을 묻지 않는다
+// 풀린 동안 남은 시간 · 처음 잠글 땐 비밀번호 두 칸 · 목록 이름은 이스케이프 · 잠긴 채면 기록을 묻지 않는다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,8 +8,8 @@ import { loadFront } from './_helpers/vm.mjs';
 const els = {};
 const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textContent: '', value: '', disabled: false, autocomplete: '', dataset: {}, style: {}, attrs: {}, on: {}, focused: 0, tagName: 'INPUT', focus() { this.focused += 1; this.screenHiddenAtFocus = els['#lock-screen']?.hidden; }, addEventListener(k, fn) { this.on[k] = fn; }, setAttribute(k, v) { this.attrs[k] = v; }, classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } }, querySelectorAll: () => [], close() { this.open = false; } });
 const calls = [];
-const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
-// 뒤 번호 파일 몫은 적어 두기만: 패널 닫기 · 세션 열기(28-term.js 가 받아 잠겼으면 다시 askUnlock)
+const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
+// 뒤 번호 파일 몫은 적어 두기만: 읽기 창 닫기 · 세션 열기(28-term.js 가 받아 잠겼으면 다시 askUnlock)
 const STUBS = `var did = []; render = () => {}; openModal = (d) => { d.open = true; }; closeRead = () => { did.push('reader closed'); selected = null; };
   window.dispatchEvent = (e) => did.push(e.detail); CustomEvent = function (n, o) { this.detail = o.detail; };`;
 run(STUBS);
@@ -47,7 +47,7 @@ test('끼우기: 풀린 세션을 고르지 않아 전체 상태가 멈춰도 �
   run("lockOpen.until.clear(); lockClear(); lockOpen.shut.clear();");
 });
 
-test('비밀번호 창: 잠긴 세션을 열면 뜬다 · 승인 필요 안내 · 막힘 / 보던 세션이 잠기면 패널을 닫고 다시 묻는다 / 메뉴는 풀어 둔 세션이면 「지금 잠그기」', () => {
+test('비밀번호 창: 잠긴 세션을 열면 뜬다 · 승인 필요 안내 · 막힘 / 보던 세션이 잠기면 창을 닫고 다시 묻는다 / 메뉴는 풀어 둔 세션이면 「지금 잠그기」', () => {
   const S = JSON.stringify;
   run(`state = { sessions: [${S(LOCKED)}] }; selected = null; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; askUnlock(state.sessions[0]);`);
   assert.equal(els['#unlock-dlg'].open, true);
@@ -127,18 +127,14 @@ test('잠그기 창: 처음이면 비밀번호 두 칸 + 초기화 안내, 이�
   assert.match(els['#lock-list'].innerHTML, /없음/);
 });
 
-test('잠긴 채면 묻지 않기: 기록 · 「/」 목록 · 화면 · 변경 — 02-lock 의 sealed 로 막고, 브라우저 알림은 이름 대신 「잠긴 세션」', () => {
+test('잠긴 채면 묻지 않기: 기록 — 02-lock 의 sealed 로 막고, 브라우저 알림은 이름 대신 「잠긴 세션」', () => {
   const src = (f) => fs.readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
   assert.match(src('06-history.js'), /sealedKey\(key\) \? Promise\.resolve/);
-  assert.match(src('21-slash.js'), /if \(!sealedKey\(key\)\) r = await apiJson\(`\/api\/commands/);
-  assert.match(src('05-approval.js'), /if \(sealed\(s\)\) return;[^\n]*\n\s+try \{\n\s+const res = await apiFetch\(`\/api\/pane/);
-  assert.match(src('08-now.js'), /if \(!s\.changesSig \|\| sealed\(s\)\) return null;/);
   assert.match(src('15-notify.js'), /new Notification\(s\.locked \? t\('Locked session'\) : s\.title/);
   assert.match(src('17-live.js'), /state = lockOverlay\(next\)/);
   run(`state = { sessions: [${JSON.stringify(LOCKED)}] };`);
   assert.equal(run(`sealedKey('claude:s')`), true);
 });
-
 
 test('풀기는 창이 묻는 세션 key 를 보낸다(세션마다 따로)', async () => {
   run(`globalThis.__lk = null; api = async (p, b) => { if (p === '/api/lock/unlock') globalThis.__lk = b; return '{"open":{}}'; }; state = { sessions: [{ key: 'claude:b', title: 'B', locked: true }] }; askUnlock(state.sessions[0]);`);
@@ -147,35 +143,14 @@ test('풀기는 창이 묻는 세션 key 를 보낸다(세션마다 따로)', as
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__lk)')), { key: 'claude:b', password: 'pw-123456' });
 });
 
-test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 · 화면 · 지금 탭 DOM 과 기록 · 변경 캐시를 비운다', () => {
-  const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
+test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 DOM 과 캐시를 비운다', () => {
+  const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
   env.run(STUBS);
-  for (const id of ['#rv-t', '#log-list', '#pane', '#now-reply', '#now-prompt']) el(id).innerHTML = '받은 비밀 대화';
-  env.run(`promptLog = [{ prompt: '비밀' }]; Object.assign(hist, { key: 'claude:s', items: [{ prompt: '비밀' }] }); Object.assign(chg, { key: 'claude:s', data: { edits: [1] } });`);
+  for (const id of ['#rv-t', '#log-list']) el(id).innerHTML = '받은 비밀 대화';
+  env.run(`Object.assign(hist, { key: 'claude:s', items: [{ prompt: '비밀' }] });`);
   env.run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; selected = 'claude:s'; lastSelected = 'claude:s'; lockInfo = { hasPassword: true }; renderLock();`);
-  for (const id of ['#rv-t', '#log-list', '#pane', '#now-reply', '#now-prompt']) assert.equal(el(id).innerHTML, '', id);
-  assert.equal(env.run('promptLog.length + hist.items.length'), 0);
-  assert.equal(env.run('chg.data'), null);
-});
-
-// 다시 잠겼다가 또 풀면(만료 뒤 다시 풀기 등) 같은 선택창이어도 승인 단추 · 카드를 다시 그린다 — 지울 때 그린 기억(drawn · dataset.sig)이 남아
-// 「같은 내용이니 그대로」로 건너뛰어, 터미널 화면만 있고 단추 줄 · 카드가 빈 채였다(2026-12-07 실제 0.1.24 질문 창)
-test('잠김 → 다시 풀림: 지웠던 승인 단추 · 카드 · 지금 탭을 같은 내용이어도 다시 그린다(그린 기억도 지움)', async () => {
-  const env = loadFront(['00-md.js', '01-core.js', '05-approval-read.js', '05-approval.js', '06-history.js', '08-now.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}), __screen: fs.readFileSync(new URL('./fixtures/ask/e-border-q1.txt', import.meta.url), 'utf8') });
-  env.run(`${STUBS} lastSelected = 'claude:s';`);
-  env.run('apiFetch = async () => ({ ok: true, text: async () => __screen, headers: { get: () => "" } });');
-  const open = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true, unlockedView: true, tmux: { target: '%1' }, pendingTool: { tool: 'AskUserQuestion', kind: '질문', main: 'Which color?', desc: '', risks: [] } };
-  env.run(`globalThis.__open = ${JSON.stringify(open)}; state = { sessions: [__open] }; selected = 'claude:s'; lockInfo = { hasPassword: true };`);
-  const btns = () => (el('#approve-btns').innerHTML.match(/<button/g) ?? []).length;
-  await env.run('renderApproval(__open)');
-  assert.ok(btns() >= 3 && el('#approve-card').innerHTML, '처음엔 단추 · 카드');
-  el('#now-prompt').dataset.sig = 'x|요청';
-  env.run(`state = { sessions: [${JSON.stringify(LOCKED)}] }; renderLock();`); // 잠긴 판 → 지움
-  assert.deepEqual([btns(), el('#approve-card').innerHTML, el('#now-prompt').dataset.sig], [0, '', undefined]);
-  env.run("state = { sessions: [__open] }; selected = 'claude:s'; renderLock();"); // 다시 풀림 — 같은 선택창
-  await env.run('renderApproval(__open)');
-  assert.ok(btns() >= 3, `다시 풀면 단추가 다시(${btns()}개)`);
-  assert.ok(el('#approve-card').innerHTML, '카드도 다시');
+  for (const id of ['#rv-t', '#log-list']) assert.equal(el(id).innerHTML, '', id);
+  assert.equal(env.run('hist.items.length'), 0);
 });
 
 test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊었나요?」 펼침 · Enter 로 풀기(form submit)', () => {

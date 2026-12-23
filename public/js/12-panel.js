@@ -16,24 +16,6 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#d-meta')) $('#d-meta').classList.remove('show');
   if (!e.target.closest('#more-menu')) $('#more-menu').classList.remove('show');
 });
-const DRAWER_DEFAULT = 620;
-function applyDrawerWidth() {
-  const max = Math.max(380, $('main').clientWidth - asideW() - 40); // 목록 판까지 덮지 않게
-  const w = Math.min(max, Math.max(380, pref.drawerW || DRAWER_DEFAULT));
-  $('#drawer').style.width = window.innerWidth <= 860 ? '' : `${w}px`;
-}
-window.addEventListener('resize', applyDrawerWidth);
-applyDrawerWidth();
-
-// 작업 멈추기
-$('#stop').addEventListener('click', async () => {
-  if (!selected) return;
-  $('#stop').disabled = true;
-  try { await api('/api/cmd/stop', { key: selected }); toast(t('Stopped. The session and conversation are kept')); sentAt = null; }
-  catch (err) { toast(err.message); }
-  finally { setTimeout(() => ($('#stop').disabled = false), 1500); }
-});
-
 // 세션 닫기
 $('#end-session').addEventListener('click', () => { const s = menuSel(); if (s) askClose(s.key); });
 let closing = null;
@@ -92,20 +74,15 @@ $('#spawn-form').addEventListener('submit', async (e) => {
 $('#spawn-dlg').addEventListener('close', () => $('#spawn-form').reset()); // 닫히면(취소 · × · Esc · 실행 뒤) 다 비움 — 취소 뒤 다시 열면 값이 남았다(12-11). 첫 프롬프트 돌려놓기는 닫힌 동안 넣어 그대로 보임
 let pendingSelect = null;
 // 새 세션에 첫 프롬프트를 넣지 못했으면(입력칸이 10분 안에 안 뜸 · 창이 닫힘 — 서버 state.firstPrompts) 쓴 글이 사라지지 않게
-// 그 세션의 입력 칸 임시 글로(세션이 이미 닫혔으면 「새 세션」 창의 첫 프롬프트 칸으로) 돌려놓고 알림을 길게 띄운다. 받았다고 알리면 서버는 글을 지운다(상태에 오래 남지 않게)
+// 「새 작업」 창의 첫 프롬프트 칸으로 돌려놓고 알림을 길게 띄운다. 받았다고 알리면 서버는 글을 지운다(상태에 오래 남지 않게)
 const fpSeen = new Set();
-function restoreFirstPrompts(list, sessions) {
+function restoreFirstPrompts(list) {
   for (const f of list ?? []) {
     if (fpSeen.has(f.key)) continue;
     fpSeen.add(f.key);
     const name = f.title || f.key.split(':')[1].slice(0, 8);
-    if (sessions.some((s) => s.key === f.key)) {
-      putDraft(f.key, f.text);
-      toast(`[${name}] ${t('Could not deliver the first message, so it is back in the input — check and send it')}`, 10000);
-    } else {
-      $('#sp-prompt').value = f.text;
-      toast(`[${name}] ${t('The session closed before the first message was sent — the text is back in New task')}`, 10000);
-    }
+    $('#sp-prompt').value = f.text;
+    toast(`[${name}] ${t('Could not deliver the first message — the text is back in New task')}`, 10000);
     api('/api/cmd/first-prompt-ack', { key: f.key }).catch(() => fpSeen.delete(f.key));
   }
 }

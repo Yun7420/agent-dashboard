@@ -33,10 +33,7 @@ function sameAsAllowed(found, allowed, what) {
 // 한쪽은 앞→뒤가 되는 것만, 어느 고리인지 이유를 붙여 허용한다(줄어들기만)
 const CYCLE_CALLS = {
   // 「되돌아오는 길」: 뒤 파일이 이 앞 파일을 다시 부르는 곳(그래서 번호를 바꿔도 풀리지 않음)
-  '06-history.js → renderNow': '서랍 고르기 ↔ 지금 탭 — 08 이 06 askBubble 을 부름',
-  '06-history.js → updateSendState': '서랍 고르기 → 입력 칸 — 고리는 풀림(09 → 08 renderBusy 없앰, 2026-11-24). 09 를 06 앞으로 옮기면 지울 수 있다',
-  '06-history.js → renderHistory': '서랍 고르기 ↔ 기록 패널 — 12 가 06 select · loadHistory 를 부름',
-  '08-now.js → renderHistory': '지금 탭 → 기록 — 08 은 옆 패널과 함께 지운다',
+  '06-history.js → renderHistory': '기록 읽기 ↔ 그리기 — 12 가 06 loadHistory 를 부름',
 };
 
 test('화면 번호 순서: 앞 번호 파일이 뒤 번호 파일의 let · const 를 쓰는 곳은 0(예외 없음)', () => {

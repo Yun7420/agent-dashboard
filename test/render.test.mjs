@@ -1,18 +1,7 @@
-// 다시 그리기 줄이기(화면 파일을 node:vm 으로): 같은 답변이면 마크다운을 다시 바꾸지 않음(00-md.js 의 mdOnce) · 같은 HTML 이면 DOM 을 건드리지 않음(01-core.js 의 setHtml)
+// 다시 그리기 줄이기(화면 파일을 node:vm 으로): 같은 HTML 이면 DOM 을 건드리지 않음(01-core.js 의 setHtml)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
-
-test('mdOnce: 같은 원문이면 md 를 부르지 않고 지난 결과, 바뀌면 다시', () => {
-  const { run } = loadFront(['00-md.js']);
-  run('var mdCalls = 0; const realMd = md; md = (s) => { mdCalls++; return realMd(s); };');
-  const once = run('mdOnce');
-  const a = once('**굵게**');
-  for (let i = 0; i < 5; i++) assert.equal(once('**굵게**'), a);
-  assert.equal(run('mdCalls'), 1);
-  assert.equal(once('`코드`'), '<code>코드</code>');
-  assert.equal(run('mdCalls'), 2);
-});
 
 test('setHtml: 같은 HTML 이면 innerHTML 을 다시 넣지 않고(false), DOM 속성에 HTML 을 남기지 않는다 · forget 뒤엔 다시', () => {
   const { run } = loadFront(['01-core.js'], browserStub());

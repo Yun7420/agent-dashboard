@@ -59,11 +59,10 @@ test('팝업: 창마다 「5시간: 68% 남음 · N시간 M분 뒤 초기화」 
 
 test('두 무리 배치(+ − ⌖ 단추는 12-11 에 뺌): 범례가 보이는 칸에 안 들어가면 범례부터 짧게, 상태 칩도 넘치면 점 + 숫자로 · 넓어지면 되돌림 · 승인 필요 1 이상은 hot', () => {
   const cls = () => { const set = new Set(); return { set, toggle: (c, on) => (on ?? !set.has(c) ? set.add(c) : set.delete(c), set.has(c)), contains: (c) => set.has(c), add: (c) => set.add(c), remove: (c) => set.delete(c) }; };
-  const props = {};
   // 긴 꼴 · 짧은 꼴 폭(.short 를 떼고 잰 값이 긴 꼴)
   const box = (long, short) => { const b = { innerHTML: '', addEventListener() {}, classList: cls(), offsetHeight: 36 }; Object.defineProperty(b, 'offsetWidth', { get: () => (b.classList.contains('gone') ? 0 : b.classList.contains('short') ? short : long) }); return b; };
   const els = {
-    main: { clientWidth: 1440, classList: cls(), style: { getPropertyValue: (k) => props[k] ?? '' } },
+    main: { clientWidth: 1440, classList: cls() },
     '#kinds': box(330, 120), '#status-chips': box(420, 170),
     '#status-chips [data-st="waiting"]': { classList: cls(), setAttribute() {} },
   };
@@ -80,30 +79,24 @@ test('두 무리 배치(+ − ⌖ 단추는 12-11 에 뺌): 범례가 보이는 
   const short = (s) => els[s].classList.contains('short');
   assert.ok(els['#status-chips [data-st="waiting"]'].classList.contains('hot'));
   assert.deepEqual([short('#kinds'), short('#status-chips')], [false, false]); // 1440 − 296 = 1144: 다 긴 꼴
-  // 1180 · 패널 620: 보이는 칸 264 − 32 = 232. 범례 330 > 232 → 짧게(120 은 들어감), 상태 칩 420 > 232 → 점 + 숫자
-  els.main.clientWidth = 1180; props['--dw'] = '620px';
+  // 보이는 칸 264 − 32 = 232. 범례 330 > 232 → 짧게(120 은 들어감), 상태 칩 420 > 232 → 점 + 숫자
+  els.main.clientWidth = 560;
   run('floatSync()');
   assert.deepEqual([short('#kinds'), short('#status-chips')], [true, true]);
-  // 패널 닫음: 1180 − 296 − 32 = 852 → 둘 다 긴 꼴로 되돌림
-  props['--dw'] = '0px';
+  // 다시 넓게: 1180 − 296 − 32 = 852 → 둘 다 긴 꼴로 되돌림
+  els.main.clientWidth = 1180;
   run('floatSync()');
   assert.deepEqual([short('#kinds'), short('#status-chips')], [false, false]);
-  // 아주 좁은 칸(넓은 패널 — 사용자 발견): 짧은 꼴 「C 68% · 79%」(120)도 안 들어가면(보이는 칸 152 미만) 범례를 숨긴다(.gone) — 「C ▾」 같은 조각을 남기지 않는다
+  // 아주 좁은 칸: 짧은 꼴 「C 68% · 79%」(120)도 안 들어가면(보이는 칸 152 미만) 범례를 숨긴다(.gone) — 「C ▾」 같은 조각을 남기지 않는다
   const gone = () => els['#kinds'].classList.contains('gone');
   for (const [visible, want] of [[900, [false, false]], [600, [false, false]], [362, [false, false]], [361, [true, false]], [320, [true, false]], [152, [true, false]], [151, [true, true]]]) {
-    props['--dw'] = `${1180 - 296 - visible}px`;
+    els.main.clientWidth = 296 + visible;
     run('floatSync()');
     assert.deepEqual([short('#kinds'), gone()], want, `보이는 칸 ${visible}`);
     const room = visible - 32, k = els['#kinds'].offsetWidth;
     assert.ok(gone() || k <= room, `${visible}: 범례 ${k} 가 들어감`); // 보이면 겹치지 않는다
   }
-  // 200px 미만: 조직도 대신 패널을 넓게 보는 중 — 세 무리를 숨긴다(main.floats-off). 200 부터는 숨기지 않는다
-  for (const [visible, off] of [[199, true], [200, false], [120, true], [320, false]]) {
-    props['--dw'] = `${1180 - 296 - visible}px`;
-    run('floatSync()');
-    assert.equal(els.main.classList.contains('floats-off'), off, `보이는 칸 ${visible}`);
-  }
-  props['--dw'] = '0px';
+  els.main.clientWidth = 1180;
   run('floatSync()');
   assert.deepEqual([short('#kinds'), gone()], [false, false]); // 넓어지면 모두 되돌림
   // 390 휴대폰(목록 띠 56): 334 − 32 = 302. 범례 330 > 302 → 짧게, 상태 칩 420 > 302 → 점 + 숫자

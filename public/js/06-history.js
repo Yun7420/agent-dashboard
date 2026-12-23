@@ -1,7 +1,7 @@
 // 읽기 창: 프롬프트 기록(깃 로그처럼)
-// 기록은 서버에서 80개씩 받는다(검색어가 있으면 서버가 거른 결과). 기록 탭에 보이는 묶음 = hist
+// 기록은 서버에서 80개씩 받는다(검색어가 있으면 서버가 거른 결과). 읽기 창에 보이는 묶음 = hist
 const hist = { seq: 0, key: null, q: '', items: [], total: 0, next: null, error: null };
-// 실패하면 빈 목록 + 이유(error) — 「프롬프트 없음」으로 보이지 않게 기록 탭이 이유를 보여 준다
+// 실패하면 빈 목록 + 이유(error) — 「프롬프트 없음」으로 보이지 않게 읽기 창이 이유를 보여 준다
 const fetchHistory = (key, { offset = 0, limit = 80, q = '' } = {}) => (sealedKey(key) ? Promise.resolve({ items: [], total: 0, nextOffset: null, error: t('Locked session') }) : // 잠긴 세션은 묻지 않는다(02-lock.js)
   apiJson(`/api/history?key=${encodeURIComponent(key)}&offset=${offset}&limit=${limit}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
     .catch((e) => ({ items: [], total: 0, nextOffset: null, error: e.message })));
@@ -12,16 +12,14 @@ async function loadHistory(key, more = false) {
   const same = hist.key === key && hist.q === q;
   const offset = more ? hist.items.length : 0;
   const limit = more ? 80 : Math.min(200, Math.max(80, same ? hist.items.length : 0));
-  const [r, base] = await Promise.all([fetchHistory(key, { offset, limit, q }), !more && q ? fetchHistory(key, { limit: 1 }) : null]);
+  const r = await fetchHistory(key, { offset, limit, q });
   if (seq !== hist.seq || selected !== key) return false; // 그사이 다른 세션 · 검색어로 바뀌었으면 늦게 온 응답은 버린다
   Object.assign(hist, { key, q, items: more ? hist.items.concat(r.items) : r.items, total: r.total, next: r.nextOffset, error: r.error ?? null });
-  const b = q ? base : more ? null : r; // 지금 탭은 검색과 상관없는 전체 기준
-  if (b) promptLog = b.items;
-  if (b) Object.assign(compact, { key, at: b.compactAt ?? null });
+  if (!q && !more) Object.assign(compact, { key, at: r.compactAt ?? null });
   return true;
 }
 
-// 대화 창은 조직도 물 채우기 하나로 보여 준다(패널 머리 줄은 없앰). 정확한 숫자는 ⋯ → 세션 정보(ⓘ) 한 줄:
+// 대화 창은 조직도 물 채우기 하나로 보여 준다. 정확한 숫자는 ⋯ → 세션 정보(ⓘ) 한 줄:
 // 「대화 창 30% · 300K / 1M 토큰 · 마지막 자동 요약 11:26」 — 요약 시각은 기록(/api/history 의 compactAt)을 받을 때 같이 온다(고른 세션 것만)
 const compact = { key: null, at: null };
 function ctxText(s) {
@@ -30,15 +28,15 @@ function ctxText(s) {
   return `${t('Context')} ${c.percent}% · ${fmtTok(c.used)} / ${fmtTok(c.window)} ${t('tokens')}${compact.key === s.key ? ` · ${t('Last auto-compact')} ${hm}` : ''}`; // 아직 안 받았으면 「없음」이라고 하지 않는다
 }
 
-// 요청 말풍선 하나(지금 탭 · 기록 탭): 사람이 보냈든 다른 세션이 보냈든 같은 모양 · 같은 함수 — 위 이름표만 다르다(「나」 / 「↙ 세션 이름」).
+// 요청 말풍선 하나: 사람이 보냈든 다른 세션이 보냈든 같은 모양 · 같은 함수 — 위 이름표만 다르다(「나」 / 「↙ 세션 이름」).
 // 길면 4줄까지 + 「더 보기」(안쪽 스크롤 없음). 이름표(askWho)는 맨 위 검색 결과도 쓰므로 01-core.js
 const askLong = (text) => text.length > 240 || text.split('\n').length > 4;
 function askBubble(text, from, id) {
   const long = askLong(text), [cls, label] = foldState(id);
   return `<div class="ask">${askWho(from)}<div class="ask-p md${long ? ` ${cls}` : ''}"${foldId(id)}>${md(text)}</div><div class="ask-acts">${long ? `<button class="more ask-more" type="button">${label}</button>` : ''}</div></div>`;
 }
-// 펼친 글(기록 탭의 요청 말풍선 · 답): 기록은 새 요청 · 답 끝남마다 통째로 다시 그려(17-live → reloadLog → renderHistory) 펼친 것이 닫혔다(12-17)
-// → 펼친 것의 id(요청 번호)를 기억했다가 그릴 때 되살린다. 화면이 떠 있는 동안만(저장 안 함), 세션을 바꾸면 비운다. id 없는 곳(지금 탭)은 전처럼
+// 펼친 글(요청 말풍선 · 답): 기록은 새 요청 · 답 끝남마다 통째로 다시 그려(17-live → reloadLog → renderHistory) 펼친 것이 닫혔다(12-17)
+// → 펼친 것의 id(요청 번호)를 기억했다가 그릴 때 되살린다. 화면이 떠 있는 동안만(저장 안 함), 세션을 바꾸면 비운다.
 const openFolds = new Set();
 const foldState = (id) => (id && openFolds.has(id) ? ['fold', `${t('Fold')} ▴`] : ['fold closed', `${t('More')} ▾`]);
 const foldId = (id) => (id ? ` data-fold="${esc(id)}"` : '');
@@ -91,18 +89,11 @@ async function reloadLog(key) {
 }
 // 켜진 지 얼마나(서버는 켜진 시각만 보낸다 — 경과 시간을 보내면 매번 바뀌어 전체를 다시 보내게 됨). 머리는 상태가 올 때마다 다시 그려 분 단위면 충분
 const upFor = (iso) => { const m = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor(m / 60) % 24}h` : `${Math.floor(m / 60)}h ${m % 60}m`; };
-// 모델 셀렉트 두 곳(패널 머리 · 새 작업 창): 별칭은 서버가 claude --help 에서 읽어 준 목록(state.models, lib/models.mjs), 판 번호는 보낼 정식 이름(state.modelIds)에서 「Opus 5.6」.
-// 지금 세션의 칸(cur)에만 실제 버전(「Opus (5.6)」, 기록의 모델 이름). 나머지 칸 · 새 작업 창은 고르면 보낼 판. 글이 그대로면 다시 그리지 않는다(펼친 목록이 닫히지 않게)
+// 「새 작업」 창의 모델 셀렉트: 별칭은 서버가 claude --help 에서 읽어 준 목록(state.models, lib/models.mjs), 글자는 고르면 보낼 정식 이름(state.modelIds)에서 「Opus 5.6」
 const aliasName = (a) => (state?.modelIds?.[a] ? modelName(state.modelIds[a]).replace(/ \((.+)\)$/, ' $1') : a[0].toUpperCase() + a.slice(1));
-function fillModels(sel, first, cur = null, model = '') {
-  const html = first + (state?.models ?? []).map((a) => `<option value="${esc(a)}">${esc(a === cur ? modelName(model) : aliasName(a))}</option>`).join('');
+function fillModels(sel, first) {
+  const html = first + (state?.models ?? []).map((a) => `<option value="${esc(a)}">${esc(aliasName(a))}</option>`).join('');
   if (sel.dataset.html !== html) { sel.dataset.html = html; sel.innerHTML = html; }
-}
-// 패널 머리: 지금 판이 보낼 판과 다르면(또는 별칭만 알아 판을 모르면) 지금 모델은 맨 위에 표시로만 두고 그 계열도 고를 수 있게 — 같은 칸이면 이미 골라져 있어 다시 못 고른다
-function fillHeadModel(sel, { model, modelAlias: a }) {
-  const old = a && state?.modelIds?.[a] && modelName(model) !== modelName(state.modelIds[a]);
-  fillModels(sel, `<option value="" disabled>${old ? esc(modelName(model)) : t('Model')}</option>`, old ? null : a, model);
-  sel.value = old ? '' : a ?? '';
 }
 // ⋯ → 세션 정보(메뉴가 가리키는 세션 — 읽기 창이든 터미널 창이든)
 function renderInfo() {
@@ -120,24 +111,6 @@ function renderRead(s) {
   setHtml($('#view-note'), note);
   $('#view-note').hidden = !note;
 }
-function renderDrawerHead(s) {
-  renderInfo();
-  fillHeadModel($('#d-model'), s);
-  $('#d-model').disabled = !s.tmux || s.status === 'ended' || s.status === 'waiting';
-  $('#d-model').title = $('#d-model').disabled ? t('Model changes work only for sessions started in tmux') : t('Change model — sends /model to the session');
-  renderNow(s);
-  renderComposer(s);
-  renderApproval(s);
-}
-
-// 입력 칸 밑 안내 줄은 두지 않는다(상태는 답변 카드 · 승인 카드가 이미 보여 준다). 보낼 수 없을 때만 그 까닭을 placeholder 한 문장으로.
-// 작업 중에는 그대로 보낼 수 있다(Claude Code 가 줄을 세워 끝나면 처리)
-function composerHint(s) {
-  if (s.status === 'ended') return t('This session has ended.');
-  if (!s.tmux) return viewWhy(s); // 04-list.js — 꼬리표 말풍선 · 패널 안내와 같은 글
-  if (s.status === 'waiting') return t('Answer the approval request above first');
-  return t('Send a message');
-}
 // tmux 밖(보기만) Claude 세션 · 다시 열 수 있는 끝난 세션: 읽기 창 아래에 이 안내를 둔다.
 // 제목 + 오른쪽 「다시 열기」(목록 끝난 카드와 같은 .reopen, 16-restore.js 의 data-reopen 길) + 흐린 설명. 까닭 문장(viewWhy)은 꼬리표 말풍선 한 곳에만 —
 // 말풍선에서 까닭을 읽고 「세션을 열면 방법이 나와요」를 따라 온 사람에게 같은 말을 또 하지 않고, 이어지는 말(할 일)만(사용자).
@@ -150,12 +123,4 @@ function viewNoteHtml(s) {
   const off = live ? (s.ide ? t('Turns on once you close the session in the editor') : t('Turns on once you close the session in its original terminal')) : '';
   const btn = live ? `<button type="button" class="reopen" disabled title="${off}" aria-describedby="vn-off">` : `<button type="button" class="reopen" data-reopen="${esc(s.id)}">`;
   return `<div class="vn-head"><b class="vn-title">${live ? t('View-only session') : t('Ended session')}</b>${btn}${t('Reopen')}</button></div><p>${desc}</p>${live ? `<span id="vn-off" hidden>${off}</span>` : ''}`;
-}
-function renderComposer(s) {
-  const can = s.tmux && s.status !== 'ended' && s.status !== 'waiting';
-  $('#msg').disabled = !can;
-  $('#msg').placeholder = composerHint(s);
-  canSend = Boolean(can);
-  updateSendState();
-  $('#attach').disabled = !can;
 }

@@ -27,8 +27,6 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .modal-h h3 { margin: 0; font-size: var(--fs-2xl); }
 .modal-x { flex: none; margin-right: calc(-1 * var(--sp-2)); }
-#img-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
-#img-view { display: block; max-width: 100%; max-height: calc(80dvh - 100px); margin: 0 auto; border-radius: 8px; object-fit: contain; }
 dialog label { display: block; color: var(--dim); font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-2); }
 dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: var(--sp-2) var(--sp-3); outline: none; }
 dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */
