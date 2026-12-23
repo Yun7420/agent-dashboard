@@ -43,7 +43,7 @@ Agent Dashboard puts all of this on one screen.
 |---|---|---|
 | 👀 | **Live status** | Working · **background task** · idle · **needs approval** · ended, plus the current tool |
 | 🗺️ | **Org chart** | This Mac → tool → project → session → subagent. Messages between sessions are **blue arrows** (count + last message) |
-| 💬 | **Terminal window · approve** | Click a tmux session and its **real terminal screen** opens — type, approve and run `/` commands exactly as you would in the terminal. Paste or drop a screenshot or file and its path is typed in |
+| 💬 | **Terminal window · approve** | Click a tmux session and its **real terminal screen** opens — type, approve and run `/` commands exactly as you would in the terminal. Paste a screenshot or file and its path is typed in |
 | 📖 | **Read window** | Sessions outside tmux and ended ones show their prompts and answers, nicely rendered |
 | ⌨️ | **Shortcuts** | `j`/`k` move between sessions · `g` open · `/` search everything · `+` `-` `0` zoom and recenter the org chart |
 | ♻️ | **Restore** | Reopen ended sessions in tmux — all at once after a Mac restart (`restore`), or one at a time with "Reopen" in the Closed sessions window |
@@ -231,7 +231,7 @@ A session already running in a terminal has no official way to receive input fro
 
 - **Terminal window** (sessions started in tmux): the session's real tmux screen. Keys go straight through, so typing, approving, stopping (Esc), `/` commands and `/model` all work as they do in the terminal
   - **Esc goes to the session** — close the window with ✕. While the session is **working you have to press it twice within 2 seconds** (the first press only shows a note), so you don't stop a task by accident
-  - Pasting (⌘V) goes in as one piece (up to 64KB at a time). Paste or drop a **screenshot or file** and it is saved to `~/.agent-dashboard/uploads/` on this Mac and its path is typed into the terminal (up to 25MB)
+  - Pasting (⌘V) goes in as one piece (up to 64KB at a time). Paste a **screenshot or file** and it is saved to `~/.agent-dashboard/uploads/` on this Mac and its path is typed into the terminal (up to 25MB)
   - The size follows the window. If the same session is also attached in another terminal, it follows that size; with two tabs open, the last one you used. A dropped connection reattaches by itself
   - **Split view** — `1` `2` `4` at the top of the window split it into panes. Pick a session in an empty pane; only the pane you clicked (bright border) gets your keys. This browser remembers the split and its sessions. Locked sessions ask for the password in a pane too, and narrow screens show one pane
   - Closing a pane or the window leaves the session running

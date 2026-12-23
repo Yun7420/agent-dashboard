@@ -13,7 +13,7 @@ const doc = { querySelector: () => null, hidden: false, ...listen };
 const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-panes' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
 // 켜 둔 터미널 하나(칸이 만들어 주는 것 대신). 저절로 끝나면 까닭을 ended 에 적는다
 const ended = [];
-ctx.fakeTerm = (key) => ({ key, body: { contains: (e) => e === key, replaceChildren() {}, clientWidth: 816, clientHeight: 320 }, note: { textContent: '' }, over: (why, text) => ended.push([key, why, text]), x: { dispose() {} }, queue: [], cell: { w: 8, h: 16 }, live: false, line: Promise.resolve() });
+ctx.fakeTerm = (key) => ({ key, body: { contains: (e) => e === key, replaceChildren() {}, clientWidth: 816, clientHeight: 320 }, note: { textContent: '' }, over: (why, text) => ended.push([key, why, text]), x: { options: {}, dispose() {} }, queue: [], cell: { w: 8, h: 16 }, live: false, line: Promise.resolve() });
 const put = (key) => run(`terms.set('${key}', fakeTerm('${key}'))`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 

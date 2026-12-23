@@ -39,7 +39,7 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
     constructor() { Object.assign(this, { cols: 80, rows: 24, text: '', options: {}, parser: { registerCsiHandler() {}, registerDcsHandler() {}, registerOscHandler() {} } }); this.element = { querySelector: () => ({ getBoundingClientRect: () => ({ width: 640, height: 384 }) }) }; }
     open(body) { this.area = makeEl(doc, body); this.body = body; }
     attachCustomKeyEventHandler(f) { this.key = f; } onData(f) { this.type = f; }
-    write(v, done) { this.text += typeof v === 'string' ? v : new TextDecoder().decode(v); done?.(); } reset() { this.text = ''; } resize() {} focus() { this.area.focus(); } dispose() { this.gone = true; }
+    write(v, done) { this.text += typeof v === 'string' ? v : new TextDecoder().decode(v); done?.(); } reset() { this.text = ''; } resize(cols, rows) { Object.assign(this, { cols, rows }); } focus() { this.area.focus(); } dispose() { this.gone = true; }
   }
   const media = { matches: narrow, addEventListener: (_, f) => { media.change = f; } };
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-lock.js', '02-load.js', '09-attach.js', '27-term-esc.js', '28-term.js'], browserStub({
@@ -251,4 +251,17 @@ test('Esc 로 창이 닫히지 않는다(2 · 4칸) · tmux 밖 세션을 열면
   assert.equal(v.dlg.fire('cancel').defaultPrevented, true);
   await v.open('out');
   assert.deepEqual([v.dlg.open, v.did.at(-1)], [false, ['read', 'out']]);
+});
+
+test('칸 크기가 바뀌면: 남의 크기를 따르는 세션은 글자를 다시 맞추고, 내 크기인 세션은 새 화면이 올 때까지 그대로', async () => {
+  const v = await screen();
+  await v.open('a');
+  const me = v.term('a'), snap = (cols, rows) => { v.tell('live-term', { key: 'a', t: 'snap', cols, rows, d: '' }); return settle(); };
+  const box = async (w, h) => { me.body.clientWidth = w + 16; me.body.clientHeight = h; await v.run('termFit(terms.get("a"))'); return me.x.options.fontSize; };
+  await box(1600, 800); await snap(100, 40); // 다른 터미널의 크기
+  const big = me.x.options.fontSize;
+  assert.ok(await box(700, 500) < big);
+  assert.equal(await box(1600, 800), big);
+  await snap(me.asked.cols, me.asked.rows); // 내가 청한 크기
+  assert.equal(await box(700, 500), big);
 });

@@ -224,7 +224,7 @@
 | `04-list.js` | 좁은 화면의 세션 목록(`renderList` — 띠 · 서랍 · 활성/종료 탭) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
 | `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
-| `09-attach.js` | 터미널 창에 붙여 넣거나 끌어다 놓은 파일 올리기(`uploadFile`) |
+| `09-attach.js` | 터미널 창에 붙여 넣은 파일 올리기(`uploadFile`) |
 | `10-env.js` | 환경 점검 화면(`renderEnv`) · 없는 도구면 단추 끄기(`applyTools`) |
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
 | `12-panel.js` | ⋯ 메뉴 · 세션 종료 확인(`askClose`) · 읽기 창 기록 그리기(`renderHistory`) · 닫기(`closeRead`) · 넣지 못한 첫 프롬프트 돌려놓기(`restoreFirstPrompts`) · 폴더 열기 메뉴(`openDirMenu`) |

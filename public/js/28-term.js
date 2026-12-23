@@ -4,7 +4,7 @@
 const TERM_FONT = 13, TERM_FONT_MIN = 10; // 남의 크기를 따라야 할 때 여기까지만 줄이고, 그래도 넘치면 스크롤
 const TERM_PASTE_MAX = 64 * 1024; // 서버의 입력 상한과 같다
 const TERM_RETRY = 5; // 서버가 다시 켜졌을 때 1초 간격으로 다시 여는 횟수
-const terms = new Map(); // 켜 둔 터미널: 세션 key → me { key, body: 그릴 곳, note: 안내 글, over: 저절로 끝나면 부를 것, x: xterm, queue, sending, cell, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
+const terms = new Map(); // 켜 둔 터미널: 세션 key → me { key, body: 그릴 곳, note: 안내 글, over: 저절로 끝나면 부를 것, x: xterm, queue, sending, cell, asked: 청한 크기, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
 const termOn = (me) => terms.get(me.key) === me;
 
 // ---------- 순수한 부분(test/term-ui.test.mjs) ----------
@@ -142,7 +142,13 @@ async function termSend(me, d, paste) {
   me.sending = false;
 }
 // 칸 크기에 맞추기 — 같은 세션을 두 탭에서 보면 마지막에 연(누른) 탭의 크기. 다른 터미널이 붙어 있으면 서버가 그쪽을 따르고, 여기서는 글자를 줄인다
-const termFit = (me) => termPost(me, 'size', termSize(me.cell, termBox(me))).catch(() => {});
+// 지난번에 청한 크기로 그려져 있으면 서버가 곧 새 크기의 화면을 보낸다 — 먼저 글자를 바꾸면 한 번 튄다. 다르면 남의 크기라 새 화면이 안 오니 여기서 글자만 다시 맞춘다
+function termFit(me) {
+  const box = termBox(me), { cols, rows } = me.x, was = me.asked;
+  me.asked = termSize(me.cell, box);
+  if (was && (was.cols !== cols || was.rows !== rows)) me.x.options.fontSize = termFont(me.cell, box, cols, rows);
+  return termPost(me, 'size', me.asked).catch(() => {});
+}
 
 let termFitTimer = null;
 const termRefit = () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => termEach(termFit), 150); };
