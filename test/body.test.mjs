@@ -13,6 +13,18 @@ const fakeReq = () => new PassThrough();
 const tick = () => new Promise((r) => setImmediate(r));
 const files = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile()) : []);
 
+test('readBody: 한글 한 글자가 두 조각에 걸려 와도 깨지지 않는다', async () => {
+  const r = fakeReq(), p = readBody(r), b = Buffer.from('{"a":"가나"}');
+  r.write(b.subarray(0, 7)); // 「가」(3바이트)의 중간
+  await tick();
+  r.end(b.subarray(7));
+  assert.deepEqual(await p, { a: '가나' });
+  // 상한은 글자 수 그대로 — 한글이라고 1/3 로 줄지 않는다
+  const k = fakeReq(), q = readBody(k, 1000);
+  k.end(JSON.stringify({ a: '가'.repeat(900) }));
+  assert.equal((await q).a.length, 900);
+});
+
 test('readBody: 정상 JSON · 형식 오류 400 · 상한을 넘으면 413 한 번(그 뒤 본문은 쌓지 않음)', async () => {
   let r = fakeReq();
   let p = readBody(r);
