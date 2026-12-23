@@ -1,4 +1,5 @@
 // 터미널 창 화면 쪽(public/js/28-term.js)의 순수한 부분: 어떤 카드를 터미널로 여나 · 입력 차례 · 글자 크기 · 저절로 답하기 막기
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
@@ -82,4 +83,16 @@ test('붙여넣기: 글이 있으면 글, 이미지뿐이면 Ctrl+V, 둘 다 없
   assert.deepEqual(await paste('', 'application/pdf'), []);
   run('term = null');
   assert.deepEqual(await paste('', 'image/png'), []);
+});
+test('한글 글꼴: 깔린 것만(받아 오지 않음) · 한글 범위만 112% 로 · 글꼴이 준비된 뒤에 터미널을 연다', () => {
+  const css = readFileSync(new URL('../public/css/06-dialog.css', import.meta.url), 'utf8');
+  const faces = css.match(/@font-face \{[^}]*'Term Hangul'[^}]*\}/g) ?? [];
+  assert.deepEqual(faces.map((f) => f.match(/font-weight: (\d+)/)[1]), ['400', '700']);
+  for (const f of faces) {
+    assert.ok(!f.includes('url(') && /src: local\(/.test(f), '밖에서 받는 글꼴이 아니다');
+    assert.ok(Number(f.match(/size-adjust: (\d+)%/)[1]) <= 112, '114% 부터 굵은 글자가 줄에 잘린다');
+    assert.match(f, /unicode-range: U\+1100-11FF, U\+3130-318F, U\+AC00-D7A3/); // 표 선 · 영문은 원래 글꼴이라 칸 폭이 그대로
+  }
+  const js = readFileSync(new URL('../public/js/28-term.js', import.meta.url), 'utf8');
+  assert.ok(js.indexOf('termFonts()])') > 0 && js.indexOf('termFonts()])') < js.indexOf('new Terminal('));
 });

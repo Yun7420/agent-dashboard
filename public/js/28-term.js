@@ -34,19 +34,21 @@ const loadXterm = () => (xtermReady ??= new Promise((ok, no) => {
   const js = Object.assign(document.createElement('script'), { src: '/vendor/xterm/xterm.js', onload: ok, onerror: () => { xtermReady = null; no(new Error(t('Could not load the terminal'))); } });
   document.head.append(css, js);
 }));
+// xterm 은 처음 그릴 때 글자 폭을 재서 기억한다 — 한글 글꼴이 준비된 뒤에 열어야 칸이 맞다
+const termFonts = () => Promise.allSettled(['', 'bold '].map((w) => document.fonts.load(`${w}${TERM_FONT}px 'Term Hangul'`, '\uac00')));
 
 const termBox = () => { const b = $('#tv-b'); return { w: b.clientWidth - 16, h: b.clientHeight }; }; // 16: xterm 의 스크롤 막대 자리
 const termCell = (x) => { const r = x.element.querySelector('.xterm-screen').getBoundingClientRect(); return { w: r.width / x.cols, h: r.height / x.rows }; };
 
 async function openTermView(key) {
   const s = state.sessions.find((v) => v.key === key);
-  try { await loadXterm(); } catch (err) { toast(err.message); return; }
+  try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
   if (term || !termable(s)) return;
   $('#tv-t').textContent = s.title;
   openModal($('#term-view'));
   const css = getComputedStyle(document.documentElement), color = (n) => css.getPropertyValue(n).trim();
   const x = new Terminal({
-    fontSize: TERM_FONT, fontFamily: color('--mono'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
+    fontSize: TERM_FONT, fontFamily: color('--term-font'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
     theme: { background: color('--term-bg'), foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
   });
   const me = term = { key, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };

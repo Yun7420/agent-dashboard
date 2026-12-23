@@ -87,6 +87,7 @@
   --slide: .22s cubic-bezier(.2, .8, .2, 1); /* 판 열고 닫기 · 접기 — 판 가장자리에 붙은 단추 · 범례도 같은 시간으로 */
   --sans: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', 'Inter', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, 'D2Coding', monospace;
+  --term-font: 'Term Hangul', var(--mono); /* 터미널 창 — 06-dialog.css */
 }
 /* 회색: 초록기 없는 중성 짙은 회색(강조는 초록 그대로) */
 :root[data-theme="gray"] {
