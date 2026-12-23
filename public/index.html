@@ -105,7 +105,6 @@
         <div class="tabs seg" role="tablist" aria-label="Session panel views">
           <button type="button" class="tab on" data-tab="now" id="tab-now" role="tab" aria-selected="true" aria-controls="now-view">Now</button>
           <button type="button" class="tab" data-tab="log" id="tab-log" role="tab" aria-selected="false" aria-controls="log-view" tabindex="-1">History</button>
-          <button type="button" class="tab" data-tab="req" id="tab-req" role="tab" aria-selected="false" aria-controls="req-view" tabindex="-1">Requests</button>
         </div>
         <span class="grow"></span>
         <select id="d-model" title="Change model (tmux sessions only)" aria-label="Model">
@@ -158,11 +157,6 @@
       <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="d-search" placeholder="Search prompts" aria-label="Search prompts" /></div>
       <div id="log-list"></div>
     </div>
-    <!-- 「이 세션 요청」 탭(27-requests.js — 좁은 화면) -->
-    <div id="req-view" role="tabpanel" aria-labelledby="tab-req" hidden></div>
-    <!-- 「이 세션 요청」 옆 칸(27-requests.js): 넓은 화면에서 패널 오른쪽 넷째 칸 — 왼쪽 가장자리 둥근 탭으로 접고 펼침(왼쪽 목록 접기와 같은 꼴 · 좁은 화면은 위 「요청」 탭) -->
-    <aside id="req-side" class="req-side" aria-label="This session’s requests" hidden></aside>
-    <button type="button" class="edge-tab req-fold" id="req-fold" title="Fold requests" aria-label="Fold requests" aria-expanded="true" aria-controls="req-side" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <div id="approval" hidden>
       <h3>⚠ Approval request — check what you allow before you press</h3>
       <div id="approve-card" hidden></div>
@@ -409,7 +403,6 @@
 <script src="/js/23-lock.js"></script>
 <script src="/js/24-rename.js"></script>
 <script src="/js/26-rules.js"></script>
-<script src="/js/27-requests.js"></script>
 <script src="/js/28-term.js"></script>
 </body>
 </html>

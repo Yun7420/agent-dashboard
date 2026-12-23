@@ -138,8 +138,6 @@ const KO_PAGE = {
   "Lock": "잠그기",
   "Session name": "세션 이름",
   "Save": "저장",
-  "Requests": "요청",
-  "This session’s requests": "이 세션 요청",
   // 「읽는 규칙」 창(index.html)
   "Rules this session reads": "이 세션이 읽는 규칙",
   "A list Claude Code wrote in its record (an estimate from the documented rules if there is none yet). Tokens are estimated from characters — for exact numbers run /context in that session. View only; opening works only for files in this list.": "Claude Code 가 기록에 남긴 목록이에요(아직 없으면 공식 문서 규칙으로 어림). 토큰은 글자 수로 어림 — 정확한 값은 그 세션에서 /context. 보기만 해요(고치기 · 지우기 없음), 열기는 이 목록에 있는 파일만.",

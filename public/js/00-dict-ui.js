@@ -86,13 +86,10 @@ const KO_UI = {
   "Wrong password — {n} tries left": "비밀번호가 맞지 않아요 — {n}번 남았어요",
   "Locked — the dashboard will not show it until you unlock": "잠갔어요 — 풀기 전까지 대시보드에 내용이 보이지 않아요",
   "Lock removed": "잠금을 뺐어요",
-  "Drag to resize · ← →": "끌어서 폭 바꾸기 · ← →",
-  "Fold requests": "요청 칸 접기",
   "{n} tokens": "{n} 토큰",
   "Open in": "에디터로 열기",
   "First 40 lines · secrets hidden · edit in your editor": "앞 40줄 · 비밀 꼴은 가림 · 고치기는 에디터에서",
   "Whole file · secrets hidden · edit in your editor": "파일 전체 · 비밀 꼴은 가림 · 고치기는 에디터에서",
-  "Unfold requests": "요청 칸 펼치기",
   // 터미널 창(28-term.js)
   "Could not load the terminal": "터미널을 불러오지 못했어요",
   "The terminal connection was lost": "터미널 연결이 끊겼어요",
