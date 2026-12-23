@@ -329,4 +329,6 @@ test('테마 대비: 초록 · 회색 · 푸른 밤 · 블랙 · 밝음 · 따�
   const KEEP = /^(waiting|working|ok|claude|codex|kind-)/;
   const tinted = Object.entries(themes.black).filter(([k, v]) => /^#[0-9a-f]{6}$/.test(v) && !KEEP.test(k) && !/^#(..)\1\1$/.test(v)).map(([k, v]) => `${k} ${v}`);
   assert.deepEqual(tinted, []);
+  assert.match(themes.black.level, /^#(..)\1\1$/); // 물결 · 채움 막대는 무채색(노랑 · 빨강 경고는 따로)
+  for (const f of ['00-base.css', '03-graph.css']) assert.doesNotMatch(read(`public/css/${f}`), /^\.(ctx-bar|node \.water\S*) \{[^}]*var\(--ok\)/m);
 });

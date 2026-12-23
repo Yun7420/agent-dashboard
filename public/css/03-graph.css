@@ -35,10 +35,10 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node:focus-visible > rect { stroke: var(--accent); stroke-width: 3; }
 .node text { fill: var(--title); font: 600 var(--fs-sm) var(--sans); }
 /* 물 채우기(02-water.js 의 waterSvg): 글자 대비가 그대로이게 아주 흐리게, 차오를 때만 0.5초 */
-.node .water { fill: color-mix(in srgb, var(--ok) 6%, transparent); transform: translateY(var(--y)); }
+.node .water { fill: color-mix(in srgb, var(--level) 6%, transparent); transform: translateY(var(--y)); }
 .node .water.mid { fill: color-mix(in srgb, var(--working) 7%, transparent); }
 .node .water.high { fill: color-mix(in srgb, var(--waiting) 7%, transparent); }
-.node .water-top { fill: none; stroke: color-mix(in srgb, var(--ok) 55%, transparent); stroke-width: 1.2; transform: translateY(var(--y)); }
+.node .water-top { fill: none; stroke: color-mix(in srgb, var(--level) 55%, transparent); stroke-width: 1.2; transform: translateY(var(--y)); }
 .node .water-top.mid { stroke: color-mix(in srgb, var(--working) 60%, transparent); }
 .node .water-top.high { stroke: color-mix(in srgb, var(--waiting) 60%, transparent); }
 .node .water.moving, .node .water-top.moving { animation: fill-rise .5s ease-out; }

@@ -33,6 +33,7 @@
   --waiting-text: #e6b9bd;
   --waiting-bg: #2b1f21;
   --idle: #93a5b6;
+  --level: var(--ok); /* 양(카드 물결 · 채움 막대) — 좋고 나쁨이 아니라서 블랙에서는 무채색 */
   --ok: #6cc49c;
   --ok-text: #b9e0cb;
   --ended: #55605b;
@@ -109,7 +110,7 @@
   --bg: #060606; --surface: #121212; --surface-2: #1a1a1a; --surface-3: #262626; --ink: #e4e4e4; --shade: #000000;
   --title: #e2e2e2; --text: #d0d0d0; --dim: #a3a3a3; --faint: #949494; --code-text: #d0d0d0; --code-inline: #dcdcdc; --reply-text: #d0d0d0;
   --accent: #a8a8a8; --accent-2: #c4c4c4; --accent-text: #dcdcdc; --on-accent: #111111; --primary: #dedede; --primary-hover: #c8c8c8; --on-primary: #111111;
-  --idle: #a3a3a3; --ended: #5c5c5c; --peer: #b0b0b0; --peer-bg: #1e1e1e; --peer-text: #d0d0d0; --on-status: #060606; --switch-on: #8f8f8f; --switch-off: #3a3a3a;
+  --level: #a3a3a3; --idle: #a3a3a3; --ended: #5c5c5c; --peer: #b0b0b0; --peer-bg: #1e1e1e; --peer-text: #d0d0d0; --on-status: #060606; --switch-on: #8f8f8f; --switch-off: #3a3a3a;
   --glow: transparent; --aurora-1: transparent; --aurora-2: transparent; --term-bg: #060606; --term-text: #d0d0d0; --term-cursor: #d0d0d0; --term-sel: #404040;
 }
 :root[data-theme="light"], :root[data-theme="warm"] { /* 눈부심 줄이기(2026-11-20): 「흰 종이」→「색 있는 종이」 — surface 상대 밝기 94 → 80%(83% 이하, conventions 시험), 글자는 대비 규칙만큼 어둡게 */
@@ -169,7 +170,7 @@ input, textarea { font: inherit; color: var(--text); }
 .switch { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--dim); cursor: pointer; user-select: none; font-size: var(--fs-sm); }
 .switch input { display: none; }
 button.switch { background: transparent; border-color: transparent; } /* 단추로 된 스위치(role=switch · aria-checked) — 사용 한도 보기 */
-.ctx-bar { height: 100%; border-radius: 3px; background: var(--ok); } /* 채움 막대(패널 머리 대화 창 · 세션 정보 · 한도 팝업) — 60 · 85% 에서 색만 */
+.ctx-bar { height: 100%; border-radius: 3px; background: var(--level); } /* 채움 막대(패널 머리 대화 창 · 세션 정보 · 한도 팝업) — 60 · 85% 에서 색만 */
 .ctx-bar.mid { background: var(--working); }
 .ctx-bar.high { background: var(--waiting); }
 .switch .track { flex: none; width: 30px; height: 18px; border-radius: var(--radius); background: var(--switch-off); position: relative; transition: background .15s; }
