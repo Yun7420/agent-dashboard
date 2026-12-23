@@ -47,11 +47,11 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-lock.js', '02-load.js', '09-attach.js', '27-term-esc.js', '28-term.js'], browserStub({
     window: { addEventListener: (ev, f) => (wins[ev] ??= []).push(f), dispatchEvent: (e) => { for (const f of wins[e.type] ?? []) f(e); } }, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o.detail; } },
     document: doc, matchMedia: () => media, reduceMotion: calm, Terminal, TextEncoder, atob, getComputedStyle: () => ({ getPropertyValue: () => '#000' }), setTimeout, clearTimeout,
-    menuHide() {}, renderInfo() {}, renderLock() {}, focusCard: (k) => did.push(['card', k]), closeRead() {}, select: (k) => did.push(['read', k]),
+    tipHide: () => { ctx.tips += 1; }, menuHide() {}, renderInfo() {}, renderLock() {}, focusCard: (k) => did.push(['card', k]), closeRead() {}, select: (k) => did.push(['read', k]),
     askUnlock: (s) => { if (s) did.push(['password', s.key]); }, lockGone: (k) => ctx.lock(k), lockLost: (k) => did.push(['lost', k]), loginNeeded: () => did.push(['login']), connect() {},
     fakeFetch: async (p, { body }) => { const kind = p.split(/[/?]/)[3], key = p.split('key=')[1]; if (kind === 'size') ctx.fits += 1; else sent.push([kind, key, ...(kind === 'input' ? [JSON.parse(body).d] : [])]); return { ok: true, status: 200, text: async () => '' }; },
   }));
-  ctx.fits = 0;
+  ctx.fits = 0; ctx.tips = 0;
   ctx.lock = (k) => { Object.assign(run('state').sessions.find((s) => s.key === k), { locked: true, unlockedView: false }); };
   run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
   run(readFront('29-term-split.js'));
@@ -72,10 +72,10 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
 }
 const LOCKED = { locked: true, tmux: { locked: true } };
 
-test('들어갈 자리: 이미 있으면 그대로 · ＋ 로 고르면 맨 뒤 · 그 밖엔 3칸의 빈 자리를 채우거나 누른 칸을 바꾼다', async () => {
+test('들어갈 자리: 이미 있으면 그대로 · ＋ 로 고르면 맨 뒤 · 그 밖엔(카드 · 알림) 3칸이어도 누른 칸을 바꾼다', async () => {
   const { run } = await screen();
   const f = (...a) => plain(run(`paneWith(${a.map((x) => JSON.stringify(x)).join()})`)).join('');
-  assert.deepEqual([f([], 2, 'x'), f(['a'], 0, 'x'), f(['a'], 0, 'x', true), f(['a', 'b'], 1, 'a', true), f(['a', 'b'], 1, 'x'), f(['a', 'b'], 3, 'x'), f(['a', 'b', 'c'], 0, 'x'), f(['a', 'b', 'c', 'd'], 2, 'x', true)], ['x', 'x', 'ax', 'ab', 'ax', 'ax', 'abcx', 'abxd']);
+  assert.deepEqual([f([], 2, 'x'), f(['a'], 0, 'x'), f(['a'], 0, 'x', true), f(['a', 'b'], 1, 'a', true), f(['a', 'b'], 1, 'x'), f(['a', 'b'], 3, 'x'), f(['a', 'b', 'c'], 0, 'x'), f(['a', 'b', 'c', 'd'], 2, 'x', true)], ['x', 'x', 'ax', 'ab', 'ax', 'ax', 'xbc', 'abxd']);
 });
 
 test('하나: 누른 세션만 열고, 알림으로 다른 세션을 열면 바꾼다 · 창을 닫아도 세션은 끄지 않고 보기만 끊는다', async () => {
@@ -137,8 +137,8 @@ test('다시 열기: 기억한 세션과 같이 — 누른 세션이 거기 없�
   assert.ok(!(await v.take()).some(([, k]) => k === 'c')); // 밀려난 세션은 열지도 않는다
   await v.open('a');
   assert.deepEqual([v.at(), await v.take()], [0, []]);
-  await v.add('d'); await v.open('e'); // 3칸이면 보이는 빈 자리로
-  assert.deepEqual(v.keys(), ['a', 'b', 'd', 'e']);
+  await v.add('d'); await v.open('e'); // 3칸이어도 늘지 않는다
+  assert.deepEqual(v.keys(), ['a', 'b', 'e']);
 });
 
 test('고르는 창: 살아 있는 tmux 세션만(연 것은 빼고, 잠긴 것은 자물쇠) · 그만두면 그대로이고 초점은 ＋ · 더할 것이 없으면 한 줄', async () => {
@@ -321,4 +321,22 @@ test('막 켠 터미널에는 연결되기 전에 크기를 보내지 않는다 
   const v = await screen({ split: ['a', 'b'] });
   await v.open('a');
   assert.deepEqual([v.keys(), v.ctx.fits], [['a', 'b'], 2]); // 연결된 뒤 칸마다 한 번
+});
+
+test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 더할 때마다 창 하나만 준다 · ＋ 는 4칸에만 없다', () => {
+  const css = readFront('../css/06-dialog.css');
+  for (const rule of ['[data-n="3"] .pane:first-child { grid-row: span 2; }', '.pane:nth-child(3) { grid-area: 2 / 2; }', '.pane:nth-child(4) { grid-area: 2 / 1; }', '[data-n="4"] #tv-add { display: none; }']) assert.ok(css.includes(rule), rule);
+});
+
+test('말풍선: 칸이 빠지거나 옮겨지거나 잠기거나 창이 닫히면 눌러 둔 것도 닫는다 · 칸 단추에는 브라우저 말풍선(title)이 없고 이름만', async () => {
+  const v = await screen({ split: ['a', 'b', 'c'] });
+  await v.open('a');
+  for (const [what, act] of [['빠짐', () => v.pane(0).x.fire('click')], ['잠김', () => v.tell('session-shut', 'b')], ['닫힘', () => v.dlg.close()]]) {
+    v.ctx.tips = 0; act();
+    assert.ok(v.ctx.tips > 0, what);
+  }
+  const html = v.run("paneMake('a')").el.html;
+  assert.doesNotMatch(html, /\btitle=/);
+  assert.match(html, /aria-label="더 보기"[\s\S]*aria-label="닫기"/);
+  assert.doesNotMatch(readFront('../index.html').match(/<button[^>]*id="more-btn"[^>]*>/)[0], /title=/);
 });

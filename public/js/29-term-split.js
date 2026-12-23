@@ -7,20 +7,21 @@ let paneBack = null; // 창을 닫으면 초점이 돌아갈 카드
 let paneNew = null; // ＋ 로 고른 세션 — 잠겼으면 비밀번호를 넣을 때까지 기다린다
 const sessionOf = (key) => state?.sessions.find((s) => s.key === key);
 
-// 이 세션까지 넣은 칸 차례(순수 — test/term-split.test.mjs): 이미 있으면 그대로. 칸은 ＋ 로만 는다(add) — 카드 · 알림으로 연 것은 3칸의 빈 자리를 채우거나 누른 칸을 바꾼다
+// 이 세션까지 넣은 칸 차례(순수 — test/term-split.test.mjs): 이미 있으면 그대로. 칸은 ＋ 로만 는다(add) — 카드 · 알림으로 연 것은 누른 칸을 바꾼다
 function paneWith(keys, at, key, add = false) {
   if (keys.includes(key)) return keys;
-  return !keys.length || keys.length === 3 || (add && keys.length < 4) ? [...keys, key] : keys.map((k, i) => (i === Math.min(at, keys.length - 1) ? key : k));
+  return !keys.length || (add && keys.length < 4) ? [...keys, key] : keys.map((k, i) => (i === Math.min(at, keys.length - 1) ? key : k));
 }
 // 기억한 세션 중 아직 살아 있는 것. 좁은 화면은 늘 1칸이고 기억을 건드리지 않는다
 const paneSaved = () => (narrowScreen.matches ? [] : pref.termSplit ?? []).filter((key) => tmuxLive(sessionOf(key)));
 
 // ---------- 칸 ----------
 const PANE_X = $('#read-view [data-close-modal]').innerHTML, PANE_MORE = $('#more-btn').innerHTML;
+// 칸 안의 단추에는 title 을 두지 않는다: 브라우저가 띄운 말풍선은 칸이 지워지거나 옮겨져도 남을 수 있고 우리가 닫을 수 없다
 function paneMake(key) {
   const el = document.createElement('section');
   el.className = 'pane'; el.tabIndex = -1;
-  el.innerHTML = `<div class="modal-h"><h3></h3><span class="pane-st"></span><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" title="${t('More')}" aria-label="${t('More')}">${PANE_MORE}</button><button type="button" class="ghost icon-btn pane-x" title="${t('Close')}" aria-label="${t('Close')}">${PANE_X}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
+  el.innerHTML = `<div class="modal-h"><h3></h3><span class="pane-st"></span><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" aria-label="${t('More')}">${PANE_MORE}</button><button type="button" class="ghost icon-btn pane-x" aria-label="${t('Close')}">${PANE_X}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
   const q = (s) => el.querySelector(s), p = { el, title: q('h3'), state: q('.pane-st'), load: q('.win-load'), note: q('.pane-note'), more: q('.pane-more'), x: q('.pane-x'), body: q('.pane-b'), key, term: null };
   const on = (e) => { if (!p.more.contains(e.target)) paneOn(p); };
   el.addEventListener('pointerdown', on); el.addEventListener('focusin', on);
@@ -41,6 +42,7 @@ function paneOn(p, focus = false) {
 // 이 칸의 터미널을 켠다. start 를 끄면 켜지 않고 잠긴 단추만(방금 잠겼다)
 function paneSet(p, start = true) {
   const had = paneHeld(p);
+  tipHide();
   if (p.term) termStop(p.term);
   p.term = null;
   forget(p.body); p.body.replaceChildren();
@@ -63,6 +65,7 @@ function paneOver(p, why, text) {
 // 칸을 이 세션들로, 이 차례로. 남는 칸은 다시 연결하지 않고, 빠지는 칸은 보기만 끊고 뒤 칸이 당겨 온다. 하나도 없으면 닫는다
 function paneLay(keys) {
   if (!keys.length) { closeTermView(); return; }
+  tipHide(); // 붙어 있던 자리가 지워지거나 옮겨지면 눌러 둔 말풍선만 남는다
   const box = $('#tv-panes'), on = panes[paneAt], was = panes.filter((p) => keys.includes(p.key)).map((p) => [p, p.el.getBoundingClientRect()]);
   const gone = panes.filter((p) => !keys.includes(p.key)), held = gone.some((p) => paneHeld(p)), next = keys.map((key) => panes.find((p) => p.key === key) ?? paneMake(key));
   if (gone.includes(on)) termMenu(null);
@@ -160,7 +163,7 @@ async function openTermView(key, add) {
 function closeTermView() {
   if (!panes.length) return;
   paneBack = panes[paneAt]?.key ?? paneBack;
-  termMenu(null);
+  termMenu(null); tipHide();
   for (const p of panes.splice(0)) { if (p.term) termStop(p.term); p.el.remove(); }
   if (pickDlg.open) pickDlg.close();
   if (termDlg.open) termDlg.close();

@@ -118,7 +118,7 @@
     <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: <code>agent-dashboard lock reset</code></small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
   </div>
 </dialog>
-<!-- 터미널 창(29-term-split.js): 조직도 카드 → 그 세션의 진짜 tmux 화면. 이 틀은 보이지 않고, 칸(세션 1 ~ 4개) 하나하나가 창이다 — js 가 ＋ 앞에 넣는다. ＋ 는 1 · 2개면 오른쪽 여백, 3개면 마지막 칸 -->
+<!-- 터미널 창(29-term-split.js): 조직도 카드 → 그 세션의 진짜 tmux 화면. 이 틀은 보이지 않고, 칸(세션 1 ~ 4개) 하나하나가 창이다 — js 가 ＋ 앞에 넣는다. ＋ 는 3개까지 오른쪽 여백 -->
 <dialog id="term-view" class="modal full" aria-label="Terminal"><div id="tv-panes"><button type="button" id="tv-add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add session</span></button></div></dialog>
 <!-- ＋(세션 추가): 더할 세션 고르기 -->
 <dialog id="pick-dlg" class="modal" aria-labelledby="pick-t">
@@ -130,7 +130,7 @@
 <dialog id="read-view" class="modal full" aria-labelledby="rv-t">
   <div class="modal-h"><h3 id="rv-t"></h3><span class="win-load" id="rv-load" tabindex="0" data-tip="" hidden></span><small id="rv-note"></small>
     <span class="info-wrap">
-      <button type="button" class="ghost icon-btn sm" id="more-btn" title="More" aria-label="More" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+      <button type="button" class="ghost icon-btn sm" id="more-btn" aria-label="More" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       <div class="menu-pop" id="more-menu" role="menu">
         <button type="button" class="mi" id="d-info-btn" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Session info</span></button>
         <button type="button" class="mi" id="lock-open" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="lock-open-t">Lock this session</span></button>
