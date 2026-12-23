@@ -68,7 +68,7 @@ function notifyChanges(prevSessions, next) {
     else if (p.status === 'working' && s.status === 'idle' && Date.now() - (workStarted.get(s.key) ?? Date.now()) > LONG_TASK_MS) msg = t('Task finished');
     if (!msg) continue;
     const n = new Notification(s.locked ? t('Locked session') : s.title, { body: msg, tag: s.key, silent: false }); // 잠긴 세션은 이름도 넣지 않는다
-    n.onclick = () => { window.focus(); select(s.key); n.close(); };
+    n.onclick = () => { window.focus(); openSession(s.key); n.close(); };
   }
 }
 

@@ -135,7 +135,7 @@ function modalClick(e) {
 }
 if (typeof document !== 'undefined' && document.querySelectorAll) {
   document.addEventListener('click', modalClick);
-  for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => modalClosed(d, $('#app-more')));
+  for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => { if (!d.open) modalClosed(d, $('#app-more')); }); // 닫힘 소식은 늦게 온다 — 그 사이 다시 열렸으면 앞 창의 것
 }
 // 빈 · 오류 상태는 어디서나 같은 모양: 한 줄 안내 + 할 일 하나(없으면 안내만) — docs/CONVENTIONS.md 「화면 디자인 규칙」
 const emptyLine = (text, action = '') => `<div class="empty-line"><span>${text}</span>${action}</div>`;

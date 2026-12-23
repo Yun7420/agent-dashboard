@@ -120,7 +120,7 @@
 | `lib/spawn.mjs` | 새 세션 claude 인자(`newSessionArgs`, 첫 프롬프트 없음) · 첫 프롬프트 넣기(`deliverFirstPrompt`: 입력칸이 보이면 tmux 버퍼로 — 인자는 `ps` 에 보여서, 점검 C5) · 연 세션 기억(`createSpawned`: 이름 · 첫 프롬프트 기다림 / 못 넣은 글은 상태 `firstPrompts` 로 화면 입력 칸에 돌려놓고 ack · 30분 뒤 지움) |
 | `lib/open-dir.mjs` | 폴더를 VS Code · Cursor · Finder 로 열기(`openDir`), 설치된 앱 찾기(`detectEditors`) |
 | `lib/env.mjs` | 환경 점검(`createEnvCheck`) · 시작 로그 안내(`startupNotices`) |
-| `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창(시험): 세션의 tmux 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나) |
+| `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창: 세션의 tmux 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나) |
 | `lib/node-check.mjs` | 켤 때 Node 버전 확인(`nodeCheck`): engines 보다 낮으면 한국어 안내 후 종료, 지원 끝난 버전(짝수 LTS 중 18 · 20, 홀수 전부 — `isEol`)은 한 줄 안내. bin · server.mjs 가 맨 앞에서 `checkNode()` 를 부른다(불러오기만 해서는 아무것도 안 함) |
 | `lib/launch.mjs` | 켠 방법(npx · 설치된 명령 · 저장소)에 맞는 다시 켜기 명령(`startCommand`) · 포트 충돌 안내(`portInUseMessage`) |
 | `lib/lock.mjs` | 한 번에 하나만(`createLock`) — 복구를 두 번 눌러도 한 번만 |
@@ -220,7 +220,7 @@
 | `02-load.js` | CPU · 메모리 글 도우미: 노드의 「CPU 35% / 메모리 480MB」 두 줄 · ⓘ 세션 정보 한 줄 |
 | `02-kinds.js` | 에이전트 종류 표식(머리글자 + `--kind-<id>` 색 — `kmark` · `kmarkSvg`) · 지금 떠 있는 종류만(`runningKinds`, 범례가 씀) |
 | `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
-| `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀 |
+| `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 패널이 같이 씀. 세션을 여는 한 길(`openSession`: 터미널로 열 수 있으면 `28-term.js`, 아니면 대화 패널) |
 | `03-graph.js` | 가운데 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView` · 보이는 칸 `visibleBox` · 목록 판 폭 `asideW`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList`) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `05-approval.js` | 승인 창: 「허락할 내용」 카드(`renderApproveCard`) · 터미널 화면과 선택지 단추(`renderApproval`) · 마지막 제출 줄의 「답 제출」 단추 |

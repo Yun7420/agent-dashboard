@@ -89,7 +89,7 @@ $('#list').addEventListener('keydown', (e) => {
   const card = e.target.closest?.('.card');
   if (!card || e.target !== card) return;
   e.preventDefault();
-  select(card.dataset.key);
+  openSession(card.dataset.key);
 });
 
 let dragKey = null;

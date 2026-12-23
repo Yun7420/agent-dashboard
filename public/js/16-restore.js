@@ -72,7 +72,7 @@ $('#status-chips').addEventListener('click', (e) => { const chip = e.target.clos
 narrowScreen.addEventListener('change', () => { if (narrowScreen.matches) $('#closed-dlg').close(); renderRestore(); });
 $('#closed-list').addEventListener('click', (e) => {
   const open = e.target.closest('[data-closed-open]'), x = e.target.closest('[data-closed-hide]');
-  if (open) { $('#closed-dlg').close(); select(open.dataset.closedOpen); }
+  if (open) { $('#closed-dlg').close(); openSession(open.dataset.closedOpen); }
   if (!x) return;
   const at = [...$('#closed-list').querySelectorAll('[data-closed-hide]')].indexOf(x);
   pref.hidden = [...new Set([...pref.hidden, x.dataset.closedHide])]; savePref(); renderClosed();

@@ -10,7 +10,7 @@ test('닫힌 패널은 inert: 처음(index.html) · 닫을 때(closeDrawer) iner
   assert.match(read('public/index.html'), /<section id="drawer" inert>/);
   const close = read('public/js/12-panel.js').match(/function closeDrawer\(\) \{[\s\S]*?\n\}/)[0];
   assert.match(close, /\$\('#drawer'\)\.inert = true/);
-  assert.match(close, /if \(inside\) \{ focusNode\(key\); document\.querySelector\(`#list \.card\[data-key=/); // 패널 안 초점은 그 세션 카드로
+  assert.match(close, /if \(inside\) focusCard\(key\)/); // 패널 안 초점은 그 세션 카드로
   assert.match(read('public/js/06-history.js'), /classList\.add\('open'\); \$\('#drawer'\)\.inert = false;/);
 });
 

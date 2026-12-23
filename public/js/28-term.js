@@ -1,4 +1,4 @@
-// 터미널 창(시험 — 화면 설정에서 켠다, 기본 꺼짐): 조직도 카드를 누르면 그 세션의 진짜 tmux 화면을 창으로 연다.
+// 터미널 창: 세션을 열면(openSession, 02-lock.js) 그 세션의 진짜 tmux 화면을 창으로 연다.
 // 서버(lib/term-api.mjs)가 화면 글을 상태 연결(/events)에 실어 보내고, 친 키 · 붙여넣기 · 크기는 POST 로 보낸다. 화면이 보내는 것은 세션 key 와 그 값뿐.
 // 그리기는 xterm.js(public/vendor/xterm) — 처음 열 때만 불러온다. 닫힘 · 잠김 · 로그아웃이면 그려 둔 글자까지 지운다(가림막)
 const TERM_FONT = 13, TERM_FONT_MIN = 10; // 남의 크기를 따라야 할 때 여기까지만 줄이고, 그래도 넘치면 스크롤
@@ -7,8 +7,6 @@ const TERM_RETRY = 5; // 서버가 다시 켜졌을 때 1초 간격으로 다시
 let term = null; // 열린 창 { key, x: xterm, queue, sending, cell, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
 
 // ---------- 순수한 부분(test/term-ui.test.mjs) ----------
-// 카드를 누르면 터미널로 열 세션인가: 켜 두었고 · tmux 로 띄웠고 · 안 끝났고 · 잠기지 않음. 아니면 전처럼 대화 패널
-const termable = (s) => Boolean(pref.termCards && s?.tmux && s.status !== 'ended' && !sealed(s));
 // 보낼 줄: 한 번에 하나씩 보내 차례가 섞이지 않게 하고, 기다리는 동안 친 키는 하나로 합친다(붙여넣기는 따로)
 function termQueue(q, d, paste = false) {
   const last = q.at(-1);
@@ -40,12 +38,18 @@ const termFonts = () => Promise.allSettled(['', 'bold '].map((w) => document.fon
 const termBox = () => { const b = $('#tv-b'); return { w: b.clientWidth - 16, h: b.clientHeight }; }; // 16: xterm 의 스크롤 막대 자리
 const termCell = (x) => { const r = x.element.querySelector('.xterm-screen').getBoundingClientRect(); return { w: r.width / x.cols, h: r.height / x.rows }; };
 
+// openSession(02-lock.js)이 부른다. 다른 세션의 터미널이 떠 있으면(알림을 누름) 닫고 바꾼다
+window.addEventListener('open-session', ({ detail: key }) => {
+  if (term?.key === key) return;
+  closeTermView();
+  if (termable(state?.sessions.find((s) => s.key === key))) openTermView(key); else select(key);
+});
 async function openTermView(key) {
   const s = state.sessions.find((v) => v.key === key);
   try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
   if (term || !termable(s)) return;
   $('#tv-t').textContent = s.title;
-  openModal($('#term-view'));
+  openModal($('#term-view'), { isConnected: true, focus: () => focusCard(key) }); // 여는 동안 다시 그려져도 닫으면 그 카드로
   const css = getComputedStyle(document.documentElement), color = (n) => css.getPropertyValue(n).trim();
   const x = new Terminal({
     fontSize: TERM_FONT, fontFamily: color('--term-font'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
@@ -71,7 +75,6 @@ function closeTermView() {
   $('#tv-b').replaceChildren();
   $('#tv-t').textContent = $('#tv-note').textContent = '';
   if ($('#term-view').open) $('#term-view').close();
-  focusNode(me.key); // 여는 동안 조직도가 다시 그려져 브라우저가 돌려줄 카드가 없다
 }
 
 // ---------- 화면 받기 ----------
@@ -153,16 +156,6 @@ $('#tv-b').addEventListener('paste', (e) => {
 }, true);
 
 const termDlg = $('#term-view');
-termDlg.addEventListener('close', closeTermView);
+termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }); // 다른 세션으로 바꾸며 늦게 온 닫힘이면 그대로
 termDlg.addEventListener('cancel', (e) => { if ($('#tv-b').contains(document.activeElement)) e.preventDefault(); }); // Esc 는 세션으로 — 닫기는 ✕
 termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게
-
-// 조직도 카드: 문서의 누르기 처리(12-panel.js)보다 먼저 받는다. 접기 · 폴더 · 닫기 단추는 그대로 넘긴다
-$('#graph').addEventListener('click', (e) => {
-  const key = e.target.closest('[data-key]')?.dataset.key;
-  if (!key || e.target.closest('[data-toggle], [data-close], [data-dir]') || !termable(state?.sessions.find((s) => s.key === key))) return;
-  e.stopPropagation();
-  openTermView(key);
-});
-$('#set-term').checked = pref.termCards === true;
-$('#set-term').addEventListener('change', (e) => { pref.termCards = e.target.checked || undefined; savePref(); });

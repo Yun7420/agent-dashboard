@@ -35,3 +35,9 @@ function lockClear(st = state, key = null) {
   for (const k of [...lockOpen.shut.keys()]) if (hit(k)) lockOpen.shut.delete(k);
   return st;
 }
+
+// ---------- 세션 열기 ----------
+// 터미널로 열 세션인가: tmux 로 띄웠고 · 안 끝났고 · 잠기지 않음. 아니면 대화 패널
+const termable = (s) => Boolean(s?.tmux && s.status !== 'ended' && !sealed(s));
+// 세션을 여는 한 길: 카드 · 목록 · 단축키 · 알림 · 승인 필요 · 오늘 한 일이 모두 이것(검색 결과만 기록을 보는 것이라 select). 받는 쪽은 28-term.js
+const openSession = (key) => window.dispatchEvent(new CustomEvent('open-session', { detail: key }));

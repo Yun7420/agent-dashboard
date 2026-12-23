@@ -55,17 +55,17 @@ test('조직도 카드: Tab 으로 닿으면 j/k 자리도 그 카드 하나로,
 });
 
 // Enter 가 카드 누르기와 다른 길로 가면 터미널 창을 켜 둔 사람에게 대화 패널이 열린다(2026-12-23)
-test('j/k 뒤 Enter: 고른 카드를 누른 것과 같다(미리 보기는 접고) · 접혀서 안 그려진 세션이면 대화 패널', () => {
+test('j/k 뒤 Enter: 고른 세션을 연다(미리 보기는 접고) — 접혀서 안 그려진 세션이어도', () => {
   const did = [];
-  const card = (key) => ({ dataset: { key }, dispatchEvent: (e) => did.push([e.type, key, e.bubbles]) });
   const { run } = loadFront(['20-keys.js'], {
-    document: { addEventListener() {}, querySelectorAll: () => [card('a'), card('b')] }, $: () => ({ addEventListener() {} }), narrowScreen: { matches: false },
-    MouseEvent: class { constructor(type, o) { Object.assign(this, { type }, o); } }, setPeek: (v) => did.push(['peek', v]), select: (k) => did.push(['select', k]), kbKey: 'b',
+    document: { addEventListener() {} }, $: () => ({ addEventListener() {} }), narrowScreen: { matches: false },
+    setPeek: (v) => did.push(['peek', v]), 
+    CustomEvent: class { constructor(type, o) { Object.assign(this, { type }, o); } }, window: { dispatchEvent: (e) => did.push([e.type, e.detail]) }, kbKey: 'b',
   });
   run('openCursor')();
   run("kbKey = 'gone'");
   run('openCursor')();
-  assert.deepEqual(did, [['peek', false], ['click', 'b', true], ['peek', false], ['select', 'gone']]);
+  assert.deepEqual(did, [['peek', false], ['open-session', 'b'], ['peek', false], ['open-session', 'gone']]);
   assert.match(readFront('20-keys.js'), /e\.key === 'Enter'\)[^\n]*openCursor\(\)/);
 });
 

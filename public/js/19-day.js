@@ -54,11 +54,11 @@ function dayMarkdown() {
 }
 
 $('#day-btn').addEventListener('click', () => { openModal($('#day-dlg'), $('#app-more')); loadDay(ymd(new Date())); });
-$('#day-dlg').addEventListener('click', async (e) => {
+$('#day-dlg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-day]');
   if (b) return void loadDay(ymd(new Date(Date.now() + Number(b.dataset.day) * 86400_000)));
   const o = e.target.closest('[data-open]');
-  if (o) { $('#day-dlg').close(); await select(o.dataset.open); }
+  if (o) { $('#day-dlg').close(); openSession(o.dataset.open); }
 });
 $('#day-date').addEventListener('change', (e) => e.target.value && loadDay(e.target.value));
 $('#day-copy').addEventListener('click', async () => {

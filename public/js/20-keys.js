@@ -24,13 +24,8 @@ const canApprove = (drawerOpen, s, approvalHidden) => Boolean(drawerOpen && s &&
 let armed = null;
 // 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
 const keyCards = () => [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
-const pressCard = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // 누르기와 같은 길로(터미널 또는 대화 패널)
-// 고른 카드 열기. 접혀서 안 그려진 세션이면 대화 패널
-function openCursor() {
-  setPeek(false);
-  const card = keyCards().find((c) => c.dataset.key === kbKey);
-  if (card) pressCard(card); else select(kbKey);
-}
+const pressCard = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // 누르기와 같은 길로
+function openCursor() { setPeek(false); openSession(kbKey); }
 function moveCursor(dir) {
   const cards = keyCards();
   const open = $('#drawer').classList.contains('open');
@@ -42,7 +37,7 @@ function moveCursor(dir) {
   const card = cards.find((c) => c.dataset.key === next);
   if (narrowScreen.matches) card?.scrollIntoView({ block: 'nearest' }); else revealSel(card); // 가려진 노드면 조직도를 옮긴다
   if (focused) card?.focus({ preventScroll: true }); // 카드에 포커스가 있었으면 함께 옮긴다
-  if (open && next !== selected) select(next); // 패널이 열려 있으면 바로 그 세션으로
+  if (open && next !== selected) { if (termable(state.sessions.find((s) => s.key === next))) closeDrawer(); else select(next); } // 패널이 열려 있으면 바로 그 세션으로 — 터미널로 열 세션이면 지나가기만(여는 것은 Enter)
 }
 // 순수 판정(test/keys.test.mjs): 위험 표시가 있으면 숫자 키는 모두 두 번 — 단추 모양(빨간 거절)으로 건너뛰지 않는다.
 // 단추 글자는 화면에서 읽은 것이라 승인 창 속 가짜 「1. No」 줄로 거절처럼 꾸밀 수 있었다(점검 B1).

@@ -105,7 +105,7 @@ $('#status-chips').addEventListener('click', (e) => {
   if (!st) return;
   if (st === 'ended') { if (narrowScreen.matches) setListTab('ended'); return; }
   const s = visible().find((x) => x.status === st || (st === 'working' && x.status === 'background'));
-  if (s) select(s.key);
+  if (s) openSession(s.key);
 });
 // 더 볼 게 있는 곳(data-tip): 마우스 올림 · 누르기 · 키보드(Tab → Enter)로 같은 말풍선(#tip). 터치는 올릴 수 없어 누르기로도 열고,
 // 바깥 누름 · Esc(15-notify.js)로 닫는다. 표시(점선 밑줄 · ⓘ)는 00-base.css — 요소마다 따로 코드를 붙이지 않는다
@@ -138,7 +138,7 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
   if (tip.pin && tip.el === el) tipHide(); else tipShow(el, true);
 }, true);
-$('#appr-count').addEventListener('click', () => { const s = visible().find((x) => x.status === 'waiting'); if (s) select(s.key); }); // 승인 필요 → 첫 세션 열기
+$('#appr-count').addEventListener('click', () => { const s = visible().find((x) => x.status === 'waiting'); if (s) openSession(s.key); }); // 승인 필요 → 첫 세션 열기
 $('#settings').addEventListener('click', () => openModal($('#settings-dlg'), $('#app-more')));
 // 화면 언어(설정 메뉴): 고르면 agent-deck 의 lang 에 남기고 새로고침 — 글자를 한 번에 다 바꾸는 가장 단순한 길(00-i18n.js 가 읽는다).
 // 서버에도 남긴다(/api/lang) — 터미널 로그 · macOS 알림 · 상태줄도 같은 언어로. 저장이 실패해도 화면 언어는 바꾼다

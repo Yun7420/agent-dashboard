@@ -142,10 +142,11 @@ $('#d-search').addEventListener('input', () => {
 });
 // 패널 접기: 손잡이 · Esc · 조직도 빈 곳 누르기. 앞 번호 파일(03-graph)은 #drawer 에 'fold' 이벤트를 보내 부른다(함수를 거꾸로 부르지 않게)
 // 닫힌 패널은 화면 밖으로 밀어 둘 뿐 — 초점이 남으면 글자 · Tab 에 main 이 옆으로 밀렸다(점검 2026-12-04) → inert + 초점은 그 세션 카드로
+const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); }; // 둘 중 보이는 쪽만 받는다
 function closeDrawer() {
   const key = selected, inside = $('#drawer').contains(document.activeElement);
   clearTimeout(paneTimer); $('#drawer').classList.remove('open'); $('#drawer').inert = true; selected = null; renderList(); renderGraph();
-  if (inside) { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); } // 둘 중 보이는 쪽만 받는다
+  if (inside) focusCard(key);
 }
 $('#drawer').addEventListener('fold', closeDrawer);
 $('#fold-panel').addEventListener('click', closeDrawer); // 좁은 화면(패널이 화면을 덮음)에서만 보이는 ⋯ 메뉴 항목
@@ -157,7 +158,7 @@ document.addEventListener('click', (e) => {
   const d = e.target.closest('#graph [data-dir]');
   if (d) { openDirMenu(d.dataset.dir, e.clientX, e.clientY); return; }
   const el = e.target.closest('[data-key]');
-  if (el && (el.closest('#list') || el.closest('#graph'))) select(el.dataset.key);
+  if (el && (el.closest('#list') || el.closest('#graph'))) openSession(el.dataset.key);
 });
 
 // 프로젝트 박스 → 이 폴더를 VS Code · Cursor · Finder 로 열기 (설치된 것만 보여 줌)
