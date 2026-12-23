@@ -38,9 +38,10 @@ test('창 머리 「CPU 6% · 메모리 317MB」: 노드와 같은 값 · 같은
   run(`renderLoad(box, { status: 'ended', load: ${L({})} });`);
   assert.equal(run('box.hidden'), true);
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  for (const id of ['tv', 'rv']) assert.ok(html.includes(`<h3 id="${id}-t"></h3><span class="win-load" id="${id}-load" tabindex="0" data-tip="" hidden></span>`), id);
+  assert.ok(html.includes('<h3 id="rv-t"></h3><span class="win-load" id="rv-load" tabindex="0" data-tip="" hidden></span>'));
+  assert.ok(fs.readFileSync(new URL('../public/js/29-term-split.js', import.meta.url), 'utf8').includes('<span class="win-load" tabindex="0" data-tip="" hidden></span>')); // 터미널 창은 칸마다
   const css = fs.readFileSync(new URL('../public/css/06-dialog.css', import.meta.url), 'utf8');
-  assert.match(css, /#tv-load:has\(\+ #tv-note:not\(:empty\)\) \{ display: none; \}/); // 안내가 먼저
+  assert.match(css, /\.win-load:has\(\+ \.pane-note:not\(:empty\)\) \{ display: none; \}/); // 안내가 먼저
 });
 
 const SL = (o = {}) => JSON.stringify({ cpu: 26, cores: 10, memUsed: 12.34 * 2 ** 30, memTotal: 16 * 2 ** 30, pressure: 'normal', ...o });

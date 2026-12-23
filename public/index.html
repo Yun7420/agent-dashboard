@@ -118,13 +118,13 @@
     <div class="lock-list"><b>Locked sessions</b><small>Removing one needs the lock password. Forgot it? Reset from this Mac's terminal: <code>agent-dashboard lock reset</code></small><ul id="lock-list"></ul><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
   </div>
 </dialog>
-<!-- 터미널 창(28-term.js): 조직도 카드 → 그 세션의 진짜 tmux 화면 -->
-<dialog id="term-view" class="modal full" aria-labelledby="tv-t">
-  <div class="modal-h"><h3 id="tv-t"></h3><span class="win-load" id="tv-load" tabindex="0" data-tip="" hidden></span><small id="tv-note" role="status"></small><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <div class="modal-b"><div id="tv-b"></div></div>
+<!-- 터미널 창(29-term-split.js): 조직도 카드 → 그 세션의 진짜 tmux 화면. 칸(1 · 2 · 4)은 js 가 만든다 -->
+<dialog id="term-view" class="modal full one" aria-label="Terminal">
+  <div class="tv-bar"><span class="seg" id="tv-n" role="group" aria-label="Panes"><button type="button" class="tab" data-n="1" aria-label="1 pane" title="1 pane">1</button><button type="button" class="tab" data-n="2" aria-label="2 panes" title="2 panes">2</button><button type="button" class="tab" data-n="4" aria-label="4 panes" title="4 panes">4</button></span><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div id="tv-panes"></div>
 </dialog>
 <!-- 읽기 창(06-history.js select): 터미널로 열 수 없는 세션(끝남 · tmux 밖)과 검색 결과의 대화 기록 — 터미널 창과 같은 틀, 입력 칸 없음.
-     ⋯ 메뉴의 제자리는 여기 — 터미널 창이 열려 있는 동안만 그 머리로 옮겨 간다(28-term.js) -->
+     ⋯ 메뉴의 제자리는 여기 — 터미널 창이 열려 있는 동안만 누른 칸의 머리로 옮겨 간다(29-term-split.js) -->
 <dialog id="read-view" class="modal full" aria-labelledby="rv-t">
   <div class="modal-h"><h3 id="rv-t"></h3><span class="win-load" id="rv-load" tabindex="0" data-tip="" hidden></span><small id="rv-note"></small>
     <span class="info-wrap">
@@ -335,5 +335,6 @@
 <script src="/js/26-rules.js"></script>
 <script src="/js/27-term-esc.js"></script>
 <script src="/js/28-term.js"></script>
+<script src="/js/29-term-split.js"></script>
 </body>
 </html>

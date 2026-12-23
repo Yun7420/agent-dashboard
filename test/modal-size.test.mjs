@@ -6,7 +6,9 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync('public/index.html', 'utf8');
 const css = fs.readdirSync('public/css').map((f) => fs.readFileSync(`public/css/${f}`, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-const dialogs = [...html.matchAll(/<dialog id="([^"]+)"[^>]*>([\s\S]*?)<\/dialog>/g)];
+// 터미널 창의 머리 · 본문은 칸마다 js 가 만든다(29-term-split.js) — 칸 하나를 넣어 같은 규칙으로 본다
+const pane = fs.readFileSync('public/js/29-term-split.js', 'utf8').match(/el\.innerHTML = `(.*)`;/)[1];
+const dialogs = [...html.replace('<div id="tv-panes"></div>', pane).matchAll(/<dialog id="([^"]+)"[^>]*>([\s\S]*?)<\/dialog>/g)];
 
 test('모든 창에 본문(.modal-b) 하나 — 머리 · 아래 단추 줄은 그 밖', () => {
   assert.ok(dialogs.length >= 10);

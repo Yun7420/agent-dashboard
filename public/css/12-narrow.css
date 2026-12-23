@@ -14,6 +14,7 @@
 @media (max-width: 860px) {
   body { --aw: 64px; grid-template-rows: 56px 1fr; }
   aside { display: block; }
+  #tv-n { display: none; } /* 터미널 창은 1칸만 */
   #closed-btn { display: none; } /* 서랍의 「종료」 탭이 같은 일을 한다 */
   header { gap: var(--sp-2); padding: 0 var(--sp-3); } /* 오른쪽은 --bar-pad 와 같은 12 */
   .brand h1 span { display: none; }

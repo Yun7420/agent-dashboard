@@ -108,7 +108,7 @@ const forgotShow = (on) => { $('#lock-reset').hidden = !on; $('#lock-forgot').se
 $('#lock-forgot').addEventListener('click', () => forgotShow($('#lock-reset').hidden));
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
 function lockShut(key) {
-  if (termKey === key) $('#term-view').close();
+  window.dispatchEvent(new CustomEvent('session-shut', { detail: key })); // 터미널 창은 그 칸만(29-term-split.js)
   if (selected === key) closeRead();
 }
 async function relock(key) {

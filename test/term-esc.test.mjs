@@ -9,10 +9,10 @@ function open(status = 'working') {
   const note = { textContent: '' }, timers = new Map();
   let n = 0;
   const { run, ctx } = loadFront(['27-term-esc.js'], browserStub({
-    $: () => note, state: { sessions: [{ key: 'a', status }, { key: 'b', status: 'working' }] },
+    state: { sessions: [{ key: 'a', status }, { key: 'b', status: 'working' }] },
     setTimeout: (f, ms) => { assert.equal(ms, 2000); timers.set(++n, f); return n; }, clearTimeout: (id) => timers.delete(id),
   }));
-  const me = (key) => { ctx.term = { key }; };
+  const me = (key) => { ctx.term = { key, note }; };
   me('a');
   const esc = (repeat = false) => { ctx.term.repeat = repeat; return run('termEsc(term)'); };
   return { esc, note, me, ctx, late: () => { for (const [id, f] of [...timers]) { timers.delete(id); f(); } } };
