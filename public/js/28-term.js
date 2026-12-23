@@ -74,7 +74,7 @@ async function openTermView(key) {
   const css = getComputedStyle(document.documentElement), color = (n) => css.getPropertyValue(n).trim();
   const x = new Terminal({
     fontSize: TERM_FONT, fontFamily: color('--term-font'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
-    theme: { background: color('--term-bg'), foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
+    theme: { background: `${color('--term-bg')}00`, foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
   });
   const me = term = { key, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };
   x.open($('#tv-b'));

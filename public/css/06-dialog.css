@@ -12,11 +12,11 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
    114% 부터는 굵은 글자의 윗획이 줄(15px)에 잘린다. 받아 오는 글꼴이 아니라 깔린 것(local) — 없으면 전처럼 보인다 */
 @font-face { font-family: 'Term Hangul'; font-weight: 400; src: local('AppleSDGothicNeo-Regular'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
 @font-face { font-family: 'Term Hangul'; font-weight: 700; src: local('AppleSDGothicNeo-Bold'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
-dialog.modal.full { width: 96vw; height: 92dvh; max-width: none; max-height: none; padding: var(--sp-3); }
+dialog.modal.full { width: 96vw; height: 92dvh; max-width: none; max-height: none; padding: var(--sp-3); background: var(--win-bg); backdrop-filter: var(--win-blur); }
 .modal.full .modal-h { margin-bottom: var(--sp-2); justify-content: flex-start; }
 .modal.full .modal-h h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
 .modal.full .modal-h small { flex: 1; color: var(--faint); font-size: var(--fs-sm); }
-.modal.full .modal-b { flex: 1; overflow: auto; margin: 0; padding: var(--sp-2); border-radius: 8px; background: var(--term-bg); } #tv-b { height: 100%; }
+.modal.full .modal-b { flex: 1; overflow: auto; margin: 0; padding: var(--sp-2); } #tv-b { height: 100%; } #tv-b .xterm-viewport { background: none; }
 /* 창 크기 한 규칙(12-11 — 설정 창 · 시작 안내가 화면 밖까지 늘어났다): 폭은 보통 520 · 넓음(.wide) 760 두 단계, 높이는 화면 80% 까지.
    넘치면 본문(.modal-b)만 스크롤하고 머리(제목 · ✕) · 아래 단추 줄은 늘 보인다. 좌우 2px 는 본문 끝 단추의 초점 테두리가 잘리지 않게 */
 dialog[open] { display: flex; flex-direction: column; max-height: 80dvh; }
