@@ -29,7 +29,7 @@ import { detectEditors, openDir, openFile, detectTerminals, openTerminal } from 
 import { UPLOAD_DIR, UPLOAD_MAX } from './lib/uploads.mjs';
 import { sendText, sendJson, friendly, logPath, logTime, SECURITY_HEADERS } from './lib/respond.mjs';
 import { isObject } from './lib/validate.mjs';
-import { DATA_DIR, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
+import { DATA_DIR, TRY, dirOf, isInside, tildify, tokenFiles } from './lib/paths.mjs';
 import { loadToken } from './lib/token.mjs';
 import { createAuth, loginUrl, SESSION_MS } from './lib/auth.mjs';
 import { openOnStart } from './lib/login-open.mjs';
@@ -57,7 +57,7 @@ const ROOT = dirOf(import.meta.url); // 저장소(패키지) 폴더 — 공백 �
 const { file: TOKEN_FILE, legacy: TOKEN_LEGACY } = tokenFiles(ROOT);
 const { token: TOKEN, createdNow: TOKEN_CREATED_NOW, migrated: TOKEN_MIGRATED } = loadToken({ file: TOKEN_FILE, legacy: TOKEN_LEGACY });
 if (TOKEN_MIGRATED) termLog(`토큰을 새 자리로 옮겼어요 → ${TOKEN_FILE} (저장소 폴더의 옛 파일은 지움)`);
-const OPEN_CMD = withPort(process.env.DASHBOARD_OPEN_CMD || 'node bin/agent-dashboard.mjs open', PORT); // 로그인 링크를 다시 여는 명령(켠 방법 · 포트에 맞게, lib/launch.mjs)
+const OPEN_CMD = withPort(process.env.DASHBOARD_OPEN_CMD || 'node bin/agent-dashboard.mjs open', PORT, TRY); // 로그인 링크를 다시 여는 명령(켠 방법 · 포트에 맞게, lib/launch.mjs)
 const auth = createAuth({ token: TOKEN, port: PORT, openCmd: OPEN_CMD });
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -94,7 +94,7 @@ const env = createEnvCheck({
   usageEnabled: () => usage.usageEnabled(), bridgeNode: () => usage.bridgeNode(),
   tokenInfo: () => ({ createdNow: TOKEN_CREATED_NOW, path: tildify(TOKEN_FILE), createdAt: fs.statSync(TOKEN_FILE, { throwIfNoEntry: false })?.birthtime.toISOString() ?? null, /* 토큰 파일을 지웠어도 환경 점검이 500 으로 죽지 않게 */ openCmd: OPEN_CMD, loginDays: SESSION_MS / 86400_000 }),
   detectEditors, detectTerminals, dialogIssues, unknownStatuses, formatIssues,
-  update: createUpdateCheck({ demo: DEMO }), // 새 버전 알림 — 밖으로 여는 유일한 연결(하루 한 번 npm 에 버전 번호만, 데모 · 시험 · 끄기 변수면 0)
+  update: createUpdateCheck({ demo: DEMO || TRY }), // 새 버전 알림 — 밖으로 여는 유일한 연결(하루 한 번 npm 에 버전 번호만, 데모 · 시험 · 끄기 변수면 0)
 });
 const { checkEnv } = env;
 
@@ -115,7 +115,7 @@ const feed = createLiveFeed({ view: lock.view, // 밖으로(SSE) 보내는 판 �
   buildState,
   afterBuild(latest) {
     notify.tick(lock.forNotify(latest.sessions)); // 잠긴 세션 알림은 「잠긴 세션」으로만
-    if (!DEMO) {
+    if (!DEMO && !TRY) { // 시험용은 복구 목록을 만들지도 쓰지도 않는다(쓰던 쪽이 한다)
       latest.restore = restoreCandidates(liveIdSet()).map((e) => ({ id: e.id, title: e.title, cwd: e.cwd }));
       saveSnapshot(latest.sessions);
       const def = defaultAlias();
@@ -250,7 +250,7 @@ function serveStatic(req, res, url) {
   if (!isInside(PUBLIC_DIR, file) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return void sendText(res, 404, '없는 파일이에요'); // 「public-other」 같은 옆 폴더는 안 됨
   const head = { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
   // 뼈대에는 로그인 여부 · 다시 여는 명령을 적어 준다 — 로그인 전이면 화면이 요청 없이 바로 안내(콘솔에 403 이 남지 않게, lib/launch.mjs)
-  if (url.pathname === '/') return void res.writeHead(200, head).end(markIndex(fs.readFileSync(file, 'utf8'), { loggedIn: auth.loggedIn(req), openCmd: OPEN_CMD }));
+  if (url.pathname === '/') return void res.writeHead(200, head).end(markIndex(fs.readFileSync(file, 'utf8'), { loggedIn: auth.loggedIn(req), openCmd: OPEN_CMD, trial: TRY }));
   const stream = fs.createReadStream(file);
   stream.on('open', () => { res.writeHead(200, head); stream.pipe(res); });
   stream.on('error', (e) => { // 읽는 사이 지워진 파일 등 — 응답만 정리하고 서버는 계속
@@ -277,7 +277,7 @@ cleanOldShare({ log: termLog }).catch(() => {});
 server.listen(PORT, '127.0.0.1', () => {
   // localhost 는 [::1] 로도 가므로, 다른 프로그램이 [::1]:포트 를 쓰고 있으면 켜지 않고 끝낸다 — 그대로 켜면 열린 탭이 그쪽에
   // 로그인 쿠키를 보낼 수 있다(보안 검토 2026-11-18). IPv6 가 없는 Mac(EADDRNOTAVAIL 등)은 이유만 남기고 127.0.0.1 로 계속. 링크는 그 뒤에
-  const link = () => (termLog(`Agent Dashboard${DEMO ? ' (데모 모드)' : ''} → http://localhost:${PORT}\n로그인 링크(10분) — 나중엔 「${OPEN_CMD}」:\n${loginUrl({ token: TOKEN, port: PORT })}`), openOnStart({ token: TOKEN, port: PORT, demo: DEMO, log: termLog })); // 링크는 줄 맨 앞 한 줄로(두 줄로 넘어가면 눌렀을 때 잘림) · 터미널에서 켰으면 브라우저도(lib/login-open.mjs)
+  const link = () => (termLog(`Agent Dashboard${DEMO ? ' (데모 모드)' : TRY ? ' (시험용)' : ''} → http://localhost:${PORT}\n로그인 링크(10분) — 나중엔 「${OPEN_CMD}」:\n${loginUrl({ token: TOKEN, port: PORT })}`), openOnStart({ token: TOKEN, port: PORT, demo: DEMO, log: termLog })); // 링크는 줄 맨 앞 한 줄로(두 줄로 넘어가면 눌렀을 때 잘림) · 터미널에서 켰으면 브라우저도(lib/login-open.mjs)
   server6.once('listening', link).once('error', (e) => {
     if (e.code !== 'EADDRINUSE') return void (termErr(`[::1]:${PORT} 은 열지 못했어요(${e.code ?? e.message}) — 127.0.0.1 로만 받아요`), link());
     termErr('서버를 열지 못했어요:', `다른 프로그램이 [::1]:${PORT} 를 쓰고 있어요 — 그대로 켜면 열린 탭이 그쪽에 로그인 쿠키를 보낼 수 있어요. 그 프로그램을 끄고 다시 켜 주세요`);
@@ -289,7 +289,7 @@ server.listen(PORT, '127.0.0.1', () => {
   env.update.start(termLog); // 켜기를 기다리게 하지 않는다(새 판이 있을 때만 로그 한 줄, lib/update-check.mjs)
   feed.start();
   if (!DEMO) {
-    startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
+    startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: TRY ? path.join(DATA_DIR, 'status') : STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
     // 사용 한도가 켜져 있으면 다리 복사본을 패키지의 최신으로 맞추고, 옛 경로 등록은 새 경로로(꺼져 있으면 아무것도 안 함)
     try {
       const b = usage.sync();

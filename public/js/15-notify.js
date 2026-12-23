@@ -52,9 +52,12 @@ $('#np-test').addEventListener('click', async () => {
   } catch (err) { toast(err.message); }
 });
 if (!loginShown) loadNotifyCfg(); // 로그인 전이면 부르지 않는다(403 이 콘솔에 남지 않게)
+// 탭 제목: 시험용으로 켠 서버(DASHBOARD_TRY)면 앞에 표시 — 쓰던 대시보드 탭과 헷갈리지 않게
+const APP_NAME = `${document.documentElement?.dataset?.try === undefined ? '' : `${t('Trial')} · `}Agent Dashboard`;
+document.title = APP_NAME;
 function notifyChanges(prevSessions, next) {
   const waiting = next.filter((s) => s.status === 'waiting').length;
-  document.title = waiting ? `(${waiting}) ${t('Needs approval')} · Agent Dashboard` : 'Agent Dashboard';
+  document.title = waiting ? `(${waiting}) ${t('Needs approval')} · ${APP_NAME}` : APP_NAME;
   const before = new Map((prevSessions || []).map((s) => [s.key, s]));
   for (const s of next) {
     const p = before.get(s.key);

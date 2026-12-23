@@ -6,6 +6,7 @@ const KO_UI = {
   "In any terminal, run \"{cmd}\" to reopen it in this browser": "아무 터미널에서 「{cmd}」을 실행하면 이 브라우저에 다시 열려요",
   "Background task": "백그라운드 작업",
   "Needs approval": "승인 필요",
+  "Trial": "시험용",
   "{n}s ago": "{n}초 전",
   "{n}m ago": "{n}분 전",
   "{n}h ago": "{n}시간 전",
