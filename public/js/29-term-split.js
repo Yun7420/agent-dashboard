@@ -42,7 +42,7 @@ function paneOn(p, focus = false) {
 // 이 칸의 터미널을 켠다. start 를 끄면 켜지 않고 잠긴 단추만(방금 잠겼다)
 function paneSet(p, start = true) {
   const had = paneHeld(p);
-  tipHide();
+  paneStill();
   if (p.term) termStop(p.term);
   p.term = null;
   forget(p.body); p.body.replaceChildren();
@@ -53,6 +53,8 @@ function paneSet(p, start = true) {
 }
 // 키보드가 이 칸에 있나 — 저절로 끝난 터미널은 이미 지워져 초점이 없다
 const paneHeld = (p, at = document.activeElement) => p.el.contains(at) || (panes[paneAt] === p && (!at || at === document.body));
+// 칸이 바뀌기 직전: 붙을 자리를 잃는 말풍선을 닫고, 하던 끌기를 그만둔다(30-term-drag.js)
+const paneStill = () => { tipHide(); window.dispatchEvent(new CustomEvent('pane-still')); };
 const paneDrop = (p) => paneLay(panes.filter((v) => v !== p).map((v) => v.key));
 // 터미널이 저절로 끝났다(28-term.js): 그 칸만
 function paneOver(p, why, text) {
@@ -65,7 +67,7 @@ function paneOver(p, why, text) {
 // 칸을 이 세션들로, 이 차례로. 남는 칸은 다시 연결하지 않고, 빠지는 칸은 보기만 끊고 뒤 칸이 당겨 온다. 하나도 없으면 닫는다
 function paneLay(keys) {
   if (!keys.length) { closeTermView(); return; }
-  tipHide(); // 붙어 있던 자리가 지워지거나 옮겨지면 눌러 둔 말풍선만 남는다
+  paneStill();
   const box = $('#tv-panes'), on = panes[paneAt], was = panes.filter((p) => keys.includes(p.key)).map((p) => [p, p.el.getBoundingClientRect()]);
   const gone = panes.filter((p) => !keys.includes(p.key)), held = gone.some((p) => paneHeld(p)), next = keys.map((key) => panes.find((p) => p.key === key) ?? paneMake(key));
   if (gone.includes(on)) termMenu(null);
@@ -83,15 +85,19 @@ function paneLay(keys) {
   pref.termSplit = panes.length > 1 ? keys : []; // 하나면 누른 세션만 여니 기억할 것이 없다
   savePref();
 }
-// 있던 자리에서 새 자리로 미끄러진다. 터미널 크기는 다 움직인 뒤 한 번만 맞춘다(그 사이 또 바꾸면 마지막 것만)
+// 있던 자리에서 새 자리로 미끄러진다. 터미널 크기는 다 움직인 뒤, 크기가 바뀐 칸만 한 번 맞춘다(그 사이 또 바꾸면 마지막 것만)
 function paneMove(was) {
-  const go = reduceMotion.matches ? [] : was.map(([p, a]) => {
+  const go = was.map(([p, a]) => {
     p.move?.cancel();
+    p.el.style.transform = ''; // 끌던 칸은 놓은 자리(a)에서 미끄러진다
     const b = p.el.getBoundingClientRect();
+    p.el.classList.remove('lift');
+    if (Math.hypot(a.width - b.width, a.height - b.height) >= 1) p.resized = true; // 반올림 차이는 아니다
+    if (reduceMotion.matches) return null;
     p.move = p.el.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
     return p.move.finished;
   });
-  Promise.all(go).then(() => { for (const [p] of was) if (p.term) termFit(p.term); }, () => {}); // 막 켠 칸은 연결된 뒤 스스로 맞춘다(먼저 보내면 409)
+  Promise.all(go).then(() => { for (const [p] of was) if (p.resized && p.term) { p.resized = false; termFit(p.term); } }, () => {}); // 막 켠 칸은 연결된 뒤 스스로 맞춘다(먼저 보내면 409)
 }
 
 // ---------- 그리기 ----------
@@ -163,7 +169,7 @@ async function openTermView(key, add) {
 function closeTermView() {
   if (!panes.length) return;
   paneBack = panes[paneAt]?.key ?? paneBack;
-  termMenu(null); tipHide();
+  termMenu(null); paneStill();
   for (const p of panes.splice(0)) { if (p.term) termStop(p.term); p.el.remove(); }
   if (pickDlg.open) pickDlg.close();
   if (termDlg.open) termDlg.close();

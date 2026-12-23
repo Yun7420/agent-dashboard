@@ -86,6 +86,7 @@ const KO_PAGE = {
   "Choose a session": "세션 고르기",
   "Add session": "세션 추가",
   "Close all": "모두 닫기",
+  "Make tall": "길게 보기",
   "Language": "언어",
   "At first it follows the browser language": "처음엔 브라우저 언어를 따라가요",
   "Approval": "승인 필요",

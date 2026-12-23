@@ -62,7 +62,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pulse, .spinner, .node.bump rect, .node .water.moving, .node .water-top.moving { animation: none !important; }
   .spot { display: none; } /* 바탕 스포트라이트 없음 — 점 격자만 */
-  #term-view #tv-panes .pane { transform: none !important; } #term-view::after { display: none; } /* 터미널 창의 ＋ 는 밀림 없이 글자만 */
+  #term-view #tv-panes .pane:not(.lift) { transform: none !important; } #term-view::after { display: none; } /* 터미널 창의 ＋ 는 밀림 없이 글자만 */
   body.aside-peek aside { animation: none; } /* 목록 서랍은 미끄러지지 않고 바로 */
   *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
 }

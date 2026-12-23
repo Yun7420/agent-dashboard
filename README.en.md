@@ -233,7 +233,7 @@ A session already running in a terminal has no official way to receive input fro
   - **Esc goes to the session** — close the window with ✕. While the session is **working you have to press it twice within 2 seconds** (the first press only shows a note), so you don't stop a task by accident
   - Pasting (⌘V) goes in as one piece (up to 64KB at a time). Paste a **screenshot or file** and it is saved to `~/.agent-dashboard/uploads/` on this Mac and its path is typed into the terminal (up to 25MB)
   - The size follows the window. If the same session is also attached in another terminal, it follows that size; with two tabs open, the last one you used. A dropped connection reattaches by itself
-  - **Split view** — add sessions one at a time with the + (Add session) at the right of the window, up to four. With three, the first window stays tall on the left; the fourth goes below it. Close one with ✕ and the rest fill the space; ⋯ → Close all closes them together (the sessions keep running). Only the window you clicked (bright border) gets your keys, and this browser remembers which sessions were open together. Locked sessions ask for the password first, and narrow screens show one
+  - **Split view** — add sessions one at a time with the + (Add session) at the right of the window, up to four. With three, the first window stays tall on the left; the fourth goes below it. Drag a window by its header onto another to swap the two; with three, ⋯ → Make tall does it too. Close one with ✕ and the rest fill the space; ⋯ → Close all closes them together (the sessions keep running). Only the window you clicked (bright border) gets your keys, and this browser remembers which sessions were open together. Locked sessions ask for the password first, and narrow screens show one
   - Closing a pane or the window leaves the session running
 - **Read window** (sessions outside tmux · ended sessions · search results): past prompts and answers, with "Show earlier" at the top. A faint label above each prompt says who sent it — "You" for yours, "↙ sender" for a message from another session (SendMessage)
   - View-only and ended sessions have **"Reopen"** at the bottom. For a running one the button turns on once you close it in its original terminal; once reopened, this window turns into the terminal
@@ -358,7 +358,7 @@ agent-dashboard/
 ├─ public/             # UI (vanilla HTML/CSS/JS, no build)
 │  ├─ index.html       # structure (no token — login is a cookie)
 │  ├─ css/00-base.css ~ 12-narrow.css   # styles, one file per area, loaded in number order (narrow-screen @media in the last file)
-│  └─ js/00-dict-*.js ~ 29-term-split.js # behavior — UI language (dictionary · t()) · saved settings (00-prefs) · one file per area (list · org chart · history · terminal window · notify · restore · search · today · shortcuts …), loaded in number order
+│  └─ js/00-dict-*.js ~ 30-term-drag.js # behavior — UI language (dictionary · t()) · saved settings (00-prefs) · one file per area (list · org chart · history · terminal window · notify · restore · search · today · shortcuts …), loaded in number order
 └─ test/               # node --test · _helpers (temp folders · starting servers · requests) · fake-bin (fake tmux · claude · ps · lsof · open · osascript)
 ```
 

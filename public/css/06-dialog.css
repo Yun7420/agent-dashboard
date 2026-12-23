@@ -41,6 +41,10 @@ dialog.modal.full { width: 96vw; height: 92dvh; max-width: none; max-height: non
 #tv-add:is(:hover, :focus-visible) span { opacity: 1; }
 #term-view::after { content: ''; position: absolute; inset: 0 -2vw 0 calc(100% - 52px); border: 1px solid var(--border-strong); border-right: none; border-radius: 16px 0 0 16px; background: var(--surface); opacity: 0; transform: translateX(100%); pointer-events: none; transition: transform .2s ease-out, opacity .2s; }
 .pane { transition: transform .2s ease-out; }
+/* 머리를 끌어 자리 바꾸기(30-term-drag.js): 끄는 칸(.lift)은 떠서 마우스를 따라오고, 놓으면 바뀔 칸(.drop)은 테두리가 밝다 */
+#tv-panes:not([data-n="1"]) .modal-h { cursor: grab; user-select: none; touch-action: none; } #tv-panes .info-wrap { cursor: auto; user-select: text; }
+.pane.lift { position: relative; z-index: var(--z-raised); transition: none; box-shadow: var(--shadow-panel); } #tv-panes .pane.lift .modal-h { cursor: grabbing; }
+#tv-panes .pane.drop { border-color: var(--accent-2); }
 #tv-panes:has(#tv-add:is(:hover, :focus-visible)) .pane { transform: translateX(calc(-1 * var(--sp-5))); }
 #term-view:has(#tv-add:is(:hover, :focus-visible))::after { opacity: 1; transform: none; }
 .pane-st { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; }

@@ -18,10 +18,10 @@ function makeEl(doc, up = null) {
     fire(ev, e = {}) { const v = { target: el, defaultPrevented: false, preventDefault() { v.defaultPrevented = true; }, stopPropagation() {}, stopImmediatePropagation() {}, ...e }; for (const f of hear[ev] ?? []) f(v); return v; },
     querySelector(s) { if (!kids.has(s)) kids.set(s, makeEl(doc, el)); return kids.get(s); }, querySelectorAll: () => [],
     contains(o) { for (let v = o; v; v = v.up) if (v === el) return true; return false; },
-    closest: () => null, setAttribute(k, v) { el.attrs[k] = v; }, append(...v) { for (const c of v) el.insertBefore(c, null); },
+    closest: () => null, setPointerCapture() {}, setAttribute(k, v) { el.attrs[k] = v; }, append(...v) { for (const c of v) el.insertBefore(c, null); },
     insertBefore(c, at) { if (c.up) c.up.children.splice(c.up.children.indexOf(c), 1); c.up = el; el.children.splice(at ? el.children.indexOf(at) : el.children.length, 0, c); },
-    getBoundingClientRect: () => { const i = el.up?.children.indexOf(el) ?? 0, n = el.up?.dataset.n ?? 1, w = n > 1 ? 50 : 100, h = n > 2 ? 50 : 100; return { left: (i % 2) * w, top: (i >> 1) * h, width: w, height: h }; },
-    animate(frames) { const a = { from: frames[0].transform, cancel() { a.no(); } }; a.finished = new Promise((ok, no) => { a.end = ok; a.no = no; }); el.moves = [...(el.moves ?? []), a]; if (doc.quick) a.end(); return a; },
+    getBoundingClientRect: () => { const i = el.up?.children.indexOf(el) ?? 0, n = el.up?.dataset.n ?? 1, [dx, dy] = (el.style.transform?.match(/-?\d+/g) ?? [0, 0]).map(Number), width = n > 1 ? 50 : 100, height = n > 3 || (n > 2 && i) ? 50 : 100, left = (i === 1 || i === 2 ? 50 : 0) + dx, top = (i > 1 ? 50 : 0) + dy; return { left, top, width, height, right: left + width, bottom: top + height }; },
+    animate(frames) { const a = { from: frames[0].transform, cancel() { a.no(); }, finish() { a.end(); } }; a.finished = new Promise((ok, no) => { a.end = ok; a.no = no; }); el.moves = [...(el.moves ?? []), a]; if (doc.quick) a.end(); return a; },
     replaceChildren() { el.html = ''; if (el.contains(doc.activeElement) && doc.activeElement !== el) doc.activeElement = null; }, remove() { el.up.children.splice(el.up.children.indexOf(el), 1); if (el.contains(doc.activeElement)) doc.activeElement = null; el.up = null; },
     after(v) { v.at = el; }, focus() { doc.activeElement = el; for (let v = el; v; v = v.up) for (const f of v.hear.focusin ?? []) f({ target: el }); }, close() { el.open = false; el.fire('close'); }, click: () => el.fire('click'),
   };
@@ -45,7 +45,7 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
   }
   const calm = { matches: false }, media = { matches: narrow, addEventListener: (_, f) => { media.change = f; } };
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-lock.js', '02-load.js', '09-attach.js', '27-term-esc.js', '28-term.js'], browserStub({
-    window: { addEventListener: (ev, f) => (wins[ev] ??= []).push(f), dispatchEvent: (e) => { for (const f of wins[e.type] ?? []) f(e); } }, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o.detail; } },
+    window: { addEventListener: (ev, f) => (wins[ev] ??= []).push(f), dispatchEvent: (e) => { for (const f of wins[e.type] ?? []) f(e); } }, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o?.detail; } },
     document: doc, matchMedia: () => media, reduceMotion: calm, Terminal, TextEncoder, atob, getComputedStyle: () => ({ getPropertyValue: () => '#000' }), setTimeout, clearTimeout,
     tipHide: () => { ctx.tips += 1; }, menuHide() {}, renderInfo() {}, renderLock() {}, focusCard: (k) => did.push(['card', k]), closeRead() {}, select: (k) => did.push(['read', k]),
     askUnlock: (s) => { if (s) did.push(['password', s.key]); }, lockGone: (k) => ctx.lock(k), lockLost: (k) => did.push(['lost', k]), loginNeeded: () => did.push(['login']), connect() {},
@@ -54,7 +54,7 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
   ctx.fits = 0; ctx.tips = 0;
   ctx.lock = (k) => { Object.assign(run('state').sessions.find((s) => s.key === k), { locked: true, unlockedView: false }); };
   run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
-  run(readFront('29-term-split.js'));
+  run(readFront('29-term-split.js')); run(readFront('30-term-drag.js'));
   const v = {
     run, ctx, sent, did, doc, $, xs, media, calm, dlg: $('#term-view'),
     tell: (ev, detail) => { for (const f of wins[ev] ?? []) f({ detail }); },
@@ -306,8 +306,8 @@ test('칸이 당겨질 때 있던 자리에서 미끄러지고, 터미널 크기
   await v.open('a'); v.doc.quick = false;
   v.ctx.fits = 0;
   const c = v.pane(2).el;
-  v.pane(0).x.fire('click'); // c: 왼쪽 아래 → 오른쪽 위
-  assert.equal(c.moves.at(-1).from, 'translate(-50px, 50px) scale(1, 1)');
+  v.pane(0).x.fire('click'); // c: 오른쪽 아래 → 오른쪽 위
+  assert.equal(c.moves.at(-1).from, 'translate(0px, 50px) scale(1, 1)');
   v.pane(2).x.fire('click'); v.pane(0).x.fire('click'); // 움직이는 중에 또
   await settle();
   assert.deepEqual([v.keys(), v.ctx.fits, c.moves.length], [['c'], 0, 3]);
@@ -339,4 +339,89 @@ test('말풍선: 칸이 빠지거나 옮겨지거나 잠기거나 창이 닫히�
   assert.doesNotMatch(html, /\btitle=/);
   assert.match(html, /aria-label="더 보기"[\s\S]*aria-label="닫기"/);
   assert.doesNotMatch(readFront('../index.html').match(/<button[^>]*id="more-btn"[^>]*>/)[0], /title=/);
+});
+
+// ---------- 머리를 끌어 자리 바꾸기(30-term-drag.js) ----------
+// 가짜 화면의 자리: A(0,0) B(50,0) C(50,50) D(0,50). 잡는 곳은 그 칸의 머리, on 은 머리 안에서 실제로 눌린 것
+function hand(v) {
+  const box = v.$('#tv-panes'), send = (type, x, y, e) => box.fire(type, { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y, ...e });
+  return {
+    down(key, x, y, on = null, e = {}) { const p = v.pane(v.keys().indexOf(key)), head = p.el.querySelector('.modal-h'); p.el.fire('pointerdown'); send('pointerdown', x, y, { target: { closest: (q) => (q === '.modal-h' ? head : on) }, ...e }); return p; },
+    move: (x, y) => send('pointermove', x, y), up: () => send('pointerup', 0, 0), cancel: () => send('pointercancel', 0, 0),
+    key(e) { const k = { key: 'Escape', repeat: false, stopped: false, preventDefault() {}, stopImmediatePropagation() { k.stopped = true; }, ...e }; v.run('window').dispatchEvent({ type: 'keydown', ...k, stopImmediatePropagation() { k.stopped = true; } }); return k.stopped; },
+  };
+}
+const four = async (split = ['a', 'b', 'c', 'd']) => { const v = await screen({ split }); await v.open(split[0]); await v.take(); v.ctx.fits = 0; return [v, hand(v)]; };
+
+test('끌기: 다른 칸에 놓으면 둘만 맞바꾼다 — 다시 연결하지 않고, 누른 칸 · 초점이 따라가고, 차례를 기억한다', async () => {
+  const [v, h] = await four();
+  const p = h.down('a', 10, 5); h.move(60, 65);
+  assert.deepEqual([p.el.style.transform, p.el.classList.contains('lift'), v.pane(2).el.classList.contains('drop'), v.pane(1).el.classList.contains('drop')], ['translate(50px, 60px)', true, true, false]);
+  h.up();
+  assert.deepEqual([v.keys(), v.at(), v.saved(), await v.take(), v.doc.activeElement === v.term('a').x.area], [['c', 'b', 'a', 'd'], 2, ['c', 'b', 'a', 'd'], [], true]);
+  assert.deepEqual([p.el.style.transform, p.el.classList.contains('lift'), v.pane(0).el.classList.contains('drop')], ['', false, false]);
+  assert.equal(p.el.moves.at(-1).from, 'translate(0px, 10px) scale(1, 1)'); // 놓은 자리에서 미끄러진다
+  assert.equal(v.ctx.fits, 0); // 4칸은 크기가 모두 같다
+});
+
+test('끌기: 3칸은 길이가 바뀐 두 칸만, 다 움직인 뒤 한 번 크기를 맞춘다 · 「동작 줄이기」면 미끄러짐 없이', async () => {
+  const [v, h] = await four(['a', 'b', 'c']);
+  v.doc.quick = false;
+  const sized = []; v.ctx.fitted = (k) => sized.push(k); v.run('{ const f = termFit; termFit = (me) => { fitted(me.key); return f(me); }; }');
+  const a = h.down('a', 10, 5); h.move(60, 65); h.up(); await settle();
+  assert.deepEqual([v.keys(), sized], [['c', 'b', 'a'], []]);
+  for (const p of [0, 1, 2]) v.pane(p).el.moves.at(-1).end(); await settle();
+  assert.deepEqual(sized.splice(0).sort(), ['a', 'c']);
+  v.calm.matches = true;
+  const n = a.el.moves.length;
+  h.down('a', 60, 55); h.move(10, 5); h.up(); await settle();
+  assert.deepEqual([v.keys(), a.el.moves.length, sized.sort()], [['a', 'b', 'c'], n, ['a', 'c']]);
+});
+
+test('끌기를 그만둠: 칸 밖 · 제자리 · pointercancel · 창 초점 잃음 · Esc 면 원래대로 — 그 Esc 는 터미널로 가지 않는다', async () => {
+  const [v, h] = await four();
+  const ends = { outside: () => { h.move(500, 500); h.up(); }, self: () => { h.move(20, 20); h.up(); }, cancel: () => h.cancel(), blur: () => v.tell('blur'), esc: () => assert.equal(h.key(), true) };
+  for (const [why, end] of Object.entries(ends)) {
+    const p = h.down('a', 10, 5); h.move(60, 65); end(); h.up();
+    assert.deepEqual([v.keys(), p.el.style.transform, p.el.classList.contains('lift'), v.pane(2).el.classList.contains('drop'), v.run('drag')], [['a', 'b', 'c', 'd'], '', false, false, null], why);
+  }
+  assert.deepEqual([h.key({ repeat: true }), h.key(), h.key({ repeat: true })], [true, false, false]); // 꾹 누른 나머지까지만 막고, 다음 Esc 는 세션으로
+  assert.deepEqual(await v.take(), []);
+});
+
+test('끌기가 아닌 것: 5px 전에 놓기 · 단추 · 말풍선 자리에서 시작 · 오른쪽 단추 · 1칸', async () => {
+  const [v, h] = await four();
+  const still = (p) => assert.deepEqual([p.el.style.transform ?? '', p.el.classList.contains('lift'), v.keys()], ['', false, ['a', 'b', 'c', 'd']]);
+  const b = h.down('b', 60, 5); h.move(63, 8); still(b); h.up(); assert.equal(v.at(), 1);
+  still((() => { const p = h.down('a', 10, 5, {}); h.move(60, 65); h.up(); return p; })());
+  still((() => { const p = h.down('a', 10, 5, null, { button: 2 }); h.move(60, 65); h.up(); return p; })());
+  const js = readFront('30-term-drag.js');
+  assert.ok(js.includes("closest('button, .info-wrap, [data-tip]')"));
+  const one = await screen(); await one.open('a');
+  const o = hand(one), p = o.down('a', 10, 5); o.move(60, 65);
+  assert.equal(p.el.classList.contains('lift'), false);
+});
+
+test('끄는 중에 칸이 빠지거나 잠기거나 창이 닫히면 끌기를 그만둔다 · 잠긴 칸도 옮긴다', async () => {
+  const [v, h] = await four();
+  h.down('a', 10, 5); h.move(60, 65);
+  v.tell('live-term', { key: 'c', t: 'end', why: 'gone' }); await settle(); h.up();
+  assert.deepEqual([v.keys(), v.run('drag')], [['a', 'b', 'd'], null]);
+  h.down('a', 10, 5); h.move(60, 5);
+  v.ctx.lock('b'); v.tell('session-shut', 'b'); h.up();
+  assert.deepEqual([v.keys(), v.live(), v.run('drag')], [['a', 'b', 'd'], ['a', null, 'd'], null]);
+  h.down('b', 60, 5); h.move(10, 5); h.up();
+  assert.deepEqual([v.keys(), v.live()], [['b', 'a', 'd'], [null, 'a', 'd']]);
+  h.down('a', 60, 5); h.move(10, 5); v.dlg.close(); h.up();
+  assert.deepEqual([v.keys(), v.run('drag'), v.saved()], [[], null, ['b', 'a', 'd']]);
+});
+
+test('길게 보기: 3칸일 때 긴 자리가 아닌 칸의 ⋯ 에만 — 첫 칸과 맞바꾼다', async () => {
+  const [v] = await four(['a', 'b', 'c']);
+  const shown = (i) => { v.pane(i).el.fire('pointerdown'); v.$('#more-btn').fire('click'); return !v.$('#make-tall').hidden; };
+  assert.deepEqual([shown(0), shown(1), shown(2)], [false, true, true]);
+  v.$('#make-tall').fire('click');
+  assert.deepEqual([v.keys(), v.at(), v.saved(), await v.take()], [['c', 'b', 'a'], 0, ['c', 'b', 'a'], []]);
+  await v.add('d');
+  assert.deepEqual([shown(1), shown(0)], [false, false]);
 });
