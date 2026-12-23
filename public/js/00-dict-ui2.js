@@ -24,7 +24,7 @@ const KO_UI2 = {
   "A prompt is open. Approve or reject it before closing.": "선택 창이 떠 있어요. 먼저 승인/거절한 뒤 닫을 수 있어요.",
   "Sends <code>/exit</code> to the session to end it normally. Running loops · background tasks stop too.": "세션에 <code>/exit</code> 를 보내 정상 종료해요. 돌고 있는 루프·백그라운드 작업도 같이 멈춰요.",
   "The conversation log stays, so you can reopen it later with {cmd}.": "대화 기록은 남아서 나중에 {cmd} 로 다시 열 수 있어요.",
-  "If a loop is running, Claude shows a confirm prompt → choose in the approval panel.": "루프가 있으면 Claude 가 확인 창을 띄워요 → 승인 패널에서 고르세요.",
+  "If a loop is running, Claude shows a confirm prompt → choose in the terminal window.": "루프가 있으면 Claude 가 확인 창을 띄워요 → 터미널 창에서 고르세요.",
   "End command sent": "종료 명령을 보냈어요",
   "Agent started. It shows up in the list in a few seconds": "에이전트를 실행했어요. 몇 초 뒤 목록에 나타나요",
   "Could not deliver the first message, so it is back in the input — check and send it": "첫 메시지를 넣지 못해 입력 칸에 돌려놨어요 — 확인하고 보내 주세요",

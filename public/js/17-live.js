@@ -54,6 +54,7 @@ function connect() {
     renderRestore();
     finishBoot();
     render();
+    window.dispatchEvent(new Event('live-state')); // 터미널 창의 제목 · 세션 정보(28-term.js)
     if (pendingSelect && state.sessions.some((s) => s.key === pendingSelect)) { const k = pendingSelect; pendingSelect = null; openSession(k); }
     else if (newPrompt) reloadLog(selected); // 기록만(render() 가 목록 · 조직도 · 패널 머리를 이미 그렸다)
   };

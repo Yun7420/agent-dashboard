@@ -84,7 +84,7 @@ test('틱: 고른 세션의 새 요청 · 답 끝남 → 기록만 다시(reload
   let es = null;
   const el = { hidden: true, innerHTML: '', title: '', textContent: '', addEventListener() {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, dataset: {} };
   const { run } = loadFront(['01-core.js', '17-live.js'], browserStub({
-    document: { querySelector: () => el, hidden: true }, window: { addEventListener() {} },
+    document: { querySelector: () => el, hidden: true }, window: { addEventListener() {}, dispatchEvent() {} }, Event,
     EventSource: class { constructor() { es = this; } close() {} addEventListener() {} },
     render: () => calls.push('render'), select: (k) => calls.push(`select ${k}`), reloadLog: (k) => calls.push(`reload ${k}`),
     notifyChanges() {}, pruneDrafts() {}, restoreFirstPrompts() {}, renderRestore() {}, unhideLive: () => false, finishBoot() {}, updateAgo() {}, pendingSelect: null,

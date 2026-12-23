@@ -8,8 +8,9 @@ const any = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPri
 const on = {}; // 화면이 건 듣기: 이름 → 함수
 const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
 const box = new Proxy(any(), { get: (o, k) => (k === 'addEventListener' ? listen.addEventListener : o[k]) }); // 터미널 칸(#tv-b)
+const at = [], menu = { parentElement: { append: () => at.push('패널') } }; // ⋯ 메뉴가 놓인 곳
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-b' ? box : q === '#more-btn' ? { parentElement: menu } : q === '#tv-note' ? { after: () => at.push('터미널 창') } : any()), renderLock() {}, window: listen, document: doc, setTimeout, clearTimeout }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('터미널로 여는 것은 tmux 세션만 — tmux 밖 · 끝남 · 잠김은 대화 패널', () => {
@@ -29,6 +30,19 @@ test('세션 열기는 한 길: 터미널로 열 수 있으면 터미널, 아니
   for (const key of ['a', 'a', 'b', 'locked', 'plain']) on['open-session']({ detail: key });
   run('openTermView = realOpen');
   assert.deepEqual(plain(did), [['term', 'a'], ['closed', 'a'], ['term', 'b'], ['closed', 'b'], ['panel', 'locked'], ['panel', 'plain']]);
+});
+
+test('⋯ 메뉴는 하나: 터미널 창이 열려 있는 동안 그 머리로 옮겨 그 세션을 가리키고, 닫으면 패널로 돌아가 고른 세션', () => {
+  ctx.state = { sessions: [{ key: 'a' }, { key: 'b' }] };
+  ctx.selected = 'a'; at.length = 0;
+  const target = () => run('menuSel()?.key ?? null');
+  assert.equal(target(), 'a');
+  run("termMenu('b')");
+  assert.equal(target(), 'b');
+  run("termMenu('gone')"); // 목록에서 사라진 세션이면 고른 세션으로 새지 않는다
+  assert.equal(target(), null);
+  run("term = { key: 'b', x: { dispose() {} }, queue: [] }; closeTermView()");
+  assert.deepEqual([target(), at], ['a', ['터미널 창', '터미널 창', '패널']]);
 });
 
 test('입력 줄: 기다리는 동안 친 키는 합치고, 붙여넣기는 제자리에 따로', () => {

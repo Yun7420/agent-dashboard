@@ -62,6 +62,10 @@ test('잠금 화면: 잠긴 채면 패널 대신 잠금 화면 · 승인 필요�
   assert.equal(els['#lock-left'].textContent, '풀림 · 10분 남음');
   run(`state.sessions = [{ key: 'claude:s', title: 'Open' }]; renderLock();`);
   assert.equal(els['#lock-open'].hidden, false); // 잠기지 않은 세션엔 「이 세션 잠그기」
+  run(`state.sessions = [${JSON.stringify(LOCKED)}, { key: 'claude:t', title: 'T' }]; lockOpen.until.clear(); termKey = 'claude:t'; renderLock();`);
+  assert.deepEqual([els['#lock-open'].hidden, els['#end-session'].hidden], [false, false]); // 메뉴는 터미널 창의 세션 기준
+  run('termKey = null; renderLock();');
+  assert.deepEqual([els['#lock-open'].hidden, els['#end-session'].hidden], [true, true]);
 });
 
 test('잠그기 창: 처음이면 비밀번호 두 칸 + 초기화 안내, 이미 있으면 한 칸 · 목록 이름은 이스케이프', () => {

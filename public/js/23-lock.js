@@ -76,9 +76,10 @@ function renderLock() {
   const open = Boolean(s?.locked && !shut && lockLive(s.key)); // 이 세션의 풀림만(다른 잠긴 세션과 따로)
   $('#lock-bar').hidden = !open;
   if (open) $('#lock-left').textContent = t('Unlocked · {m} min left', { m: Math.ceil((lockOpen.until.get(s.key) - Date.now()) / 60_000) });
-  // 메뉴: 이미 잠긴 세션엔 「이 세션 잠그기」 없음, 잠긴 채면 종료도 숨김(서버도 거절)
-  $('#lock-open').hidden = !s || Boolean(s.locked);
-  $('#end-session').hidden = shut;
+  // 메뉴: 잠긴 채면 「이 세션 잠그기」 · 종료를 숨김(서버도 거절)
+  const m = menuSel();
+  $('#lock-open').hidden = !m || sealed(m);
+  $('#end-session').hidden = sealed(m);
 }
 
 // 1초마다: 남은 시간 · 만료(만료면 풀린 전체 상태를 버리고 잠긴 화면) · 고른 세션이 바뀌면 받기 시작
@@ -112,14 +113,14 @@ $('#lock-forgot').addEventListener('click', () => {
   $('#lock-reset').hidden = !open;
   $('#lock-forgot').setAttribute('aria-expanded', String(open));
 });
-$('#lock-now').addEventListener('click', async () => {
-  const key = selected;
+async function relock(key) {
   try { await api('/api/lock/relock', { key }); } catch { /* 다음 확인 때 */ }
   lockOpen.until.delete(key); // 이 세션만 다시 잠금
   lockClear(state, key);
   render();
   loadLock();
-});
+}
+$('#lock-now').addEventListener('click', () => relock(selected));
 
 // 이 세션 잠그기: 비밀번호가 없으면 두 번 넣어 정하고, 있으면 한 번 확인
 function openLockDlg(s) {
@@ -133,7 +134,7 @@ function openLockDlg(s) {
   $('#lock-dlg').dataset.key = s.key;
   openModal($('#lock-dlg'));
 }
-$('#lock-open').addEventListener('click', () => openLockDlg(lockSel()));
+$('#lock-open').addEventListener('click', () => { const s = menuSel(); if (s?.locked) relock(s.key); else openLockDlg(s); }); // 풀어 둔 세션이면 비밀번호 없이 다시 잠근다
 $('#lock-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const first = !lockInfo?.hasPassword;

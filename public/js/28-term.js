@@ -44,6 +44,21 @@ const termFonts = () => Promise.allSettled(['', 'bold '].map((w) => document.fon
 const termBox = () => { const b = $('#tv-b'); return { w: b.clientWidth - 16, h: b.clientHeight }; }; // 16: xterm 의 스크롤 막대 자리
 const termCell = (x) => { const r = x.element.querySelector('.xterm-screen').getBoundingClientRect(); return { w: r.width / x.cols, h: r.height / x.rows }; };
 
+// ⋯ 메뉴는 패널의 것을 그대로 옮겨 쓴다(두 벌 두지 않게) — 닫으면 제자리로
+const menuWrap = $('#more-btn').parentElement, menuHome = menuWrap.parentElement;
+const menuShown = () => $('#more-menu').classList.contains('show') || $('#d-meta').classList.contains('show');
+function termMenu(key) {
+  termKey = key;
+  for (const id of ['#more-menu', '#d-meta']) $(id).classList.remove('show');
+  if (key) $('#tv-note').after(menuWrap); else menuHome.append(menuWrap);
+  renderLock(); // 잠그기 · 종료를 보일지(23-lock.js)
+}
+$('#more-menu').addEventListener('click', (e) => { if (!e.target.closest('#d-info-btn')) term?.x.focus(); }, true); // 여는 창이 닫히면 터미널로 돌아온다
+window.addEventListener('live-state', () => {
+  const s = term && menuSel();
+  if (s) { $('#tv-t').textContent = s.title; renderInfo(); }
+});
+
 // openSession(02-lock.js)이 부른다. 다른 세션의 터미널이 떠 있으면(알림을 누름) 닫고 바꾼다
 window.addEventListener('open-session', ({ detail: key }) => {
   if (term?.key === key) return;
@@ -55,6 +70,7 @@ async function openTermView(key) {
   try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
   if (term || !termable(s)) return;
   $('#tv-t').textContent = s.title;
+  termMenu(key);
   openModal($('#term-view'), { isConnected: true, focus: () => focusCard(key) }); // 여는 동안 다시 그려져도 닫으면 그 카드로
   const css = getComputedStyle(document.documentElement), color = (n) => css.getPropertyValue(n).trim();
   const x = new Terminal({
@@ -78,6 +94,7 @@ function closeTermView() {
   me.queue.length = 0;
   termLeave(me);
   me.x.dispose();
+  termMenu(null);
   $('#tv-b').replaceChildren();
   $('#tv-t').textContent = $('#tv-note').textContent = '';
   if ($('#term-view').open) $('#term-view').close();
@@ -175,5 +192,8 @@ $('#tv-b').addEventListener('paste', (e) => {
 
 const termDlg = $('#term-view');
 termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }); // 다른 세션으로 바꾸며 늦게 온 닫힘이면 그대로
-termDlg.addEventListener('cancel', (e) => { if ($('#tv-b').contains(document.activeElement)) e.preventDefault(); }); // Esc 는 세션으로 — 닫기는 ✕
+termDlg.addEventListener('cancel', (e) => {
+  if (menuShown()) { e.preventDefault(); for (const id of ['#more-menu', '#d-meta']) $(id).classList.remove('show'); term?.x.focus(); return; } // 메뉴 · 세션 정보가 먼저
+  if ($('#tv-b').contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ✕
+});
 termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게

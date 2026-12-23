@@ -1,8 +1,14 @@
 // 패널 머리: ⋯ 메뉴(세션 정보 · 세션 종료) · 폭 손잡이(넓히기는 손잡이로만 — 간추리기 B8)
 // 메뉴 항목을 누르면 메뉴는 닫는다(항목 단추가 stopPropagation 해도 닫히게 잡기 단계에서)
 $('#more-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#d-meta').classList.remove('show'); $('#more-menu').classList.toggle('show'); });
-$('#more-menu').addEventListener('click', () => $('#more-menu').classList.remove('show'), true);
-$('#d-info-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#d-meta').classList.toggle('show'); });
+$('#more-menu').addEventListener('click', () => { $('#more-btn').focus(); $('#more-menu').classList.remove('show'); }, true); // 초점은 ⋯ 로 — 여는 창이 닫히면 여기로 돌아온다
+$('#d-info-btn').addEventListener('click', async (e) => {
+  e.stopPropagation(); renderInfo(); $('#d-meta').classList.toggle('show');
+  const key = menuSel()?.key;
+  if (!key || compact.key === key) return;
+  const r = await fetchHistory(key, { limit: 1 }); // 터미널 창은 기록을 받지 않으니 마지막 자동 요약 시각만 여기서
+  if (!r.error && menuSel()?.key === key) { Object.assign(compact, { key, at: r.compactAt ?? null }); renderInfo(); }
+});
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#d-meta')) $('#d-meta').classList.remove('show');
   if (!e.target.closest('#more-menu')) $('#more-menu').classList.remove('show');
@@ -26,7 +32,7 @@ $('#stop').addEventListener('click', async () => {
 });
 
 // 세션 닫기
-$('#end-session').addEventListener('click', () => { $('#more-menu').classList.remove('show'); if (selected) askClose(selected); });
+$('#end-session').addEventListener('click', () => { const s = menuSel(); if (s) askClose(s.key); });
 let closing = null;
 function askClose(key) {
   const s = state.sessions.find((x) => x.key === key);
@@ -49,7 +55,7 @@ function askClose(key) {
     s.status === 'waiting' ? `<b style="color:var(--waiting)">${t('A prompt is open. Approve or reject it before closing.')}</b>` : '',
     t('Sends <code>/exit</code> to the session to end it normally. Running loops · background tasks stop too.'),
     t('The conversation log stays, so you can reopen it later with {cmd}.', { cmd: `<code>claude --resume ${esc(s.id)}</code>` }),
-    t('If a loop is running, Claude shows a confirm prompt → choose in the approval panel.'),
+    t('If a loop is running, Claude shows a confirm prompt → choose in the terminal window.'),
   ].filter(Boolean).join('<br>');
   $('#cl-ok').disabled = s.status === 'waiting';
   openModal($('#close-dlg'));
