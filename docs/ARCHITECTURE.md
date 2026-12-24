@@ -118,6 +118,7 @@
 |---|---|
 | `lib/commands.mjs` | `/api/cmd/<이름>` 처리 표(`createCommands`). tmux 가 필요한 명령은 세션 찾기 · tmux 확인을 앞에서 한 번에 |
 | `lib/spawn.mjs` | 새 세션 claude 인자(`newSessionArgs`, 첫 프롬프트 없음) · 첫 프롬프트 넣기(`deliverFirstPrompt`: 입력칸이 보이면 tmux 버퍼로 — 인자는 `ps` 에 보여서, 점검 C5) · 연 세션 기억(`createSpawned`: 이름 · 첫 프롬프트 기다림 / 못 넣은 글은 상태 `firstPrompts` 로 화면 「새 작업」 창의 첫 프롬프트 칸에 돌려놓고 ack · 30분 뒤 지움) |
+| `lib/term-sessions.mjs` | 대시보드에서 연 일반 터미널(어댑터 아님 — 기록 파일이 없다): tmux 창의 표식(`@ad_term` 번호 · `@ad_info` 이름 · 폴더, base64url)으로만 알아보기(`readMark`) · 로그인 셸 정하기(`loginShell`: 절대 경로 · 실행 가능할 때만, 아니면 `/bin/zsh` · `-l` 은 받는 것이 확인된 셸에만) · 카드 만들기(`createTermSessions`: 안에서 claude · codex 가 돌면 터미널 카드는 접고 그 세션에 `term` 을 붙임). 상태는 앞에서 도는 명령 이름만 본다. 닫기 · 이름 바꾸기는 `lib/tmux.mjs` 가 표식을 tmux 안에서 다시 확인한 뒤에만 |
 | `lib/open-dir.mjs` | 폴더를 VS Code · Cursor · Finder 로 열기(`openDir`), 설치된 앱 찾기(`detectEditors`) |
 | `lib/env.mjs` | 환경 점검(`createEnvCheck`) · 시작 로그 안내(`startupNotices`) |
 | `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창: tmux 제어 모드(`tmux -C`, `openControl`)로 붙어 받은 세션의 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나) |
@@ -223,12 +224,12 @@
 | `02-map-links.js` | 세션 사이 메시지 선: 쌍마다 하나(`linkPairs` 가 겹치는 쌍을 통로 층으로 나눔) · 숫자 알약 자리(`pillX` — 나무 선을 피함) · 방향마다 투명한 선(마우스 · 메시지 점이 따라감) |
 | `03-graph.js` | 첫 화면을 채우는 조직도(`buildTree` · `layout` · `renderGraph`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList` — 활성/종료 탭 · 접힌 띠 · 좁은 화면 서랍, 터미널 창에 열린 세션 표시는 `termSeen`) · 종료 탭 아래에 잇는 오래된 세션(`loadOlder` · `olderHtml` — `/api/recent/list` 는 탭을 열 때와 다시 연 뒤에만) · 「N초 전」만 따로 갱신(`updateAgo`) |
-| `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
+| `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo` · 다른 터미널에서 들어가는 명령 `attachCommand`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
 | `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
 | `09-attach.js` | 터미널 창에 붙여 넣은 파일 올리기(`uploadFile`) |
 | `10-env.js` | 환경 점검 화면(`renderEnv`) · 없는 도구면 단추 끄기(`applyTools`) |
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
-| `12-panel.js` | ⋯ 메뉴 · 세션 종료 확인(`askClose`) · 읽기 창 기록 그리기(`renderHistory`) · 닫기(`closeRead`) · 넣지 못한 첫 프롬프트 돌려놓기(`restoreFirstPrompts`) · 폴더 열기 메뉴(`openDirMenu`) |
+| `12-panel.js` | ⋯ 메뉴 · 「새 작업」 창(`openSpawn` · Claude Code / 터미널) · 세션 종료 확인(`askClose`) · 읽기 창 기록 그리기(`renderHistory`) · 닫기(`closeRead`) · 넣지 못한 첫 프롬프트 돌려놓기(`restoreFirstPrompts`) · 폴더 열기 메뉴(`openDirMenu`) |
 | `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
 | `14-collapse.js` | 넓은 화면 목록 접기 · 기억(`setFold`) · 읽기 · 터미널 창이 열린 동안 목록을 맨 위 창 안으로 옮기기(`02-lock.js` 의 `panelPlace` — 모달 밖은 누를 수 없어서) · 열린 세션 표시(`panelMark`) · 좁은 화면의 목록 서랍(`setPeek`) |
 | `15-notify.js` | 알림 판단 · 설정(`notifyChanges` · `saveNotifyCfg`) |
@@ -244,6 +245,7 @@
 | `28-term.js` | 터미널 하나(`termStart` · `termStop`): xterm.js 로 그리기 · 친 키를 차례대로 보내기 · 붙여넣기 · 크기 맞추기 · 끊기면 다시 붙기. 상태를 터미널마다 따로 들어(`terms`) 키 · 글이 다른 칸으로 가지 않음 |
 | `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 칸 1 ~ 4개 — 칸 수는 세션 수: ＋(`#tv-add`) → 「세션 고르기」로 하나씩 늘고, 닫거나 끝나면 당겨서 준다(`paneLay` 하나가 맞춤 — 남는 칸은 다시 연결하지 않고, 크기는 움직임이 끝난 뒤 한 번). 카드 · 알림으로 연 세션은 누른 칸을 바꾼다. 자리는 시계 방향(3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — `06-dialog.css`). 칸이 지워지거나 옮겨지면 말풍선을 닫고, 칸 단추에는 `title` 을 두지 않는다. 잠긴 칸은 글자까지 지우고 자리를 지킨다. 기억은 세션 열쇠만(`pref.termSplit`). tmux 밖 세션의 읽기 창은 칸을 둔 채 그 위에 뜬다(`readOver`). 좁은 화면은 한 칸 |
 | `30-term-drag.js` | 칸 자리 바꾸기(`paneSwap` 하나): 머리를 끌어 다른 칸에 놓기(Pointer Events · 5px 부터) · ⋯ 의 「길게 보기」(3칸). 칸 차례만 바꿔 `paneLay` 에 맡기므로 다시 연결하지 않고, 크기는 달라진 칸만 맞춘다. Esc · 창 초점 잃음 · 칸 구성이 바뀜(`pane-still`)이면 그만둔다 |
+| `31-term-shell.js` | 터미널 안에서 claude · codex 를 켜고 끌 때 그 칸이 같은 터미널의 새 세션을 따라가기(`paneHeir`) · 「세션 고르기」의 새 작업 · 새 터미널(누른 칸의 폴더를 채우고 — 잠긴 세션이면 비움 — 만든 세션을 고르던 자리에) |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
@@ -397,7 +399,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 홈 아래 폴더(링크 풀기) | `lib/paths.mjs:isInsideReal` ← `spawn` · `open-dir` · `lib/restore.mjs:restoreSessions` | 글자로 홈 아래인지 + 링크를 푼 실제 폴더도 홈 아래인지. `~/x → /etc` 같은 링크로 홈 밖에서 세션을 띄우거나 폴더를 열지 못하게 |
 | 복구 | `lib/commands.mjs` 의 `recent-restore` | 화면은 세션 ID 만 보내고, 폴더 · 이름은 서버가 기억한 목록에서만 |
 | 본문 상한 | `lib/body.mjs:readBody` · `saveUpload` | 큰 요청은 413 한 번, 그 뒤 본문은 쌓지 않음. 끊기면 바로 정리(`.part` 안 남김) |
-| 셸을 거치지 않기 | `lib/tmux.mjs`(`execFile` · `spawn` 인자 배열) · `lib/spawn.mjs:newSessionArgs` | 글자가 명령으로 해석되지 않게. 첫 프롬프트는 인자가 아니라 입력칸에 붙여 넣어 `ps` 에 안 보이고 `--permission-mode …` 같은 글도 옵션이 아님 |
+| 셸을 거치지 않기 | `lib/tmux.mjs`(`execFile` · `spawn` 인자 배열) · `lib/spawn.mjs:newSessionArgs` | 글자가 명령으로 해석되지 않게. 첫 프롬프트는 인자가 아니라 입력칸에 붙여 넣어 `ps` 에 안 보이고 `--permission-mode …` 같은 글도 옵션이 아님. 새 터미널도 브라우저는 폴더만 보내고 셸은 서버가 정한다(`lib/term-sessions.mjs:loginShell`) |
 | 붙여넣기 버퍼 | `lib/tmux.mjs:pasteText` | 보낼 때마다 새 이름(`agent-deck-<무작위>`)으로 넣고 붙이면서 지움(`-d`), 붙이기가 실패해도 지움. 두 세션에 거의 동시에 보내도 글이 섞이지 않고 tmux 에 남지 않게 |
 | 슬래시 명령 한 줄 | `lib/tmux.mjs:sendText` · `isSlashLine` | `/rename 새 이름` 같은 한 줄은 붙여넣기 대신 `send-keys -l -t <창> -- <글>` 로 쳐 넣고 Enter(붙여 넣은 글은 Claude Code 가 명령으로 안 봐서). `-l` 이라 「Enter」 · 「C-c」 같은 글이 키 이름으로 읽히지 않고, `--` 라 글이 옵션으로 읽히지 않아요. 여러 줄은 붙여넣기 그대로(`test/tmux.test.mjs`) |
 | 상태줄 명령 | `lib/bridge.mjs:bridgeCommand` | 경로에 따옴표 · `$` · `` ` `` 등이 있으면 켜지 않음(설정 파일 속 명령에 끼어들지 못하게) |
