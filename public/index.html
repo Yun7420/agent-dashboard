@@ -97,7 +97,7 @@
     <!-- 켜기는 하나: macOS 면 macOS 알림, 아니면 브라우저 알림(15-notify.js 가 글자를 바꾼다) -->
     <div class="np-row"><span id="np-what">macOS<small>Even with the tab closed</small></span><label class="switch"><input type="checkbox" id="np-on" aria-labelledby="np-what"><span class="track"></span></label></div>
     <div class="np-row np-mac"><span id="np-sound-l">Sound<small>macOS</small></span><select id="np-sound" aria-labelledby="np-sound-l"></select></div>
-    <button type="button" class="ghost" id="np-test">Send a test notification</button>
+    <button type="button" id="np-test">Send a test notification</button>
     <p class="np-hint" id="np-note"></p>
     <p class="np-hint np-mac">If none appear, allow 'Script Editor' or 'Terminal' in System Settings › Notifications</p>
   </div>
@@ -108,7 +108,7 @@
     <!-- 언어 이름은 그 언어로(한국어 = 숫자 문자 참조 — 화면 파일에 한글을 직접 쓰지 않는 규칙) -->
     <div class="np-row"><label for="set-lang">Language<small>At first it follows the browser language</small></label><select id="set-lang"><option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option><option value="en">English</option></select></div>
     <!-- 잠긴 세션 목록(23-lock.js) — 빼기는 비밀번호 확인 뒤 -->
-    <div class="lock-list"><div id="lock-none"><b>Locked sessions</b><span>None</span></div><details id="lock-some" hidden><summary id="lock-n"></summary><small>Removing one needs the lock password. <button type="button" class="lock-forgot">Forgot the password?</button></small><ul id="lock-list"></ul></details><button type="button" class="ghost" id="lock-all" hidden>Lock all now</button></div>
+    <div class="lock-list"><div id="lock-none"><b>Locked sessions</b><span>None</span></div><details id="lock-some" hidden><summary id="lock-n"></summary><ul id="lock-list"></ul></details><div class="row lock-foot"><button type="button" class="lock-forgot">Forgot the password?</button><span class="lock-btns"><button type="button" id="lock-all" hidden>Lock all now</button></span></div></div>
   </div>
 </dialog>
 <!-- 터미널 창(29-term-split.js): 조직도 카드 → 그 세션의 진짜 tmux 화면. 이 틀은 보이지 않고, 칸(세션 1 ~ 4개) 하나하나가 창이다 — js 가 ＋ 앞에 넣는다. ＋ 는 3개까지 오른쪽 여백 -->
@@ -149,7 +149,7 @@
     <div id="view-note" class="view-note" hidden></div>
   </div>
 </dialog>
-<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊었나요?」의 안내는 말풍선(data-tip) -->
+<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊으셨나요?」의 안내는 말풍선(data-tip) -->
 <dialog id="unlock-dlg" class="modal" aria-labelledby="lock-h">
   <div class="modal-h"><h3 id="lock-h">Lock password</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form id="lock-screen">

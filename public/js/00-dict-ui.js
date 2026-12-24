@@ -48,7 +48,7 @@ const KO_UI = {
   // 세션 잠금(23-lock.js · 02-lock.js)
   "Locked session": "잠긴 세션",
   "No other tmux sessions running": "더 고를 수 있는 tmux 세션이 없어요",
-  "In a terminal on this Mac: agent-dashboard lock reset — the lock password and the locked list are both deleted": "이 Mac 의 터미널에서 agent-dashboard lock reset — 잠금 비밀번호와 잠긴 목록이 모두 지워져요",
+  "Run agent-dashboard lock reset in a terminal.": "터미널에서 agent-dashboard lock reset 을 입력해 주세요.",
   "Lock now": "지금 잠그기",
   "Unlocked · {m} min left": "풀림 · {m}분 남음",
   "Too many wrong tries — try again in {m} min": "여러 번 틀렸어요 — {m}분 뒤 다시 해 주세요",

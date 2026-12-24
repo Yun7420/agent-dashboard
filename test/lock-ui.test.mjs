@@ -175,7 +175,7 @@ test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 
   assert.equal(env.run('hist.items.length'), 0);
 });
 
-test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊었나요?」는 말풍선(창 높이 그대로) · Enter 로 풀기(form submit)', () => {
+test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊으셨나요?」는 말풍선(창 높이 그대로) · Enter 로 풀기(form submit)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const form = html.slice(html.indexOf('<form id="lock-screen"'), html.indexOf('</form>', html.indexOf('<form id="lock-screen"')));
   assert.match(form, /<input id="lock-pw" type="password"[^>]*aria-labelledby="lock-h" aria-describedby="lock-msg"/);
@@ -185,7 +185,7 @@ test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓
   assert.match(form, /<button type="submit" class="primary" id="lock-go">/); // 입력 칸에서 Enter = 이 form 의 submit(풀기)
   assert.doesNotMatch(form, /lock reset/); // 창 안에 펼치는 문단 없음
   const { 'data-tip': tipText, 'aria-description': desc } = els['.lock-forgot'].attrs;
-  assert.match(tipText, /agent-dashboard lock reset — .*모두 지워져요/);
+  assert.equal(tipText, '터미널에서 agent-dashboard lock reset 을 입력해 주세요.');
   assert.equal(desc, tipText); // 화면 낭독기에도 같은 글
   const open = (w) => run(`innerWidth = ${w}; askUnlock(null); state = { sessions: [${JSON.stringify(LOCKED)}] }; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; askUnlock(state.sessions[0]);`);
   const f0 = els['#lock-pw'].focused;

@@ -54,7 +54,7 @@ function askUnlock(s) {
 }
 function openPwDlg(s) {
   lockMsg(''); $('#lock-pw').value = '';
-  tipHide(); // 「잊었나요?」 말풍선이 뜬 채 창이 닫혔으면 다시 열 때 남아 있지 않게
+  tipHide(); // 「잊으셨나요?」 말풍선이 뜬 채 창이 닫혔으면 다시 열 때 남아 있지 않게
   openModal($('#unlock-dlg'), { isConnected: true, focus: () => focusCard(s.key) });
   if (innerWidth > 860) $('#lock-pw').focus(); // 휴대폰은 키보드가 저절로 뜨지 않게
 }
@@ -103,8 +103,8 @@ $('#lock-screen').addEventListener('submit', async (e) => {
     loadLock();
   }
 });
-// 「비밀번호를 잊었나요?」의 안내(비밀번호 창 · 설정의 목록): 말풍선(13-controls.js)과 화면 낭독기 설명에 같은 글
-for (const b of document.querySelectorAll('.lock-forgot')) for (const a of ['data-tip', 'aria-description']) b.setAttribute(a, t('In a terminal on this Mac: agent-dashboard lock reset — the lock password and the locked list are both deleted'));
+// 「비밀번호를 잊으셨나요?」의 안내(비밀번호 창 · 설정의 목록): 말풍선(13-controls.js)과 화면 낭독기 설명에 같은 글
+for (const b of document.querySelectorAll('.lock-forgot')) for (const a of ['data-tip', 'aria-description']) b.setAttribute(a, t('Run agent-dashboard lock reset in a terminal.'));
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
 function lockShut(key) {
   window.dispatchEvent(new CustomEvent('session-shut', { detail: key })); // 터미널 창은 그 칸만(29-term-split.js)
@@ -161,7 +161,7 @@ function renderLockList() {
   $('#lock-none').hidden = names.length > 0;
   $('#lock-some').hidden = !names.length;
   $('#lock-n').textContent = t('Locked sessions · {n}', { n: names.length });
-  setHtml($('#lock-list'), names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" class="ghost" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('')); // 목록이 그대로면 치던 비밀번호 칸도 그대로
+  setHtml($('#lock-list'), names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('')); // 목록이 그대로면 치던 비밀번호 칸도 그대로
   $('#lock-all').hidden = !lockOpen.until.size; // 이 브라우저가 푼 세션이 있을 때만
 }
 // 모두 잠그기: 이 브라우저가 푼 세션을 한 번에 다시 잠근다

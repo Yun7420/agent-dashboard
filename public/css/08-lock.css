@@ -3,8 +3,8 @@
 .lock-ic.open { color: var(--accent-text); } /* 이 브라우저가 푼 세션(세션마다 따로) */
 .lock-rm input { width: 100%; height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); color: var(--text); font: inherit; }
 .lock-rm input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* 비밀번호 창 아래 한 줄: 왼쪽 「비밀번호를 잊었나요?」(글자만) · 오른쪽 단추. 한 줄에 안 들어가면 wrap-reverse 와 양쪽 auto 여백으로 단추 아래 가운데 */
-#lock-screen .row { flex-wrap: wrap-reverse; }
+/* 비밀번호 창 · 설정의 「잠긴 세션」 아래 한 줄: 왼쪽 「비밀번호를 잊으셨나요?」(글자만) · 오른쪽 단추. 한 줄에 안 들어가면 wrap-reverse 와 양쪽 auto 여백으로 단추 아래 가운데 */
+.row:has(> .lock-btns) { flex-wrap: wrap-reverse; }
 .lock-btns { display: flex; flex: 1 0 auto; justify-content: flex-end; gap: var(--sp-2); }
 .lock-forgot, .lock-forgot:hover:not(:disabled) { margin-inline: auto; padding: 0; background: none; border: 0; color: var(--dim); font-size: var(--fs-sm); }
 .lock-forgot:hover:not(:disabled) { color: var(--text); }
@@ -23,7 +23,8 @@
 .lock-list summary::-webkit-details-marker { display: none; }
 .lock-list summary::after { content: ''; width: 10px; height: 6px; background: var(--chevron) no-repeat; }
 .lock-list details[open] > summary::after { transform: rotate(180deg); }
-.lock-list small { display: block; color: var(--dim); font-size: var(--fs-sm); line-height: 1.5; }
+/* 접혀 있거나 목록이 비면 「잊으셨나요?」는 숨기고, 「모두 다시 잠그기」도 없으면 줄째로 */
+#lock-some:is([hidden], :not([open])) + .lock-foot:has(#lock-all[hidden]), #lock-some:is([hidden], :not([open])) + .lock-foot .lock-forgot { display: none; }
 .lock-list ul { list-style: none; margin: var(--sp-2) -2px 0; padding: 2px; max-height: calc(6 * (var(--ctl-h) + 2px) + 4px); overflow-y: auto; overscroll-behavior: contain; } /* 여섯 줄까지 — 더 많으면 목록 안에서만 스크롤 */
 .lock-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-2); padding: 1px 0; }
 .lock-list .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
