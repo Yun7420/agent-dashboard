@@ -20,9 +20,9 @@ Claude Code · Codex 지원 · 설치할 패키지 없음 · 모든 처리는 �
 
 **📝 개발 일기** — [#1 AI 코딩 세션 6개를 한 화면에서: 하루 만에 만들고, 하루 종일 고친 이야기](https://velog.io/@yun7420/AI-세션-대시보드-개발-일기-1-AI-코딩-세션-6개를-한-화면에서-하루-만에-만들고-하루-종일-고친-이야기) (velog · [티스토리](https://hsy742010.tistory.com/entry/AI-세션-대시보드-개발-일기-1-AI-코딩-세션-6개를-한-화면에서-하루-만에-만들고-하루-종일-고친-이야기))
 
-![데모 — 조직도에서 세션을 눌러 터미널 창 열기, 승인 질문, 기록 검색, 읽기 창, ⋯ 메뉴](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo.gif)
+![데모 — 조직도에서 세션을 눌러 터미널 창 열기, 왼쪽 목록에서 다른 세션으로 바꿔 승인 질문 보기, 기록 검색, 읽기 창, ⋯ 메뉴](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo.gif)
 
-![전체 화면 — 조직도(대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 세션마다 「기억」 꼬리표](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
+![전체 화면 — 왼쪽 세션 목록(활성 · 종료), 조직도(대화 창만큼 차오른 노드), 왼쪽 위 상태 칩 · 왼쪽 아래 범례와 사용 한도 · 세션마다 「기억」 꼬리표](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview.png)
 
 <sub>화면의 프로젝트·세션 이름은 데모 모드의 예시 데이터예요.</sub>
 
@@ -55,7 +55,7 @@ Agent Dashboard는 이걸 한 화면에 모읍니다.
 | 🔒 | **세션 잠금(선택)** | 고른 세션의 대화 · 조작을 비밀번호로 막기 — 서버에서 막고(내용 · 명령), 비밀번호 하나로 세션마다 따로 20분 풀림 |
 | 🛡️ | **로컬 전용 보안** | 127.0.0.1 전용, Host·Origin 검사, 컴퓨터마다 자동 생성되는 비밀 열쇠(`~/.agent-dashboard/token`), 화면 끼워 넣기(클릭재킹) 금지, 올린 파일 · 폴더 경로 검사 |
 
-![터미널 창 — 조직도 위에 뜬 진짜 tmux 화면, 머리에 그 세션의 CPU · 메모리](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel.png)
+![터미널 창 — 왼쪽 목록 옆, 조직도 위에 뜬 진짜 tmux 화면, 머리에 그 세션의 CPU · 메모리](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel.png)
 
 ![승인 필요 — 그 세션을 누르면 터미널 창에서 명령을 보고 바로 답하기](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/approval.png)
 

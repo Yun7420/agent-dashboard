@@ -19,9 +19,9 @@ Claude Code · Codex · zero dependencies · everything stays on your machine (t
 
 **Roadmap** — ✅ Stage 1: vanilla JS, built fast and used for real · ✅ Stage 2: split files · clean up (two trimming passes), still zero dependencies · ✅ released on npm (npx) · 🔄 Now: daily use and 0.1.x fixes
 
-![Demo — opening a session's terminal from the org chart, an approval question, history search, the read window and the ⋯ menu](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo-en.gif)
+![Demo — opening a session's terminal from the org chart, switching to another session's approval question from the left list, history search, the read window and the ⋯ menu](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/demo-en.gif)
 
-![Overview — the org chart (nodes filled by context use), status chips at top left · legend with usage limits at bottom left · a "memory" tag on each session](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview-en.png)
+![Overview — the session list on the left (Active · Ended), the org chart (nodes filled by context use), status chips at top left · legend with usage limits at bottom left · a "memory" tag on each session](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/overview-en.png)
 
 <sub>Project and session names in the screenshots are sample data from demo mode.</sub>
 
@@ -54,7 +54,7 @@ Agent Dashboard puts all of this on one screen.
 | 🔒 | **Session lock (optional)** | Block a chosen session's conversation and controls with a password — enforced by the server (content, commands), one password, each session unlocks separately for 20 minutes |
 | 🛡️ | **Local-only security** | 127.0.0.1 only, Host/Origin checks, a secret token generated per machine (`~/.agent-dashboard/token`), no framing (clickjacking), path checks for uploaded files and folders |
 
-![Terminal window — the real tmux screen floating over the org chart, with that session's CPU · memory in its header](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel-en.png)
+![Terminal window — the real tmux screen floating over the org chart beside the session list, with that session's CPU · memory in its header](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/session-panel-en.png)
 
 ![Needs approval — click the session, read the command in the terminal window and answer right there](https://raw.githubusercontent.com/Yun7420/agent-dashboard/main/docs/images/approval-en.png)
 
