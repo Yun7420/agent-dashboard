@@ -42,7 +42,7 @@ Agent Dashboard puts all of this on one screen.
 | | Feature | Description |
 |---|---|---|
 | 👀 | **Live status** | Working · **background task** · idle · **needs approval** · ended, plus the current tool |
-| 🗺️ | **Org chart** | This Mac → tool → project → session → subagent. Messages between sessions are **blue arrows** (count + last message) |
+| 🗺️ | **Org chart** | This Mac → tool → project → session → subagent. Messages between sessions are **gray arrows** (count + last message) |
 | 💬 | **Terminal window · approve** | Click a tmux session and its **real terminal screen** opens — type, approve and run `/` commands exactly as you would in the terminal. Paste a screenshot or file and its path is typed in |
 | 📖 | **Read window** | Sessions outside tmux and ended ones show their prompts and answers, nicely rendered |
 | ⌨️ | **Shortcuts** | `j`/`k` move between sessions · `g` open · `/` search everything · `+` `-` `0` zoom and recenter the org chart |
@@ -139,7 +139,7 @@ tmux respawn-pane -k -t dashboard     # restart after editing code (sending Ctrl
 
 - **The dashboard**: with autostart on, it starts when you log in. Otherwise use "Start" from the table.
 - **All at once**: the **"N sessions were open before the restart"** box at the top of the list on the left (if you folded the list, its unfold button gets a dot) has a **"Reopen all"** button (only ones not running now) — or the "Restore sessions" line from the table (`… restore`). The command also starts a dashboard with the `run` runner if none is running (sessions only if autostart is on or one is already running).
-- **One at a time**: **"Reopen"** next to each session in the same window. On narrow screens the box is at the top of the ☰ list and "Reopen" is in its **"Ended"** tab.
+- **One at a time**: **"Reopen"** on each session in the **"Ended"** tab of the list on the left. On narrow screens, open the list with ☰ — the box and the tab are in the same place.
 
 It only starts things and never stops anything. Sessions that are already running aren't started again. Sessions follow your default model; only ones you picked explicitly (e.g. Sonnet) keep it. Conversations older than 30 days are cleaned up by Claude Code and can't be resumed.
 
@@ -157,10 +157,13 @@ Everything the dashboard writes lives in `~/.agent-dashboard/` (it never writes 
 | `token` | secret token. Delete it and restart to get a new one | 600 |
 | `demo-token` | token for demo mode only | 600 |
 | `server.log` | server output written by the runner (`run`). Over 5MB it is rotated once to `server.log.1` (the previous one is dropped). Request URLs are logged as paths only (no token or search text) | 600 |
+| `autostart.log` | server output written by autostart. Over 5MB it moves to `autostart.log.1` when you run `autostart on` | 600 |
 | `restore.json` · `restore-prev.json` | restore-after-reboot lists (now · before the reboot) | 600 |
 | `recent.json` | sessions from the last 7 days, for "Reopen" | 600 |
 | `update-check.json` | new-version check result (when it last asked · the latest version number — so it asks only once a day) | 600 |
 | `notify.json` | notification settings | 600 |
+| `settings.json` | language of the terminal log, macOS notifications and status line (picked in Display settings) | 600 |
+| `lock.json` | session-lock password (scrypt only, never the original) · list of locked sessions | 600 |
 | `settings.backup.<time>.json` · `statusline-original.json` | backup of `~/.claude/settings.json` before turning on usage limits (latest 5 kept) · your original status line | 600 |
 | `bin/statusline.mjs` | copy of the usage-limit status-line bridge | folder 700 · file 600 |
 | `status/` | values the bridge writes per session (old ones are cleaned up) | folder 700 · files 600 |
@@ -208,18 +211,18 @@ A session already running in a terminal has no official way to receive input fro
 - **Click a session node to open it** — tmux sessions open as a terminal window, the rest in the read window ([below](#session-window))
 - Controls: drag to pan · **wheel (two-finger scroll), trackpad pinch or keys `+` · `-` to zoom** (the wheel stops at 0.75×) · **Recenter (key `0`)** = put the chosen session in the middle at 1×, or fit everything when nothing is chosen · double-click to fit. Fitting never shrinks node text below 12px (if it overflows, the chosen session stays in view and you drag for the rest)
 - Session nodes **fill up from the bottom with the context window used** (amber at 60%, red at 85%, the short line on the right = 80%). Hover for the exact number: "Context 33% · 331K / 1M tokens". Codex is filled from the token counts in its transcript (token_count); before there is any data (e.g. before the first answer) the node is an empty box
-- Dashed line = working in the same folder, yellow = working, **blue arrow = messages between sessions** (when a new message arrives, a glowing dot flies along the arrow once). New session nodes grow slightly into focus, and ended ones fade out where they were — each plays once, and none of it plays with reduced motion
-- **Status text color** under each session box: idle = purple · working = yellow · background = light yellow · **needs approval = pink (bold)**
+- Dashed line = working in the same folder, yellow = working, **gray arrow = messages between sessions** (when a new message arrives, a glowing dot flies along the arrow once). New session nodes grow slightly into focus, and ended ones fade out where they were — each plays once, and none of it plays with reduced motion
+- **Status text color** under each session box: idle = gray · working = yellow · background = light yellow · **needs approval = red (bold)**
 - **Click a project box** to open that folder in **VS Code · Cursor, or reveal it in Finder** (only installed apps are shown; only folders of listed sessions can be opened)
 - Subagents: all running ones, finished ones folded into one **"N done"** box (click to expand)
 - **Rules this session reads**: click the **memory** tag under a Claude Code session box on the chart (always there · not on locked sessions) → the files Claude Code recorded reading at start (~/.claude/CLAUDE.md · project CLAUDE.md · imported files · MEMORY.md …) and the subfolder CLAUDE.md files it read while working. One row per file: name · folder (shortened when long) · kind · estimated tokens · last edited (colored when old or **changed since read**). Click a row to unfold the first 40 lines of the file below it (secret-looking values — tokens · keys · passwords — are hidden); ↗ opens it in the editor picked at the top of the window (the same apps as folder opening · remembered). If there is no record yet, it shows an estimate from the documented rules. View only — run `/context` in that session for exact tokens. Claude Code sessions only. Other tags: the Claude Code box shows your own rules, a folder box its CLAUDE.md token estimate (+ "up n" for files in folders above), and a session's memory tag reads "memory · changed" when edited after it was read. Hover a folder box to link, with dashed lines, the folders that read the same upper file.
 </details>
 
 <details open>
-<summary><b>Narrow screens — session list</b></summary>
+<summary><b>Session list</b></summary>
 
 - On portrait tablets and phones (860px or less) a thin strip on the left shows status dots + initials, and the **☰ button** at its top opens the list over the org chart (closes on outside tap, Esc or picking a session). On wide screens the list is always on the left; the ‹ button on its edge folds it to a thin strip (this browser remembers)
-- List tabs **Active N** · **Ended N** — the Ended tab shows sessions that ended in the last 24 hours (with "Reopen"); your tab is remembered
+- List tabs **Active N** · **Ended N** — the Ended tab shows sessions that ended in the last 24 hours, then older Claude sessions (up to 30 days) — both with "Reopen". The number counts only the last 24 hours; your tab is remembered
 - Drag cards to change their order — the org chart follows the same order, and this browser remembers it
 - Card: name · status + one faint line (folder · time). Tags only when not the default ("View only" outside tmux · another account · another tmux server)
 - ✕ — end the session (with confirmation) / hide an ended session from the list
@@ -332,7 +335,7 @@ It doesn't touch hooks or global settings — it **only reads**. One exception: 
 - Updates use **SSE** — the server builds the state every 2 seconds and sends it **only when something changed**. Terminal screens arrive over the same connection (the raw output of tmux control mode, `tmux -C`).
 - Transcript files over 100MB are read **incrementally** (only the new part). How long building the state takes is shown at `/api/perf` (with server memory) — on the author's Mac in daily use, median 37ms and max 88ms over the last 30 ticks (2026-11-13).
 - The read window loads **80 items at a time** from the server (search is filtered server-side too). The history cache keeps only the 30 most recently opened sessions for 30 minutes, so it doesn't grow while the dashboard stays up.
-- The screen redraws only what changed, the read window renders 80 items at a time, and the flowing dashed lines update 8 times a second and pause when the tab is hidden.
+- The screen redraws only what changed, and the read window renders 80 items at a time.
 
 ```
 agent-dashboard/

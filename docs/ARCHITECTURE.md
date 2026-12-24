@@ -305,7 +305,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
      ├─ sessionsFromRecords           세션 카드(describe 로 요약, tmux 창 붙이기)
      ├─ orphanSessions                기록이 아직 없는 막 띄운 세션
      ├─ dialogPass                    tmux 화면을 보고 선택창이면 「승인 필요」(lib/dialog-watch.mjs)
-     ├─ buildLinks                    세션 사이 메시지(파란 화살표, lib/peer-links.mjs)
+     ├─ buildLinks                    세션 사이 메시지(회색 화살표, lib/peer-links.mjs)
      └─ mergeStatusline               상태줄 다리 값(정확한 대화 창 · 한도)
  ├─ latest = 결과                    ← 명령은 이 「마지막 상태」(feed.latest())를 기준으로 대상을 찾아요
  ├─ afterBuild(server.mjs): notify.tick · saveSnapshot · recent.observe(데모가 아닐 때)
