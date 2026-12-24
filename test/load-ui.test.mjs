@@ -1,4 +1,4 @@
-// CPU · 메모리 화면(public/js/02-load.js · 03-graph.js · 13-controls.js): 조직도 노드 셋째 · 넷째 줄(무거운 줄만 강조) · 목록엔 없음 · 머리 칩은 aria-live 없이 뜻만 aria-label
+// CPU · 메모리 화면(public/js/02-load.js · 02-map-cards.js · 13-controls.js): 조직도 카드의 한 줄(무거운 숫자만 강조) · 목록엔 없음 · 머리 칩은 aria-live 없이 뜻만 aria-label
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,9 +13,9 @@ function front() {
 }
 const L = (o) => JSON.stringify({ cpu: 30, mem: 500 * 2 ** 20, kids: 3, top: { name: 'node', cpu: 20, mem: 1 }, hot: null, ...o });
 
-test('세션 CPU · 메모리: 조직도 노드 셋째 · 넷째 줄(떠 있고 첫 측정 뒤만) · 무거운 줄만 강조 · 목록 카드엔 꼬리표 없음', () => {
+test('세션 CPU · 메모리: 조직도 카드 한 줄(떠 있고 첫 측정 뒤만) · 무거운 숫자만 강조 · 목록 카드엔 꼬리표 없음', () => {
   const { run } = front();
-  assert.equal(run(`JSON.stringify(nodeLoad({ status: 'working', load: ${L({})} }))`), JSON.stringify({ cpu: 'CPU 30%', mem: '메모리 500MB', hot: null, tip: 'CPU 30%(코어 하나 기준) · 메모리 500MB' }));
+  assert.equal(run(`JSON.stringify(nodeLoad({ status: 'working', load: ${L({})} }))`), JSON.stringify({ cpu: 'CPU 30%', mem: '500MB', hot: null, tip: 'CPU 30%(코어 하나 기준) · 메모리 500MB' }));
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} }).hot`), 'cpu');
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ hot: 'mem' })} }).hot`), 'mem');
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ cpu: null })} })`), null); // 첫 측정
@@ -24,8 +24,6 @@ test('세션 CPU · 메모리: 조직도 노드 셋째 · 넷째 줄(떠 있고 
   assert.doesNotMatch(run(`tags({ tmux: { target: '%1' }, load: ${L({ hot: 'cpu', cpu: 120 })} })`), /CPU|badge-hot/);
   const g = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
   assert.match(g, /load: nodeLoad\(s\)/);
-  assert.match(g, /\['cpu', 'mem'\]\.map\(\(k\) => `<text class="ld \$\{n\.load\.hot === k \? 'hot' : ''\}" x="\$\{n\.w \/ 2\}" y="\$\{r\[k\]\}" text-anchor="middle">/); // 줄마다 · 가운데 · 물낯 구멍과 같은 자리(nodeRows)
-  assert.doesNotMatch(g, /hotText/); // 도구 이름 자리를 대신하던 방식은 없앰
 });
 
 test('창 머리 「CPU 6% · 메모리 317MB」: 노드와 같은 값 · 같은 강조, 바뀔 때만 고침 · 값이 없으면 숨김 · 말풍선에 자식 · 읽어 주는 자리(role=status)가 아님', () => {

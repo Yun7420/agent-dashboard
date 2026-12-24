@@ -17,7 +17,6 @@ const ALLOW = [
   // 아이콘 글리프(글이 아니라 그림처럼 쓰는 글자)
   { file: '00-base.css', sel: '.pops::after', prop: 'font-size', px: 10, why: '팝업 여는 칩 끝 ▾' },
   { file: '07-onboarding.css', sel: '.lv', prop: 'font-size', px: 10, why: '환경 점검 16px 동그라미 안 ✓ · ! 표시' },
-  { file: '11-center.css', sel: '.km text', prop: 'font', px: 9, why: '범례 18px 동그라미 안 C 표시' },
 ];
 
 // 구역 파일마다 「선택자 { 선언 }」을 읽어 단계 밖 px 를 모은다(주석 · :root 의 토큰 정의는 빼고)

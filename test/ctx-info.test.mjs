@@ -1,4 +1,4 @@
-// ⋯ → 세션 정보(public/js/06-history.js 의 renderInfo): 다른 곳에 이미 나오는 것은 넣지 않는다. 대화 창은 조직도 물 채우기 하나로 보여 준다
+// ⋯ → 세션 정보(public/js/06-history.js 의 renderInfo): 다른 곳에 이미 나오는 것은 넣지 않는다. 대화 창은 조직도 카드의 막대 하나로 보여 준다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

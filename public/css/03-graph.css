@@ -1,4 +1,4 @@
-/* 가운데 조직도: 바탕(점 격자 · 마우스 둘레 점) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 — 프로젝트 박스를 누르면 뜨는 폴더 열기 메뉴도 여기 */
+/* 가운데 조직도: 바탕(점 격자 · 마우스 둘레 점) · 카드 · 선 · 세션 사이 메시지 선 · 메시지 점 — 프로젝트 박스를 누르면 뜨는 폴더 열기 메뉴도 여기 */
 /* ---------- 가운데 조직도 ---------- */
 /* 바탕 층: 멈춘 점 격자. 노드 · 선 · 글자 밑이라 글자 대비는 그대로(노드는 제 바탕을 칠한다) */
 main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초점 · scrollIntoView 가 옆으로 밀 수 있었다 — clip 은 잘라 보이기만 */ background:
@@ -12,60 +12,42 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 #graph { position: relative; width: 100%; height: 100%; cursor: grab; touch-action: pinch-zoom; } /* relative: 스포트라이트 위에 그린다 · 손가락 끌기는 조직도 옮기기(브라우저 스크롤이 가로채면 첫 움직임 뒤 끊겨 아래 카드를 칩 위로 못 올렸다 — 12-17), 두 손가락 확대는 브라우저 그대로 */
 #graph.drag { cursor: grabbing; }
 .node { cursor: pointer; }
-.node rect { fill: var(--node-bg); stroke: var(--border-strong); stroke-width: 1; transition: stroke .15s; filter: var(--node-shadow); }
-.node:hover rect { stroke: color-mix(in srgb, var(--ink) 30%, transparent); }
-.node.group rect { fill: var(--group-bg); stroke: color-mix(in srgb, var(--ink) 18%, transparent); stroke-dasharray: 4 4; filter: none; } /* 맥 · 도구 · 프로젝트는 가볍게(그림자 · 면 없음) */
-.node.working rect { stroke: color-mix(in srgb, var(--working) 75%, transparent); filter: var(--node-shadow) drop-shadow(0 0 6px color-mix(in srgb, var(--working) 14%, transparent)); }
-.node.sub.working rect, .node.group.working rect { filter: none; }
-.node.more rect { fill: var(--bg); stroke-dasharray: 3 3; } /* 비침 대신 바탕색으로 막아 둔다 — 가운데 바탕 그래프가 글자 밑으로 들어와도 대비가 그대로 */
-.node.more text { fill: var(--dim); opacity: 1 !important; }
-.node.more:hover rect { stroke: var(--accent); } /* 서브에이전트가 많을 때 그림자 효과가 화면을 무겁게 해서 테두리만 */
-.edge.stack.working { stroke-dashoffset: 0; }
-.node.waiting rect { stroke: var(--waiting); filter: var(--node-shadow) drop-shadow(0 0 6px color-mix(in srgb, var(--waiting) 22%, transparent)); }
-.node.group.waiting rect { filter: none; }
-.node.ended rect { stroke: color-mix(in srgb, var(--ink) 6%, transparent); }
-.node.background rect { stroke: color-mix(in srgb, var(--working) 55%, transparent); stroke-dasharray: 4 3; }
-.node.ended text { opacity: .45; }
-.node.kb:not(.sel, :focus-visible) > rect { stroke: var(--accent); stroke-width: 1.8; } /* 키보드(j/k)로 짚은 세션 — 고른 세션과 같은 테두리, 빛은 없이 */
-.node.sel rect { stroke: var(--accent); stroke-width: 1.8; filter: var(--node-shadow) drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 30%, transparent)); } /* 고른 세션: 강조 테두리 + 바깥 빛 한 겹 */
+/* 카드: 그림자 없이 면 + 테두리 하나. 상태는 점 · 글 · 선의 색으로만, 테두리 색은 승인 필요 하나 */
+.node > .box { fill: var(--node-bg); stroke: var(--border-strong); stroke-width: 1; transition: stroke .15s; }
+.node:hover > .box { stroke: color-mix(in srgb, var(--ink) 30%, transparent); }
+.node:is(.proj, .more):hover > .box { stroke: var(--accent); }
+.node.more > .box { fill: var(--bg); } /* 접힌 「완료 N개」 — 한 단계 어둡게 */
+.node.waiting:not(.group) > .box { stroke: var(--waiting); stroke-width: 1.4; }
+.node.kb:not(.sel, :focus-visible) > .box { stroke: var(--accent); stroke-width: 1.8; } /* 키보드(j/k)로 짚은 세션 — 고른 세션과 같은 테두리, 빛은 없이 */
+.node.sel > .box { stroke: var(--accent); stroke-width: 1.8; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 30%, transparent)); } /* 고른 세션: 강조 테두리 + 바깥 빛 한 겹 */
 .node:focus { outline: none; } /* 크롬은 SVG 를 마우스로 눌러도 파란 네모를 그린다. Tab 으로 닿은 카드는 카드 테두리 하나를 굵게 — 고른 세션(1.8)과도 구분 */
-.node:focus-visible > rect { stroke: var(--accent); stroke-width: 3; }
-.node text { fill: var(--title); font: 600 var(--fs-sm) var(--sans); }
-/* 물 채우기(02-water.js 의 waterSvg): 글자 대비가 그대로이게 아주 흐리게, 차오를 때만 0.5초 */
-.node .water { fill: color-mix(in srgb, var(--level) 6%, transparent); transform: translateY(var(--y)); }
-.node .water.mid { fill: color-mix(in srgb, var(--working) 7%, transparent); }
-.node .water.high { fill: color-mix(in srgb, var(--waiting) 7%, transparent); }
-.node .water-top { fill: none; stroke: color-mix(in srgb, var(--level) 55%, transparent); stroke-width: 1.2; transform: translateY(var(--y)); }
-.node .water-top.mid { stroke: color-mix(in srgb, var(--working) 60%, transparent); }
-.node .water-top.high { stroke: color-mix(in srgb, var(--waiting) 60%, transparent); }
-.node .water.moving, .node .water-top.moving { animation: fill-rise .5s ease-out; }
-@keyframes fill-rise { from { transform: translateY(var(--from)); } }
-.node[data-key] > text { paint-order: stroke; stroke: var(--node-bg); stroke-width: 3px; stroke-linejoin: round; } /* 물낯 선이 글자를 긋지 않게 글자 둘레를 바탕색으로(지도 글씨처럼) */
-.node .tick80 { stroke: var(--faint); stroke-width: 1; opacity: .6; }
-.node text.t2 { fill: var(--faint); font: 500 var(--fs-2xs) var(--sans); letter-spacing: .04em; }
-.node text.ld { fill: var(--faint); font: 500 var(--fs-2xs) var(--sans); font-variant-numeric: tabular-nums; } /* 세션 CPU · 메모리(상태 색을 따르지 않음) */
-.node text.ld.hot { fill: var(--working-text); font-weight: 700; } /* 무거움(두 번 연속) — 꼬리표 대신 숫자만 강조 */
-/* 세션 상태는 점 대신 아래 줄(대기 · 작업 중 …) 글자색으로 */
-.node:not(.proj):not(.group).idle text.t2 { fill: var(--idle); }
-.node:not(.proj):not(.group).working text.t2 { fill: var(--working); }
-.node:not(.proj):not(.group).background text.t2 { fill: var(--working-text); }
-.node:not(.proj):not(.group).waiting text.t2 { fill: var(--waiting); font-weight: 700; }
-/* 선은 단계마다(03-graph.js 의 lv1~lv4): 맥 → 도구 → 프로젝트 → 세션으로 갈수록 굵고 또렷하게, 끝은 둥글게 */
-.edge { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 3 4; stroke-linecap: round; }
-.edge.lv1 { stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1; }
-.edge.lv2 { stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.2; }
-.edge.lv4 { stroke: color-mix(in srgb, var(--ink) 42%, transparent); stroke-width: 1.1; } /* 서브에이전트(세션 아래)는 다시 옅게 */
-/* 작업 중 · 방금 오간 메시지 선은 점선으로만(흐르게 움직이지 않음 — 오래 보는 화면이라 눈이 끌리지 않게) */
+.node:focus-visible > .box { stroke: var(--accent); stroke-width: 3; }
+.node text { fill: var(--faint); font: 500 var(--fs-xs) var(--sans); font-variant-numeric: tabular-nums; }
+.node text.nm { fill: var(--title); font-size: var(--fs-sm); font-weight: 600; }
+.node.more text.nm { fill: var(--dim); }
+.node.ended:not(.more) > :not(.box, .ring) { opacity: .45; }
+.node .hot { fill: var(--working-text); font-weight: 700; } /* 무거움(두 번 연속) — 꼬리표 대신 숫자만 강조 */
+.node .tile { fill: var(--surface-3); stroke: var(--border); }
+.node .ico { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+/* 상태 줄: 점 + 글자(진행 중인 서브에이전트는 설명 글자색). 백그라운드는 빈 점 — 목록 카드와 같은 꼴 */
+.node .st { fill: var(--idle); } .node text.st { font-weight: 600; }
+.node.working .st, .node.sub.working .t2, .node.background text.st { fill: var(--working); }
+.node.background circle.st { fill: none; stroke: var(--working); stroke-width: 1.5; }
+.node.waiting .st { fill: var(--waiting); }
+/* 대화 창 막대 — 60 · 85% 에서 색만(ctxLevel) */
+.node .ctx rect { fill: var(--surface-3); } .node .ctx .v { fill: var(--level); }
+.node .ctx.mid .v { fill: var(--working); } .node .ctx.high .v { fill: var(--waiting); }
+/* 선: 굵기 하나, 작업 중 줄기만 노랑(움직이지 않음 — 오래 보는 화면이라 눈이 끌리지 않게). 고리는 카드 테두리 위의 이음매 */
+.edge { fill: none; stroke: color-mix(in srgb, var(--ink) 26%, var(--bg)); stroke-width: 1.5; }
 .edge.working { stroke: var(--working); }
-.dot { fill: var(--text); opacity: .8; }
-.dot.working { fill: var(--working); opacity: 1; }
-.link { fill: none; stroke: var(--peer); opacity: .85; }
-.link.recent { stroke-dasharray: 6 5; }
+.ring { fill: var(--bg); stroke: color-mix(in srgb, var(--ink) 26%, var(--bg)); stroke-width: 1.5; pointer-events: none; }
+.ring.working { stroke: var(--working); }
+.link { fill: none; stroke: var(--peer); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .link-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: help; }
-.link-label rect { fill: var(--peer-bg); stroke: color-mix(in srgb, var(--peer) 60%, transparent); }
-.link-label text { fill: var(--peer-text); font: 600 var(--fs-2xs) var(--sans); }
+.link-label rect { fill: var(--peer-bg); stroke: color-mix(in srgb, var(--peer) 40%, transparent); }
+.link-label text { fill: var(--peer-text); font: 600 var(--fs-xs) var(--sans); }
 .peer-t { color: var(--peer); }
-.msg-dot { fill: var(--peer); opacity: 0; filter: drop-shadow(0 0 4px var(--peer)); pointer-events: none; } /* 새 메시지 때 화살표를 한 번 따라가는 점(07-center.js 의 msgDot) */
+.msg-dot { fill: var(--peer); opacity: 0; filter: drop-shadow(0 0 4px var(--peer)); pointer-events: none; } /* 새 메시지 때 선을 한 번 따라가는 점(07-center.js 의 msgDot) */
 #arrow path { fill: var(--peer); } /* 세션 사이 메시지 화살촉(index.html 의 marker) */
 .empty { position: absolute; inset: 0 0 0 var(--aw); display: grid; place-items: center; color: var(--faint); pointer-events: none; }
 .empty[hidden] { display: none; }
@@ -75,11 +57,12 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 #dir-menu.show { display: block; }
 #dir-menu .dm-path { font-size: var(--fs-xs); color: var(--faint); padding: var(--sp-1) var(--sp-2) var(--sp-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dir-menu button { text-align: left; margin-top: var(--sp-1); }
-.node.proj:hover rect { stroke: var(--accent); }
-/* 조직도 「규칙 보기」 꼬리표(26-rules.js): 칸 아래 테두리에 걸침 — 폴더 칸 점선 · 그림자를 물려받지 않게 .node.group 보다 구체적으로 */
-.node .rb rect, .node.group .rb rect, .node.proj:hover .rb rect { fill: var(--surface); stroke: var(--border-strong); stroke-dasharray: none; filter: none; }
-.node .rb text { fill: var(--dim); font-size: var(--fs-2xs); font-weight: 500; }
+/* 조직도 「규칙 보기」 꼬리표(26-rules.js): 세션 카드 오른쪽 아래 · 도구 카드 오른쪽, 폴더 카드는 둘째 줄 글자 그대로(.ln) */
 .node .rb { cursor: pointer; outline: none; }
-.node .rb:hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
-.node .rb.chg rect, .node.group .rb.chg rect { stroke: var(--working); } .node .rb.chg text { fill: var(--working-text); }
+.node .rb rect { fill: var(--surface-2); stroke: var(--border-strong); }
+.node .rb text { fill: var(--dim); font-size: var(--fs-2xs); }
+.node .rb.ln rect { fill: transparent; stroke: transparent; } .node .rb.ln text { fill: var(--faint); font-size: var(--fs-xs); }
+.node .rb.ln:hover text { fill: var(--text); }
+.node .rb.chg rect { stroke: color-mix(in srgb, var(--working) 45%, transparent); } .node .rb.chg text { fill: var(--working-text); }
+.node .rb:not(.ln):hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
 .rl-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }

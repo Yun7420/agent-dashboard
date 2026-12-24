@@ -60,7 +60,7 @@
 /* 「동작 줄이기」를 켠 사람: 한 번 깜빡임 · 상태가 바뀐 노드 빛남 · 그래프 나타남 효과도 끈다· 로딩 고리는 멈춘 고리로(계속 움직이는 효과는 로딩 고리 말고는 처음부터 없음) */
 @keyframes peek-in { from { translate: -24px 0; opacity: .6; } }
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .spinner, .node.bump rect, .node .water.moving, .node .water-top.moving { animation: none !important; }
+  .pulse, .spinner, .node.bump > .box { animation: none !important; }
   .spot { display: none; } /* 바탕 스포트라이트 없음 — 점 격자만 */
   #term-view #tv-panes .pane:not(.lift) { transform: none !important; } #term-view::after { display: none; } /* 터미널 창의 ＋ 는 밀림 없이 글자만 */
   body.aside-peek aside { animation: none; } /* 목록 서랍은 미끄러지지 않고 바로 */

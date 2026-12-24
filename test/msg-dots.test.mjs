@@ -1,5 +1,5 @@
-// 메시지 점(07-center.js 의 msgDots · msgDot): 세션 사이 메시지 수가 늘면 그 화살표를 따라 점이 한 번(1초) 날아간다.
-// 처음 그릴 때는 없음 · 새 화살표는 날림 · 한 번에 셋까지 · 동작 줄이기면 없음 · 움직임은 transform · opacity 만
+// 메시지 점(07-center.js 의 msgDots · msgDot): 세션 사이 메시지 수가 늘면 그 선를 따라 점이 한 번(1초) 날아간다.
+// 처음 그릴 때는 없음 · 새 선는 날림 · 한 번에 셋까지 · 동작 줄이기면 없음 · 움직임은 transform · opacity 만
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ function load({ reduce = false } = {}) {
   const { run } = loadFront(['00-md.js', '01-core.js', '03-graph.js', '07-center.js'], {
     window: { addEventListener() {} }, innerWidth: 1440, getComputedStyle: () => ({ getPropertyValue: () => '' }),
     document: {
-      querySelector: (s) => (s === 'dialog[open]' ? null : (els[s] ??= el(s))), querySelectorAll: (s) => (s === '#graph .link[data-link]' ? links : []), addEventListener() {},
+      querySelector: (s) => (s === 'dialog[open]' ? null : (els[s] ??= el(s))), querySelectorAll: (s) => (s === '#graph .link-hit[data-link]' ? links : []), addEventListener() {},
       createElementNS: () => { const c = { attrs: {}, removed: false, setAttribute: (k, v) => { c.attrs[k] = v; }, remove: () => { c.removed = true; }, animate: (kf, opt) => { c.kf = kf; c.opt = opt; } }; return c; },
     },
     localStorage: { getItem: () => null, setItem() {} }, setInterval() {},
@@ -26,7 +26,7 @@ function load({ reduce = false } = {}) {
   return { draw, dots, timers };
 }
 
-test('처음 그릴 땐 점 없음, 수가 늘거나 새 화살표가 생기면 그 화살표에 한 번 · 그대로면 없음', () => {
+test('처음 그릴 땐 점 없음, 수가 늘거나 새 선가 생기면 그 선에 한 번 · 그대로면 없음', () => {
   const { draw, dots } = load();
   draw([['a>b', 3]]);
   assert.equal(dots.length, 0); // 이미 있던 메시지
@@ -63,6 +63,6 @@ test('동작 줄이기면 점 없음 · 점은 흐린 시작(opacity 0)과 누�
   assert.equal(dots.length, 0);
   const css = fs.readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
   assert.match(css, /\.msg-dot \{ fill: var\(--peer\); opacity: 0;[^}]*pointer-events: none; \}/);
-  const graph = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
+  const graph = fs.readFileSync(new URL('../public/js/02-map-links.js', import.meta.url), 'utf8');
   assert.match(graph, /data-link="\$\{esc\(`\$\{l\.from\}>\$\{l\.to\}`\)\}" data-n="\$\{l\.count\}"/);
 });

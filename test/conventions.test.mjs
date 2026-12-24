@@ -305,6 +305,6 @@ test('색 대비: 본문 약 13 · 제목 16까지 · 보조 4.5 · 비텍스트
   const KEEP = /^(waiting|working|ok|claude|codex|kind-)/;
   const tinted = Object.entries(t).filter(([k, v]) => /^#[0-9a-f]{6}$/.test(v) && !KEEP.test(k) && !/^#(..)\1\1$/.test(v)).map(([k, v]) => `${k} ${v}`);
   assert.deepEqual(tinted, []);
-  assert.match(t.level, /^#(..)\1\1$/); // 물결 · 채움 막대는 무채색(노랑 · 빨강 경고는 따로)
-  for (const f of ['00-base.css', '03-graph.css']) assert.doesNotMatch(read(`public/css/${f}`), /^\.(ctx-bar|node \.water\S*) \{[^}]*var\(--ok\)/m);
+  assert.match(t.level, /^#(..)\1\1$/); // 채움 막대는 무채색(노랑 · 빨강 경고는 따로)
+  for (const f of ['00-base.css', '03-graph.css']) assert.doesNotMatch(read(`public/css/${f}`), /^\.(ctx-bar|node \.ctx)[^{]* \{[^}]*var\(--ok\)/m);
 });

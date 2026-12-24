@@ -23,7 +23,7 @@ test('범례: 끝나지 않은 세션이 있는 종류만, 어댑터 순서대�
 test('표식: --kind-<id> 토큰 색(없으면 --dim) + 머리글자 + 이름(title · aria-label), id 는 글자를 걸러 속성에 넣는다', () => {
   run(`state = { tools: ${JSON.stringify(TOOLS)} }`);
   assert.equal(run('kmark')('codex'), '<span class="kmark" style="--k: var(--kind-codex, var(--dim))" title="Codex" aria-label="Codex">X</span>');
-  assert.match(run('kmarkSvg')('gemini', 14, 14), /--kind-gemini.*<title>Gemini<\/title>.*>G<\/text>/);
+  assert.match(run('kmarkSvg')('gemini', 14, 14), /--kind-gemini.*<title>Gemini<\/title><rect x="14" y="14" width="30" height="30"[^>]*><text x="29" [^>]*>G<\/text>/);
   assert.match(run('kmark')('new"><x'), /--kind-newx, var\(--dim\)\)" title="new&quot;&gt;&lt;x"/); // 모르는 종류: 첫 글자 · 이름은 id
 });
 

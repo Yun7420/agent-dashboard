@@ -31,7 +31,7 @@
   --waiting-text: #e6b9bd;
   --waiting-bg: #2b1f21;
   --idle: #a3a3a3;
-  --level: #a3a3a3; /* 양(카드 물결 · 채움 막대) — 좋고 나쁨이 아니라서 무채색 */
+  --level: #a3a3a3; /* 양(채움 막대) — 좋고 나쁨이 아니라서 무채색 */
   --ok: #6cc49c;
   --ended: #5c5c5c;
   --peer: #b0b0b0;
@@ -66,9 +66,7 @@
   --shadow: 0 10px 30px color-mix(in srgb, var(--shade) 35%, transparent);
   --shadow-panel: 0 0 30px color-mix(in srgb, var(--shade) 25%, transparent); /* 조직도 위에 뜬 판(목록 서랍) 한 단계 */
   /* 조직도 노드 위계: 세션 = 한 단계 밝은 면 + 은은한 그림자 1단계(떠 보이게), 맥 · 도구 · 프로젝트 = 면 거의 없이 점선(가볍게) */
-  --node-bg: var(--surface-3);
-  --node-shadow: drop-shadow(0 2px 5px color-mix(in srgb, var(--shade) 45%, transparent));
-  --group-bg: color-mix(in srgb, var(--bg) 55%, transparent);
+  --node-bg: #161616; /* 조직도 카드 — 머리(surface)와 단추(surface-2) 사이 */
   --grid-dot: color-mix(in srgb, var(--ink) 5%, transparent);
   --grid-dot-lit: color-mix(in srgb, var(--ink) 20%, transparent); /* 마우스 둘레 점만 +0.15(면은 밝히지 않음) */
   /* 스위치(iOS · macOS 꼴): 손잡이는 흰색 + 옅은 그림자 한 단계. 강조색이 없으니 켜짐 · 꺼짐은 바탕의 밝기 차(3:1 이상)로 가른다 */

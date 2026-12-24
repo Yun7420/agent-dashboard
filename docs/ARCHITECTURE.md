@@ -216,11 +216,12 @@
 | `00-md.js` | 답변 마크다운 일부만 그리기(`md`) · 글자 안전하게 바꾸기(`esc`) |
 | `00-prefs.js` | 브라우저 저장값(agent-deck): 읽을 때 키마다 모양 검사(`cleanPrefs` · `PREF_SHAPE` — 객체가 아니면 통째로 기본값, 틀린 키만 지우고 고쳤으면 바로 저장) · `pref` · 저장(`savePref`) |
 | `01-core.js` | 공통: 서버 요청 한 길(`apiFetch` · `api` · `apiJson`, 요청 머리글 `REQ_HEADER`, 403 이면 `loginNeeded` — 연동 카드 또는 위쪽 고정 안내, SSE 오류 판단 `sseOnError` · `probeVerdict`) · 바뀐 곳만 그리기(`setHtml`) · 토스트(`toast`) · 오래된 설정 정리(`prunePrefs`) · 대화상자(`openModal`) · 빈 상태 줄(`emptyLine` · `newSessionBtn`) · 목록 순서 · 보이는 세션(`ordered` · `visible`) · 여러 파일이 같이 쓰는 화면 상태(`view` · `envData` …) · 도우미(`fmtTok` · `modelName` · `initials`) |
-| `02-load.js` | CPU · 메모리 글: 노드의 「CPU 35% / 메모리 480MB」 두 줄 · 터미널 · 읽기 창 머리의 같은 값(`renderLoad`) |
+| `02-load.js` | CPU · 메모리 글: 카드의 「CPU 35% · 480MB」 한 줄 · 터미널 · 읽기 창 머리의 같은 값(`renderLoad`) |
 | `02-kinds.js` | 에이전트 종류 표식(머리글자 + `--kind-<id>` 색 — `kmark` · `kmarkSvg`) · 지금 떠 있는 종류만(`runningKinds`, 범례가 씀) |
-| `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
 | `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 두 창이 같이 씀. 세션을 여는 한 길(`openSession`: 잠겼으면 비밀번호 창부터, 터미널로 열 수 있으면 `29-term-split.js`, 아니면 읽기 창) |
-| `03-graph.js` | 첫 화면을 채우는 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView`) |
+| `02-map-cards.js` | 조직도 카드 안쪽 그림(아이콘 타일 · 이름 · 상태 · CPU · 메모리 · 대화 창 막대)과 글자 폭 어림(`textW` · `fitW`), 둥근 직각 선(`elbow`) |
+| `02-map-links.js` | 세션 사이 메시지 선: 쌍마다 하나(`linkPairs` 가 겹치는 쌍을 통로 층으로 나눔) · 숫자 알약 자리(`pillX` — 나무 선을 피함) · 방향마다 투명한 선(마우스 · 메시지 점이 따라감) |
+| `03-graph.js` | 첫 화면을 채우는 조직도(`buildTree` · `layout` · `renderGraph`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList` — 활성/종료 탭 · 접힌 띠 · 좁은 화면 서랍, 터미널 창에 열린 세션 표시는 `termSeen`) · 종료 탭 아래에 잇는 오래된 세션(`loadOlder` · `olderHtml` — `/api/recent/list` 는 탭을 열 때와 다시 연 뒤에만) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
 | `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
@@ -251,7 +252,7 @@
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
 | `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 가장자리 접기 단추 · 재시동 복구 안내 |
-| `03-graph.css` | 조직도 바탕(점 격자 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
+| `03-graph.css` | 조직도 바탕(점 격자 · 마우스 둘레 `.spot`) · 카드 · 선 · 세션 사이 메시지 선 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-read.css` | 읽기 창(기록 · 안내) · ⋯ 메뉴 · 세션 정보 · 마크다운 글 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
 | `07-onboarding.css` | 첫 실행 안내 · 환경 점검 |

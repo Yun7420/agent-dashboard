@@ -72,19 +72,16 @@ test('바탕은 점 격자만 · 움직임 없음, 스포트라이트는 점만 
   assert.doesNotMatch(main, /animation|transition|ellipse/);
 });
 
-// 조직도 위계(2026-11-18 다듬기): 세션 = 밝은 면 + 그림자 1단계, 맥 · 도구 · 프로젝트 = 면 없이 점선(그림자 없음), 고른 세션 = 강조 테두리 + 빛 한 겹,
-// 선은 단계(lv1~lv4)마다 굵기 · 진하기, 끝은 둥글게 — 색은 모두 00-base 토큰
-test('조직도 위계: 노드 면 · 그림자 토큰, 묶음은 가볍게, 고른 세션 빛, 선 단계 클래스와 둥근 끝', () => {
+// 조직도 카드(2026-12-24 새 모양): 면 + 테두리 하나, 그림자는 고른 세션의 빛뿐 — 2초마다 다시 그려도 가볍게. 테두리 색은 승인 필요만
+test('조직도 카드: 그림자는 고른 세션 하나 · 상태 색 테두리는 승인 필요만 · 점선 상자 · 단계별 선 굵기 없음', () => {
   const css = fs.readFileSync(new URL('../public/css/03-graph.css', import.meta.url), 'utf8');
-  assert.match(css, /\.node rect \{ fill: var\(--node-bg\);[^}]*filter: var\(--node-shadow\); \}/);
-  assert.match(css, /\.node\.group rect \{ fill: var\(--group-bg\);[^}]*stroke-dasharray: 4 4; filter: none; \}/);
-  assert.match(css, /\.node\.sel rect \{ stroke: var\(--accent\);[^}]*filter: var\(--node-shadow\) drop-shadow\(/);
-  assert.match(css, /\.edge \{[^}]*stroke-linecap: round; \}/);
-  for (const lv of ['lv1', 'lv2', 'lv4']) assert.match(css, new RegExp(`\\.edge\\.${lv} \\{`));
-  const graph = fs.readFileSync(new URL('../public/js/03-graph.js', import.meta.url), 'utf8');
-  assert.match(graph, /lv = `lv\$\{Math\.min\(4, cp\.split\('\.'\)\.length - 1\)\}`/);
-  assert.equal((graph.match(/<path class="edge (?:stack )?\$\{lv\} /g) ?? []).length, 2); // 곧은 · 쌓인 선 둘 다
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, s, b]) => [s.trim(), b]).filter(([s]) => /\.node\b/.test(s));
+  assert.deepEqual(rules.filter(([, b]) => /filter: drop-shadow/.test(b)).map(([s]) => s), ['.node.sel > .box']);
+  assert.deepEqual(rules.filter(([s, b]) => /> \.box$/.test(s) && /stroke: var\(--(waiting|working)\)/.test(b)).map(([s]) => s), ['.node.waiting:not(.group) > .box']);
+  assert.ok(!rules.some(([, b]) => b.includes('stroke-dasharray')));
+  assert.doesNotMatch(css, /\.lv\d|water/);
   const base = fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8');
-  for (const k of ['--node-bg', '--node-shadow', '--group-bg', '--float-blur']) assert.match(base, new RegExp(`${k}: `));
+  for (const k of ['--node-bg', '--float-blur']) assert.match(base, new RegExp(`${k}: `));
+  assert.doesNotMatch(base, /--node-shadow|--group-bg/);
   assert.match(fs.readFileSync(new URL('../public/css/11-center.css', import.meta.url), 'utf8'), /backdrop-filter: var\(--float-blur\)/);
 });

@@ -6,5 +6,5 @@ const kindVar = (id) => `--k: var(--kind-${String(id).replace(/[^a-z0-9-]/gi, ''
 const runningKinds = (tools, sessions) => (tools ?? []).filter((k) => sessions.some((s) => s.tool === k.id && s.status !== 'ended'));
 // 목록 카드 · 범례의 작은 표식(HTML)
 const kmark = (id) => { const k = kindOf(id); return `<span class="kmark" style="${kindVar(k.id)}" title="${esc(k.label)}" aria-label="${esc(k.label)}">${esc(k.mark)}</span>`; };
-// 구조 노드의 표식(SVG): 이름 왼쪽 작은 동그라미 + 머리글자
-const kmarkSvg = (id, x, y) => { const k = kindOf(id); return `<g class="km" style="${kindVar(k.id)}"><title>${esc(k.label)}</title><circle cx="${x}" cy="${y}" r="7"/><text x="${x}" y="${y + 3.5}" text-anchor="middle">${esc(k.mark)}</text></g>`; };
+// 조직도 카드의 표식(SVG): 왼쪽 위 30px 타일 + 머리글자
+const kmarkSvg = (id, x, y) => { const k = kindOf(id); return `<g class="km" style="${kindVar(k.id)}"><title>${esc(k.label)}</title><rect x="${x}" y="${y}" width="30" height="30" rx="8"/><text x="${x + 15}" y="${y + 19.5}" text-anchor="middle">${esc(k.mark)}</text></g>`; };

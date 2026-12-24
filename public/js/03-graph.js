@@ -14,7 +14,7 @@ function buildTree() {
       const p = { kind: 'group', label: project, dir: items.find((s) => s.cwd)?.cwd ?? null, children: [], status: items.some((s) => s.status === 'waiting') ? 'waiting' : items.some((s) => s.status === 'working') ? 'working' : items.some((s) => s.status === 'background') ? 'background' : items.some((s) => s.status === 'idle') ? 'idle' : 'ended' };
       for (const s of items) {
         p.children.push({
-          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), /* CPU · 메모리는 셋째 · 넷째 줄(02-load) */ status: s.status, ctx: s.status === 'ended' ? null : s.context,
+          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), status: s.status, ctx: s.status === 'ended' ? null : s.context,
           children: subNodes(s),
         });
       }
@@ -38,109 +38,64 @@ function subNodes(s) {
   return [...running.map(node), ...(done ? [{ kind: 'sub', more: true, toggle: s.key, label: t('{n} done', { n: done }), sub: t('Click to expand'), status: 'ended', children: [] }] : [])];
 }
 
-const NODE_W = 152, NODE_H = 54, SES_H = 82, GAP_X = 20, SUB_W = 136, SUB_H = 44; // 세션 6개 한 줄(약 1010px)이 1440 가운데 칸에 12px 글자 그대로 들어가게 · 세션은 CPU · 메모리 줄만큼 높게(셋째 줄이 없어도 같은 높이로 줄 맞춤)
-let GAP_Y = 64; // 세션 사이 메시지 화살표가 있으면 위 칸을 넓혀 화살표 자리를 만든다
-function layout(node, depth = 0, x0 = 0) {
-  node.w = node.kind === 'sub' ? SUB_W : NODE_W;
-  node.h = node.kind === 'sub' ? SUB_H : node.kind === 'session' ? SES_H : NODE_H;
-  node.y = node.y ?? depth * (NODE_H + GAP_Y);
-  // 서브에이전트는 가로로 펼치면 그래프가 너무 넓어져서 세션 아래에 세로로 쌓는다.
-  if (node.children.length && node.children.every((c) => c.kind === 'sub')) {
+// 칸 크기(시안 168×108): 사이 18: 세션 6개 한 줄(1098px)이 1440 에 목록을 편 채 1배로 들어간다
+const SES_W = 168, SES_H = 108, GAP_X = 18, SUB_IN = 22, SUB_H = 46, BEND = 20; // BEND = 부모 아래로 이만큼 내려와 꺾인다
+const BOX = { root: [136, 34], tool: [196, 46], dir: [SES_W, 52], session: [SES_W, SES_H] };
+const Y_TOOL = 66, Y_DIR = 152, Y_SES = 204; // Y_SES = 폴더 칸 아래 끝 — 세션 줄은 여기서 sesGap 만큼 더 아래
+let sesGap = 56; // 세션 사이 메시지가 있으면 통로 층 수만큼 넓힌다(02-map-links.js)
+const boxOf = (n) => (n.kind === 'group' ? (n.tool ? 'tool' : 'dir') : n.kind);
+const slide = (n, dx) => { n.x += dx; n.children.forEach((c) => slide(c, dx)); };
+function layout(node, x0 = 0) {
+  const kind = boxOf(node);
+  [node.w, node.h] = BOX[kind];
+  if (kind === 'root') node.w = rootW(node.label);
+  node.y = { root: 0, tool: Y_TOOL, dir: Y_DIR, session: Y_SES + sesGap }[kind];
+  if (kind === 'session' || !node.children.length) {
     node.x = x0;
-    node.children.forEach((c, i) => {
-      c.w = SUB_W; c.h = SUB_H;
-      c.x = x0 + (NODE_W - SUB_W) / 2 + 10;
-      c.y = node.y + node.h + 18 + i * (SUB_H + 8);
-      c.stacked = true;
-    });
-    return x0 + NODE_W + GAP_X;
-  }
-  if (!node.children.length) {
-    node.x = x0;
+    // 서브에이전트는 가로로 펼치면 너무 넓어서 세션 아래에 세로로 쌓는다
+    node.children.forEach((c, i) => Object.assign(c, { w: node.w - SUB_IN, h: SUB_H, x: x0 + SUB_IN, y: node.y + node.h + 18 + i * (SUB_H + 8), stacked: true }));
     return x0 + node.w + GAP_X;
   }
   let x = x0;
-  for (const c of node.children) x = layout(c, depth + 1, x);
-  const first = node.children[0], last = node.children[node.children.length - 1];
-  node.x = Math.max(x0, (first.x + last.x + last.w) / 2 - node.w / 2);
+  for (const c of node.children) x = layout(c, x);
+  const first = node.children[0], last = node.children.at(-1);
+  node.x = (first.x + last.x + last.w) / 2 - node.w / 2;
+  if (node.x < x0) slide(node, x0 - node.x); // 자식보다 넓은 칸(세션 하나인 도구): 자식까지 같이 밀어 선이 곧게
   return Math.max(x, node.x + node.w + GAP_X);
 }
 
-function fit(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 const focusNode = (key) => document.querySelector(`#graph .node[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true });
 // 세션 창(터미널 · 읽기 · 비밀번호)을 닫으면 그 세션 카드로 — 조직도 · 목록 중 보이는 쪽만 받는다
 const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); };
 function renderGraph() {
   if (!state) return; const tree = buildTree(); // 첫 상태 전(0 키 · 창 크기 바꿈 · 더블클릭)엔 그릴 것이 없다
   $('#empty').hidden = tree.children.length > 0;
-  const shown = new Set(visible().map((s) => s.key));
-  GAP_Y = (state.links || []).some((l) => shown.has(l.from) && shown.has(l.to)) ? 104 : 64;
+  const pairs = linkPairs(tree);
+  sesGap = pairs.lanes ? BEND + 62 + LANE_H * pairs.lanes : 56;
   layout(tree);
   const b = bounds(tree), sig = `${b.x2 | 0}x${b.y2 | 0}`;
   if (sig !== view.sig) { view.sig = sig; view.init = false; }
-  let edges = '', nodes = '';
-  clipSeq = 0;
+  let calm = '', busy = '', nodes = ''; // 작업 중 줄기(노랑)는 회색 선 뒤에 그려 겹친 자리에서 위로
+  const ring = (n, y, hot) => `<circle class="ring${hot ? ' working' : ''}" cx="${n.w / 2}" cy="${y}" r="3"/>`;
   const walk = (n, p = '0') => { // p = 뿌리부터의 자리(0.1.2) — 마우스를 올린 노드의 위아래 줄기를 찾는 데 쓴다(07-center.js)
-    n.children.forEach((c, ci) => { const cp = `${p}.${ci}`, lv = `lv${Math.min(4, cp.split('.').length - 1)}`; // 선 단계: 맥 → 도구 1 · → 프로젝트 2 · → 세션 3 · 그 아래 4(03-graph.css)
-      const hot = c.status === 'working';
-      if (c.stacked) {
-        const ex = n.x + 10, ey = c.y + c.h / 2;
-        edges += `<path class="edge stack ${lv} ${hot ? 'working' : ''}" data-path="${cp}" d="M${ex},${n.y + n.h} V${ey} H${c.x}"/>`;
-        walk(c, cp);
-        return;
-      }
-      const x1 = n.x + n.w / 2, y1 = n.y + n.h, x2 = c.x + c.w / 2, y2 = c.y;
-      const my = (y1 + y2) / 2;
-      edges += `<path class="edge ${lv} ${hot ? 'working' : ''}" data-path="${cp}" d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/>`;
-      edges += `<circle class="dot ${hot ? 'working' : ''}" data-path="${cp}" cx="${(x1 + x2) / 2}" cy="${my}" r="2.5"/>`;
+    n.children.forEach((c, ci) => {
+      const cp = `${p}.${ci}`, hot = c.status === 'working', bot = n.y + n.h, ex = n.x + 10, ey = c.y + c.h / 2;
+      const d = c.stacked ? `M${ex},${bot} V${ey - 10} Q${ex},${ey} ${ex + 10},${ey} H${c.x}` : elbow(cxOf(n), bot, cxOf(c), c.y, bot + Math.min(BEND, (c.y - bot) / 2));
+      const edge = `<path class="edge${hot ? ' working' : ''}" data-path="${cp}" d="${d}"/>`;
+      if (hot) busy += edge; else calm += edge;
       walk(c, cp);
     });
-    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].join(' ');
-    const max = Math.floor((n.w - 14 - (n.tool ? 32 : 0)) / 7.4); // 12px 글자 기준 — 이름은 가운데, 왼쪽 위 종류 표식 자리만큼 양쪽을 비운다
-    const subMax = Math.floor((n.w - 12) / 6.4), r = nodeRows(n); // 10px · 줄 자리(02-water, 물낯 선 구멍과 같은 자리)
+    const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].filter(Boolean).join(' ');
+    const kids = n.children.filter((c) => !c.stacked);
     nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.label)} · ${STATUS_KO[n.status]}${n.key === selected ? ` · ${t('open')}` : ''}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
-      ${n.load && !n.ctx ? `<title>${esc(n.load.tip)}</title>` : ''}<rect width="${n.w}" height="${n.h}" rx="10"/>${n.ctx ? waterSvg(n) : ''}${n.tool ? kmarkSvg(n.tool, 14, 14) : ''}
-      <text x="${n.w / 2}" y="${r.label}" text-anchor="middle" font-weight="700">${esc(fit(n.label, max))}</text>
-      ${n.sub ? `<text class="t2" x="${n.w / 2}" y="${r.sub}" text-anchor="middle">${esc(fit(String(n.sub).toUpperCase(), subMax))}</text>` : ''}${n.load ? ['cpu', 'mem'].map((k) => `<text class="ld ${n.load.hot === k ? 'hot' : ''}" x="${n.w / 2}" y="${r[k]}" text-anchor="middle">${esc(fit(n.load[k], subMax))}</text>`).join('') : ''}
+      <rect class="box" width="${n.w}" height="${n.h}" rx="${n.kind === 'root' ? 17 : n.kind === 'sub' ? 10 : 12}"/>${cardBody(n)}${n.kind === 'root' || n.kind === 'sub' ? '' : ring(n, 0, n.status === 'working')}${kids.length ? ring(n, n.h, kids.some((c) => c.status === 'working')) : ''}
     </g>`;
   };
   walk(tree);
   const at = document.activeElement?.closest?.('#graph .node[data-key]')?.dataset.key; // 다시 그리면 사라지는 키보드 위치를 같은 카드로
-  if (setHtml($('#viewport'), edges + nodes + drawLinks(tree)) && at) focusNode(at);
+  if (setHtml($('#viewport'), calm + busy + nodes + drawLinks(pairs)) && at) focusNode(at);
   if (!view.init) autoFit(tree);
   applyView();
-}
-// 세션끼리 보낸 메시지: 보낸 세션 위쪽에서 받은 세션 위쪽으로 휘어지는 화살표. 서로 주고받으면 두 줄로 나눈다.
-function drawLinks(tree) {
-  const pos = new Map();
-  const collect = (n) => { if (n.kind === 'session') pos.set(n.key, n); n.children.forEach(collect); };
-  collect(tree);
-  const names = new Map(state.sessions.map((s) => [s.key, s.title]));
-  const has = new Set((state.links || []).map((l) => `${l.from}>${l.to}`));
-  let out = '';
-  for (const l of state.links || []) {
-    const a = pos.get(l.from), b = pos.get(l.to);
-    if (!a || !b) continue;
-    const both = has.has(`${l.to}>${l.from}`);
-    const leftToRight = a.x < b.x;
-    const off = both ? 12 : 0; // 양방향이면 시작·끝 지점을 살짝 벌린다
-    const x1 = a.x + a.w / 2 + (leftToRight ? off : -off);
-    const x2 = b.x + b.w / 2 + (leftToRight ? -off : off);
-    const y1 = a.y, y2 = b.y;
-    // 오른쪽으로 가는 화살표는 높게, 왼쪽으로 돌아오는 화살표는 낮게 → 양방향이어도 두 줄과 숫자가 겹치지 않는다
-    const h = 30 + Math.min(18, Math.abs(x2 - x1) * 0.05) + (both && leftToRight ? 26 : 0);
-    const d = `M${x1},${y1} C${x1},${y1 - h} ${x2},${y2 - h} ${x2},${y2 - 3}`;
-    const recent = Date.now() - Date.parse(l.lastAt) < 3 * 60_000;
-    const w = Math.min(2.8, 1.1 + Math.log2(l.count) * 0.4);
-    const mx = (x1 + x2) / 2, my = y1 - h * 0.75;
-    const tip = `${names.get(l.from) ?? '?'} → ${names.get(l.to) ?? '?'} · ${t('{n} times', { n: l.count })}\n${t('Last')} (${new Date(l.lastAt).toLocaleString(LOCALE)}): ${l.lastText}`;
-    out += `<g><title>${esc(tip)}</title>
-      <path class="link ${recent ? 'recent' : ''}" data-link="${esc(`${l.from}>${l.to}`)}" data-n="${l.count}" d="${d}" stroke-width="${w}" marker-end="url(#arrow)"/>
-      <path class="link-hit" d="${d}"/>
-      <g class="link-label" transform="translate(${mx},${my})"><rect x="-20" y="-9" width="40" height="18" rx="9"/><text text-anchor="middle" y="3.5">${leftToRight ? '→' : '←'} ${l.count > 99 ? '99+' : l.count}</text></g>
-    </g>`;
-  }
-  return out;
 }
 
 // 이동·확대(지금 위치 view 는 01-core.js — 목록도 같이 본다)

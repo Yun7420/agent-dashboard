@@ -131,8 +131,9 @@ const KO_UI2 = {
   // 「읽는 규칙」(26-rules.js)
   "Auto memory": "기억",
   "Auto memory · changed": "기억 · 바뀜",
-  "up {n}": "위 {n}",
-  "My rules {n} · ~{tok}": "내 규칙 {n} · ~{tok}",
+  "Auto mem": "기억",
+  "Mem · new": "기억 · 바뀜",
+  "Rules {n}": "규칙 {n}",
   "Policy": "관리 정책",
   "Subfolder": "하위 폴더",
   "gone": "없어짐",

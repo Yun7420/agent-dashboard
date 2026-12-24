@@ -1,4 +1,4 @@
-// 가운데 칸: 조직도 · 상태 칩 · 범례만. 대화 창은 조직도 노드 물 채우기(02-water.js) 하나로 보여 준다
+// 가운데 칸: 조직도 · 상태 칩 · 범례만. 대화 창은 조직도 카드의 막대(02-map-cards.js) 하나로 보여 준다
 // 예전 탭 「구조 / 대화 창」 · 바탕 그래프 · 큰 % 는 없앴다. agent-deck 에 남은 centerView 는 읽지 않는다(남아 있어도 오류 없음)
 
 // ---------- 조직도: 확대 · 제자리(키 + − 0 — 20-keys.js, 단추는 12-11 사용자 결정으로 뺌 · 휠 · 핀치는 그대로) · 가려진 노드 옮기기 · 마우스 올린 노드 강조 · 상태가 바뀐 노드 한 번 빛남 ----------
@@ -69,7 +69,7 @@ $('#graph').addEventListener('pointermove', (e) => {
   spotIdle = setTimeout(spotOff, 2000);
 });
 $('#graph').addEventListener('pointerleave', spotOff);
-// 메시지 점: 세션 사이 메시지 수가 늘면(새 화살표 포함) 그 파란 화살표를 따라 빛나는 점이 한 번 1초 날아간다 — 계속 도는 효과 없음.
+// 메시지 점: 세션 사이 메시지 수가 늘면(새 선 포함) 그 선을 보낸 쪽에서 받은 쪽으로 빛나는 점이 한 번 1초 날아간다 — 계속 도는 효과 없음.
 // 한 번에 셋까지(넘치면 건너뜀), 움직임은 transform · opacity 만(경로 위 25점을 미리 재서 키프레임으로). 처음 그릴 때 · 동작 줄이기면 없음
 const DOT_MS = 1000, DOT_MAX = 3, lastN = new Map();
 let linksSeen = false, dotsLive = 0;
@@ -88,7 +88,7 @@ function msgDot(path) {
   setTimeout(() => { dot.remove(); dotsLive--; }, DOT_MS + 50); // 조직도를 다시 그려 점이 먼저 사라져도 수는 맞게
 }
 function msgDots() {
-  for (const p of document.querySelectorAll('#graph .link[data-link]')) {
+  for (const p of document.querySelectorAll('#graph .link-hit[data-link]')) {
     const k = p.dataset.link, n = Number(p.dataset.n);
     if (n > (lastN.get(k) ?? (linksSeen ? 0 : n)) && !reduceMotion.matches) msgDot(p);
     lastN.set(k, n);

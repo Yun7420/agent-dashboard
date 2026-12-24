@@ -65,7 +65,7 @@ test('탭 숫자: 0 이면 zero(더 흐리게), 1 이상이면 뗌 · 목록 탭
   assert.match(base, /\.tab:is\(\[aria-selected="true"\], \[aria-pressed="true"\]\) \{ background: var\(--surface-3\)/);
 });
 
-test('카드는 이름 · 상태 · 흐린 한 줄(폴더 · 시간)만 — 대화 창 막대 없음(조직도 물 채우기 · 패널 머리 % 가 맡음)', () => {
+test('카드는 이름 · 상태 · 흐린 한 줄(폴더 · 시간)만 — 대화 창 막대 없음(조직도 카드의 막대 · 패널 머리 % 가 맡음)', () => {
   const { run, els, keys } = load();
   run("state.sessions[0].context = { percent: 72, used: 144000, window: 200000 }");
   keys();

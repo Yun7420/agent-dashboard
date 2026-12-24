@@ -56,9 +56,9 @@ $('#rules-body').addEventListener('click', async (e) => {
   if (rulesKey === key) rulesRender();
 });
 
-// 조직도 꼬리표(늘 켬 — 12-11 켜기 단추 · ⋯ 「읽는 규칙」은 뺐다): 칸 아래 테두리에 — Claude Code 칸은 내 규칙, 폴더 칸은 그 폴더 안 규칙 파일
-// (+ 「위 n」 폴더 밖 · 위 폴더 파일), 세션 칸은 기억(읽은 뒤 바뀌면 경고색). 꼬리표를 누르면 위의 「읽는 규칙」 창. 위 파일을 같이 읽는 폴더는
-// 폴더 칸에 올리거나 초점이 갔을 때만 점선으로 잇는다(늘 그리면 도구 → 폴더 선과 엇갈림 — 시안 실측). 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
+// 조직도 꼬리표(늘 켬 — 12-11 켜기 단추 · ⋯ 「읽는 규칙」은 뺐다): 도구 카드는 「규칙 n」, 폴더 카드는 둘째 줄 「CLAUDE.md ~1.2k」, 세션 카드는 「기억」(읽은 뒤
+// 바뀌면 경고색). 누르면 위의 「읽는 규칙」 창 — 위 폴더 파일 · 토큰 합은 거기서 본다. 위 파일을 같이 읽는 폴더는 폴더 카드에 올리거나 초점이 갔을 때만
+// 점선으로 잇는다(늘 그리면 도구 → 폴더 선과 엇갈림 — 시안 실측). 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
 const RMAP_AGE = 30_000; // 세션들이 그대로면 이만큼 앞 결과
 const rmap = { data: null, at: 0, sig: '', loading: false, hover: null };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -71,15 +71,13 @@ async function rmapLoad() {
   rmap.loading = false;
   rmapDecorate();
 }
-// 칸 하나에 꼬리표: 칸(첫 rect) 가운데 아래 테두리에 걸친다 — 칸보다 넓어지지 않게 글자를 줄임(칸 폭 · 7px 기준)
-function rmapTag(g, text, open, chg) {
-  const rc = g.querySelector(':scope > rect'), w = +rc.getAttribute('width'), h = +rc.getAttribute('height');
-  const label = fit(text, Math.floor((w - 20) / 6.2)), t = document.createElementNS(SVGNS, 'g');
-  t.setAttribute('class', `rb${chg ? ' chg' : ''}`); t.setAttribute('tabindex', '0'); t.setAttribute('role', 'button'); t.dataset.rulesOpen = open;
-  t.innerHTML = `<title>${esc(text)}</title><rect rx="8" height="16"></rect><text text-anchor="middle" x="${w / 2}" y="${h + 3.5}">${esc(label)}</text>`;
-  g.append(t);
-  const tw = t.querySelector('text').getComputedTextLength?.() + 12 || label.length * 6.2 + 12;
-  Object.entries({ width: tw, x: w / 2 - tw / 2, y: h - 8 }).forEach(([k, v]) => t.querySelector('rect').setAttribute(k, v));
+// 카드 하나에 꼬리표: 오른쪽 끝(xr)에 맞춘 작은 상자. 폴더(line)는 이름 아래 둘째 줄 글자 — 상자는 누르는 자리와 초점 테두리로만
+function rmapTag(g, text, open, { y, chg = false, line = false, tip = text }) {
+  const w = +g.querySelector(':scope > rect').getAttribute('width'), tag = document.createElementNS(SVGNS, 'g');
+  const label = line ? fitW(text, w - 60, 11) : text, tw = Math.ceil(textW(label, line ? 11 : 10)) + 12, x = line ? 46 : w - (y > 50 ? 10 : 8) - tw;
+  tag.setAttribute('class', `rb${chg ? ' chg' : ''}${line ? ' ln' : ''}`); tag.setAttribute('tabindex', '0'); tag.setAttribute('role', 'button'); tag.setAttribute('aria-label', tip); tag.dataset.rulesOpen = open;
+  tag.innerHTML = `<title>${esc(tip)}</title><rect x="${x}" y="${y}" width="${tw}" height="18" rx="6"></rect><text ${line ? 'x="52"' : `text-anchor="middle" x="${x + tw / 2}"`} y="${y + 12.7}">${esc(label)}</text>`;
+  g.append(tag);
 }
 function rmapDecorate() {
   document.querySelectorAll('#viewport .rb, #viewport .rl-line').forEach((x) => x.remove());
@@ -93,13 +91,13 @@ function rmapDecorate() {
   for (const g of nodes) {
     const kids = under(g);
     const s = g.dataset.key && state.sessions.find((x) => x.key === g.dataset.key);
-    if (s) { if (s.tool === 'claude' && s.status !== 'ended' && !shut.has(s.key)) { const m = by.get(s.key)?.memory; rmapTag(g, m?.changed ? t('Auto memory · changed') : t('Auto memory'), s.key, m?.changed); } } // Claude 세션 칸마다 늘(잠긴 세션 빼고) — 누르면 규칙 창
+    if (s) { if (s.tool === 'claude' && s.status !== 'ended' && !shut.has(s.key)) { const m = by.get(s.key)?.memory; rmapTag(g, m?.changed ? t('Mem · new') : t('Auto mem'), s.key, { y: 80, chg: m?.changed, tip: m?.changed ? t('Auto memory · changed') : t('Auto memory') }); } } // Claude 세션 칸마다 늘(잠긴 세션 빼고) — 누르면 규칙 창
     else if (g.dataset.dir && kids.length) {
-      const own = new Map(kids.flatMap((x) => x.own.map((f) => [f.path, f.tokens]))), up = new Set(kids.flatMap((x) => x.up));
-      const parts = [own.size ? `CLAUDE.md ~${tok([...own.values()].reduce((a, b) => a + b, 0))}` : '', up.size ? t('up {n}', { n: up.size }) : ''].filter(Boolean);
-      if (parts.length) rmapTag(g, parts.join(' · '), kids[0].key);
+      const own = new Map(kids.flatMap((x) => x.own.map((f) => [f.path, f.tokens])));
+      if (own.size) rmapTag(g, `CLAUDE.md ~${tok([...own.values()].reduce((a, b) => a + b, 0))}`, kids[0].key, { y: 26, line: true });
+      g.querySelector('.nm').setAttribute('y', own.size ? 22.5 : 30.5); // 둘째 줄이 없으면 이름은 가운데(02-map-cards.js)
     } else if (!g.dataset.key && !g.dataset.dir && g.dataset.path.split('.').length === 2 && kids.length && rmap.data.user.length) {
-      rmapTag(g, t('My rules {n} · ~{tok}', { n: rmap.data.user.length, tok: tok(rmap.data.user.reduce((a, f) => a + f.tokens, 0)) }), kids.some((x) => x.key === selected) ? selected : kids[0].key);
+      rmapTag(g, t('Rules {n}', { n: rmap.data.user.length }), kids.some((x) => x.key === selected) ? selected : kids[0].key, { y: 14 });
     }
   }
   if (rmap.hover) rmapLines(rmap.hover);
