@@ -65,7 +65,7 @@ function notifyChanges(prevSessions, next) {
     if (!p || !browserOn()) continue; // macOS 에선 서버가 알린다(browserOn 은 macOS 가 아닐 때만 참)
     let msg = null;
     if (s.status === 'waiting' && p.status !== 'waiting') msg = `${t('Approval needed')}${s.waitingFor ? ` · ${s.waitingFor}` : ''}`;
-    else if (p.status === 'working' && s.status === 'idle' && Date.now() - (workStarted.get(s.key) ?? Date.now()) > LONG_TASK_MS) msg = t('Task finished');
+    else if (s.tool !== 'term' && p.status === 'working' && s.status === 'idle' && Date.now() - (workStarted.get(s.key) ?? Date.now()) > LONG_TASK_MS) msg = t('Task finished');
     if (!msg) continue;
     const n = new Notification(s.locked ? t('Locked session') : s.title, { body: msg, tag: s.key, silent: false }); // 잠긴 세션은 이름도 넣지 않는다
     n.onclick = () => { window.focus(); openSession(s.key); n.close(); };

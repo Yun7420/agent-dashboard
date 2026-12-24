@@ -26,7 +26,7 @@ function render() {
 
 // 범례: Claude Code 항목에는 계정 사용 한도를 붙인다(11-usage.js) — 마우스를 올리면 초기화 시각 · 추이
 function renderKinds() {
-  setHtml($('#kinds'), runningKinds(state.tools, state.sessions).map((k) => `<span class="kind"${k.id === 'claude' ? ' data-lp' : ''}>${kmark(k.id)}<span class="kl">${esc(k.label)}</span>${k.id === 'claude' ? usageHtml() : ''}</span>`).join(''));
+  setHtml($('#kinds'), runningKinds(state.tools, state.sessions).map((k) => `<span class="kind"${k.id === 'claude' ? ' data-lp' : ''}>${kmark(k.id)}<span class="kl">${esc(kindOf(k.id).label)}</span>${k.id === 'claude' ? usageHtml() : ''}</span>`).join(''));
   floatSync();
 }
 // 두 무리가 보이는 칸(왼쪽 띠 오른쪽)에 다 들어가는지: 아래 줄은 범례, 위 줄은 상태 칩. 어떤 폭에서도 서로 겹치지 않고 숨기지도 않는다.

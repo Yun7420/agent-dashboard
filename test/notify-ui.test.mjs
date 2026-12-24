@@ -53,3 +53,13 @@ test('Esc: 말풍선이 떠 있으면 말풍선만 닫고 기본 동작(모달 �
   for (const fn of keys) fn(e);
   assert.deepEqual([e.prevented, e.stopped, run('tip.el')], [true, true, null]);
 });
+
+test('완료 알림: 1분 넘게 일한 세션만 — 일반 터미널은 명령이 끝나도 보내지 않는다', async () => {
+  for (const [tool, n] of [['claude', 1], ['term', 0]]) {
+    const { run, shown } = load({ supported: false });
+    await run('loadNotifyCfg()');
+    const at = (status) => JSON.stringify([{ key: 'k', tool, title: 'a', status }]);
+    run(`workStarted.set('k', Date.now() - 2 * LONG_TASK_MS); notifyChanges(${at('working')}, ${at('idle')})`);
+    assert.equal(shown.length, n, tool);
+  }
+});

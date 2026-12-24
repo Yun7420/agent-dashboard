@@ -4,7 +4,7 @@ function buildTree() {
   for (const tool of state.tools) {
     const ss = visible().filter((s) => s.tool === tool.id);
     if (!ss.length) continue;
-    const grp = { kind: 'group', tool: tool.id, label: tool.label, children: [], status: ss.some((s) => s.status === 'working') ? 'working' : ss.some((s) => s.status === 'background') ? 'background' : 'idle' };
+    const grp = { kind: 'group', tool: tool.id, label: kindOf(tool.id).label, children: [], status: ss.some((s) => s.status === 'working') ? 'working' : ss.some((s) => s.status === 'background') ? 'background' : 'idle' };
     const byProject = new Map();
     for (const s of ss) {
       if (!byProject.has(s.project)) byProject.set(s.project, []);

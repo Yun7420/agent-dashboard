@@ -28,7 +28,12 @@ function askClose(key) {
   }
   closing = key;
   $('#cl-title').textContent = t('Close “{s}”', { s: s.title });
-  $('#cl-body').innerHTML = [
+  const shell = s.tool === 'term'; // 터미널은 창째 닫힌다 — 그 안의 claude 를 끝낼 때(s.term)와 헷갈리지 않게
+  $('#cl-body').innerHTML = shell ? [
+    s.status === 'working' ? `<b style="color:var(--waiting)">⚠ ${t('A command is running in it.')}</b>` : '',
+    t('Ends this terminal. A command running in it stops too, and it cannot be reopened.'),
+  ].filter(Boolean).join('<br>') : [
+    s.term ? `<b>${t('Only {a} ends. The terminal it runs in stays open.', { a: esc(kindOf(s.tool).label) })}</b>` : '',
     s.status === 'working' ? `<b style="color:var(--waiting)">⚠ ${t('It is working now. Closing stops the task midway.')}</b>` : '',
     s.status === 'waiting' ? `<b style="color:var(--waiting)">${t('A prompt is open. Approve or reject it before closing.')}</b>` : '',
     t('Sends <code>/exit</code> to the session to end it normally. Running loops · background tasks stop too.'),
@@ -42,25 +47,42 @@ $('#close-dlg').addEventListener('close', async () => {
   if ($('#close-dlg').returnValue !== 'ok' || !closing) return;
   const key = closing;
   closing = null;
-  try { await api('/api/cmd/close', { key }); toast(t('End command sent')); }
+  try { await api('/api/cmd/close', { key }); toast(key.startsWith('term:') ? t('Terminal closed') : t('End command sent')); }
   catch (err) { toast(err.message); }
 });
 
 // 새 세션
 document.addEventListener('click', (e) => { if (e.target.closest('[data-new-session]')) $('#new-session').click(); }); // 빈 상태의 「+ 새 세션」
-$('#new-session').addEventListener('click', () => {
+// kind: 'claude' · 'term'(내 셸 — 폴더만 고른다. 이름 · 셸은 서버가 정한다). cwd: 미리 채울 폴더 · made(key): 만들었을 때(터미널 창의 ＋, 31-term-shell.js)
+let spawning = {}; // 지금 연 「새 작업」 창 { kind, made }
+function spawnKind(kind) {
+  spawning.kind = kind;
+  const term = kind === 'term';
+  for (const b of $('#sp-kind').querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+  $('#sp-agent').hidden = term;
+  $('#sp-t').textContent = term ? t('New terminal') : t('New task');
+}
+function openSpawn({ kind = 'claude', cwd = '', made, opener } = {}) {
+  spawning = { made };
+  spawnKind(kind);
   const dirs = [...new Set((state?.sessions || []).map((s) => s.cwd).filter(Boolean))];
   $('#cwd-list').innerHTML = dirs.map((d) => `<option value="${esc(d)}">`).join('');
   fillModels($('#sp-model'), `<option value="">${t('Use default')}</option>`); // 06-history.js
-  openModal($('#spawn-dlg'));
-});
+  $('#sp-cwd').value = cwd;
+  openModal($('#spawn-dlg'), opener);
+  $('#sp-cwd').focus(); // 첫 자리가 종류 단추면 폴더를 바로 칠 수 없다
+}
+$('#new-session').addEventListener('click', () => openSpawn());
+$('#sp-kind').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) spawnKind(b.dataset.kind); });
 $('#spawn-form').addEventListener('submit', async (e) => {
   if (e.submitter?.value !== 'ok') return;
   e.preventDefault();
+  const { kind, made } = spawning, cwd = $('#sp-cwd').value;
   try {
-    const r = JSON.parse(await api('/api/cmd/spawn', { cwd: $('#sp-cwd').value, name: $('#sp-name').value, model: $('#sp-model').value, prompt: $('#sp-prompt').value }));
+    const r = JSON.parse(await api('/api/cmd/spawn', kind === 'term' ? { kind, cwd } : { cwd, name: $('#sp-name').value, model: $('#sp-model').value, prompt: $('#sp-prompt').value }));
     $('#spawn-dlg').close(); // 칸 비우기는 아래 close 에서
-    toast(t('Agent started. It shows up in the list in a few seconds'));
+    toast(kind === 'term' ? t('Terminal started. It opens in a few seconds') : t('Agent started. It shows up in the list in a few seconds'));
+    made?.(r.key);
     pendingSelect = r.key;
   } catch (err) { toast(err.message); }
 });

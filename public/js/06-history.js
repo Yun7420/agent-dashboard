@@ -72,7 +72,7 @@ function renderInfo() {
   if (!s) { setHtml($('#d-meta-info'), ''); $('#d-name').value = ''; delete $('#d-name').dataset.dirty; return; } // 잠긴 칸 — 앞 세션 · 잠기기 전의 정보를 남기지 않는다
   if (!termKey) renderLoad($('#rv-load'), s); // 터미널 창은 칸마다 스스로(29-term-split.js)
   // 조직도 · 목록 · 창 머리에 이미 나오는 것(도구 · 모델 · 상태 · CPU · 대화 창)은 넣지 않는다
-  setHtml($('#d-meta-info'), `<span class="path">${esc(s.cwd || '')}</span><span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}`);
+  setHtml($('#d-meta-info'), `<span class="path">${esc(s.cwd || '')}</span>${s.tool === 'term' ? '' : `<span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>`}${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}${s.tool === 'term' ? '' : `<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>`}${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}`);
 }
 // 읽기 창의 머리 · 안내. 안내(보기만 · 끝남)를 보던 세션이 tmux 로 다시 열리면 그대로 터미널로 바꾼다
 function renderRead(s) {

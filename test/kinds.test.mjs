@@ -33,3 +33,9 @@ test('어댑터마다 표식 머리글자가 있고 서로 다르다 · 토큰�
   assert.deepEqual(marks, ['C', 'X']);
   for (const a of [claude, codex]) assert.match(css, new RegExp(`--kind-${a.id}:`), a.id);
 });
+
+test('일반 터미널: 이름은 화면 언어로(서버는 영어 하나) · 토큰도 있다', () => {
+  run("state = { tools: [{ id: 'term', label: 'Terminal', mark: '>' }] }");
+  assert.match(run('kmark')('term'), /--kind-term.* title="터미널" aria-label="터미널">&gt;</);
+  assert.match(fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8'), /--kind-term:/);
+});

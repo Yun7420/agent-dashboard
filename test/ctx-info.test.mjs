@@ -12,6 +12,8 @@ test('세션 정보: 폴더 · 세션 번호 · PID · 실행 시간 · 기록 �
   run(`state = { sessions: [${JSON.stringify(s)}] }; selected = 'a'; renderInfo();`);
   assert.equal(els['#d-meta-info'].innerHTML.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|'), '|/w/&lt;a&gt;|세션 01234567|PID 42|실행 1h 5m|기록 3.2MB|');
   assert.equal(els['#rv-load'].innerHTML.replace(/<[^>]*>/g, ''), 'CPU 6% · 메모리 317MB'); // CPU · 메모리는 창 머리에
+  run(`state = { sessions: [${JSON.stringify({ ...s, key: 'term:x', tool: 'term' })}] }; selected = 'term:x'; renderInfo();`); // 일반 터미널은 세션 번호 · 기록이 없다
+  assert.equal(els['#d-meta-info'].innerHTML.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|'), '|/w/&lt;a&gt;|PID 42|실행 1h 5m|');
 });
 
 test('대화 창 줄은 없다 — 화면 · 모양 · 좁을 때 규칙 어디에도(추이 띠 · /api/trend 도 없음)', () => {

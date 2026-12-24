@@ -118,6 +118,13 @@ const KO_UI2 = {
   "Info": "안내",
   "Copy code": "코드 복사",
   "Copied": "복사됨",
+  // 일반 터미널(12-panel.js · 02-kinds.js)
+  "New terminal": "새 터미널",
+  "Terminal started. It opens in a few seconds": "터미널을 열었어요. 몇 초 안에 화면이 나와요",
+  "Terminal closed": "터미널을 닫았어요",
+  "A command is running in it.": "안에서 명령이 돌고 있어요.",
+  "Ends this terminal. A command running in it stops too, and it cannot be reopened.": "이 터미널을 끝내요. 안에서 돌던 명령도 함께 꺼지고, 다시 열 수 없어요.",
+  "Only {a} ends. The terminal it runs in stays open.": "{a} 만 끝나요. 이 세션이 돌던 터미널은 그대로 남아요.",
   "+ New task": "+ 새 작업", // 빈 화면 단추(01-core.js · index.html) — 로고의 「Agent」와 겹치지 않게 「+」까지 한 덩어리
   "none": "없음",
   "Project": "프로젝트",

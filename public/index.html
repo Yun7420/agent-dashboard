@@ -115,6 +115,7 @@
 <dialog id="pick-dlg" class="modal" aria-labelledby="pick-t">
   <div class="modal-h"><h3 id="pick-t">Choose a session</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="modal-b"><div id="pick-list"></div></div>
+  <div class="row"><button type="button" data-new-pane="claude">+ New task</button><button type="button" data-new-pane="term">+ New terminal</button></div>
 </dialog>
 <!-- 읽기 창(06-history.js select): 터미널로 열 수 없는 세션(끝남 · tmux 밖)과 검색 결과의 대화 기록 — 터미널 창과 같은 틀, 입력 칸 없음.
      ⋯ 메뉴의 제자리는 여기 — 터미널 창이 열려 있는 동안만 누른 칸의 머리로 옮겨 간다(29-term-split.js) -->
@@ -178,11 +179,13 @@
 </dialog>
 <dialog id="spawn-dlg">
   <form method="dialog" id="spawn-form">
-    <h3>New task (Claude Code · tmux)</h3>
+    <h3 id="sp-t">New task</h3>
     <div class="modal-b">
+      <div class="seg" id="sp-kind" role="group" aria-label="What to run"><button type="button" class="tab" data-kind="claude" aria-pressed="true">Claude Code</button><button type="button" class="tab" data-kind="term" aria-pressed="false">Terminal</button></div>
       <label for="sp-cwd">Working folder</label>
       <input id="sp-cwd" list="cwd-list" placeholder="~/Documents/..." required />
       <datalist id="cwd-list"></datalist>
+      <div id="sp-agent">
       <label for="sp-name">Session name (optional)</label>
       <input id="sp-name" placeholder="e.g. Frontend Manager" />
       <label for="sp-model">Model</label>
@@ -191,9 +194,10 @@
       </select>
       <label for="sp-prompt">First prompt (optional)</label>
       <textarea id="sp-prompt" rows="3"></textarea>
+      </div>
       <div class="note">Opens inside tmux, so you can use its terminal right here. To watch it in another terminal: <code>tmux attach -t dash-…</code></div>
     </div>
-    <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Run</button></div>
+    <div class="row"><button type="button" data-close-modal>Cancel</button><button class="primary" value="ok">Run</button></div>
   </form>
 </dialog>
 <!-- 「이 세션이 읽는 규칙」(26-rules.js): 도구가 기록에 남긴 목록(없으면 문서 규칙 어림) — 보기 · 에디터로 열기만 -->
@@ -324,5 +328,6 @@
 <script src="/js/28-term.js"></script>
 <script src="/js/29-term-split.js"></script>
 <script src="/js/30-term-drag.js"></script>
+<script src="/js/31-term-shell.js"></script>
 </body>
 </html>

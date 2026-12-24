@@ -8,7 +8,7 @@ let renameKey = null; // 칸이 지금 보여 주는 세션(다른 세션을 고
 // 고칠 수 없는 이유(없으면 '') — 서버 거절 문구와 같은 뜻
 function renameBlock(s) {
   if (sealed(s)) return t('Locked session — unlock it to rename');
-  if (s.tool !== 'claude') return t('Only Claude Code sessions can be renamed');
+  if (s.tool !== 'claude' && s.tool !== 'term') return t('Only Claude Code sessions can be renamed');
   if (!s.tmux) return t('Only sessions started in tmux can be renamed here');
   if (s.status === 'ended') return t('This session has ended');
   return '';
@@ -36,7 +36,7 @@ function syncRename() {
   const [text, warn] = block ? [block, false]
     : pend ? [t('Renaming to "{name}"…', { name: pend.name }), false]
     : waiting ? [t('Approve or deny first'), false]
-    : name && name !== s.title ? [t('Sessions that message this one by name (SendMessage) may lose the connection'), true]
+    : name && name !== s.title && s.tool !== 'term' ? [t('Sessions that message this one by name (SendMessage) may lose the connection'), true]
     : ['', false];
   $('#d-name-note').textContent = text;
   $('#d-name-note').hidden = !text;
