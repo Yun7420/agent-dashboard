@@ -2,8 +2,7 @@
 // 막는 일은 서버가 한다(lib/session-lock.mjs · lock-api.mjs — SSE 에 내용 없음 · 기록 · 명령 423). 여기서는 보여 주기와,
 // 이 브라우저가 그 세션을 풀면 2초마다 /api/lock/session 으로 그 세션의 전체 상태를 받아 02-lock.js 에 두는 일만. 풀기는 세션마다 따로(다른 잠긴 세션은 다시 물음)
 let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], open: { 세션 key: 만료 }, blockedFor, left, now }
-let lockPoll = null;
-let pwKey = null, pwNext = openSession; // 비밀번호를 묻는(맞게 넣고 전체 상태를 기다리는) 세션 · 풀리면 부를 것(26-rules.js 는 「기억」 창)
+let lockPoll = null, pwKey = null, pwNext = openSession; // 비밀번호를 묻는(맞게 넣고 전체 상태를 기다리는) 세션 · 풀리면 부를 것(26-rules.js 는 「기억」 창)
 const pwSel = () => state?.sessions?.find((s) => s.key === pwKey) ?? null;
 // 서버의 거절(틀림 · 남은 시도 · 막힘) → 문구
 const lockWhy = (err) => { let j; try { j = JSON.parse(err.message); } catch { j = { error: err.message }; } return j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : (j.error ?? ''); };
@@ -19,10 +18,10 @@ async function loadLock() {
   renderLockList();
 }
 
-// 풀린 세션의 전체 상태(방금 푼 · 읽기 창이 보여 주는 · 터미널 창이 보여 주는 세션을 이 브라우저가 풀었을 때만) — 끝나면 다시 잠긴 화면
+// 풀린 세션의 전체 상태(방금 푼 · 읽기 창 · 터미널 창 · 「기억」 창이 보여 주는 세션을 이 브라우저가 풀었을 때만) — 끝나면 다시 잠긴 화면
 async function pullUnlocked() {
   clearTimeout(lockPoll); lockPoll = null;
-  const s = pwSel() ?? menuSel();
+  const s = pwSel() ?? rulesSel() ?? menuSel();
   if (!s?.locked || !lockLive(s.key)) return;
   try {
     lockOpen.full.set(s.key, { ...JSON.parse(await api(`/api/lock/session?key=${encodeURIComponent(s.key)}`)), unlockedView: true });
@@ -61,7 +60,8 @@ function openPwDlg(s) {
 
 function renderLock() {
   if (sealedKey(lastSelected)) wipeSealed(lastSelected); else wipedKey = null;
-  if (sealedKey(selected)) { const key = selected; closeRead(); openSession(key); } // 보던 세션이 잠겼으면(만료 · 다른 탭) 닫고 다시 묻는다
+  if (sealedKey(selected)) { const key = selected; closeRead(); openSession(key); } // 보던 세션이 잠겼으면(만료 · 다른 탭) 닫고 다시 묻는다 · 「기억」 창도(26-rules.js)
+  if (sealedKey(rulesKey)) window.dispatchEvent(new CustomEvent('rules-shut'));
   const p = pwSel();
   if (pwKey && !sealed(p)) { const key = pwKey, next = pwNext; askUnlock(null); if (p) next(key); } // 풀렸다 — 바로 그 세션으로
   else if (p) {
@@ -84,7 +84,7 @@ setInterval(() => {
   let gone = false;
   for (const [k, u] of [...lockOpen.until]) if (u <= Date.now()) { lockOpen.until.delete(k); lockClear(state, k); gone = true; } // 만료된 세션만
   if (gone) render();
-  const s = pwSel() ?? menuSel();
+  const s = pwSel() ?? rulesSel() ?? menuSel();
   if (!lockPoll && s?.locked && lockLive(s.key)) pullUnlocked();
   renderLock();
 }, 1000);

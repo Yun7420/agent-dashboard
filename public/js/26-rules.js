@@ -4,7 +4,6 @@
 // 에디터 고르기는 창 위 한 곳(pref.ruleApp 기억 — 예전엔 줄마다 VS Code · Cursor 단추). 앱 목록은 폴더 열기 메뉴와 같은 환경 점검 editors
 const RULE_KIND = { user: 'You', project: 'Project', memory: 'Auto memory', managed: 'Policy', nested: 'Subfolder' }; // 「Memory」 는 사전에서 메모리(RAM)라 따로
 const OLD_DAYS = 30; // 이보다 오래 고치지 않은 파일은 고친 날을 경고색
-let rulesKey = null;
 const rulePeeks = new Map(); // 번호 → 받은 앞부분(창을 열 때마다 비움)
 
 const ruleApps = () => (envData?.editors?.length ? envData.editors : [{ id: 'finder', label: 'Finder' }]);
@@ -30,6 +29,11 @@ function rulesRender(r = rulesData?.r, s = rulesData?.s) {
     : apps + `<div class="rl-sum"><span>${t('At start {n} · about {tok} tokens', { n: start.length, tok: sum(start) })}</span>${opened.length ? `<span>${t('While working {n} · about {tok}', { n: opened.length, tok: sum(opened) })}</span>` : ''}${r.items.some((x) => x.changed) ? `<span>${t('Changed since read {n}', { n: r.items.filter((x) => x.changed).length })}</span>` : ''}</div>`
       + group('Read at start', 'In every conversation', start) + group('Read while working', 'Once, when a file in that folder was opened — this conversation', opened));
 }
+// 창이 닫히면 내용도 버린다. 보던 세션이 다시 잠기면(만료 · 다른 탭 · 지금 잠그기 — 23-lock.js renderLock) 닫고 비밀번호부터
+const rulesOn = (key) => rulesKey === key && !sealedKey(key); // 늦게 온 응답을 그려도 되는가
+function rulesWipe() { rulesKey = null; rulesData = null; rulePeeks.clear(); $('#rules-sub').textContent = ''; setHtml($('#rules-body'), ''); }
+$('#rules-dlg').addEventListener('close', () => { if (!$('#rules-dlg').open) rulesWipe(); });
+window.addEventListener('rules-shut', () => { const key = rulesKey; rulesWipe(); $('#rules-dlg').close(); openRules(key); });
 // 잠긴 세션이면 비밀번호부터 — 풀리면 23-lock.js 가 다시 부른다(그 전에는 서버에 묻지 않는다). 다시 그리면 누른 알약이 사라지니 닫을 때 초점은 그 카드로
 async function openRules(key) {
   const s = state?.sessions?.find((x) => x.key === key);
@@ -41,8 +45,8 @@ async function openRules(key) {
   openModal($('#rules-dlg'), { isConnected: true, focus: () => focusCard(key) });
   try {
     const r = await apiJson(`/api/rules?key=${encodeURIComponent(s.key)}`);
-    if (rulesKey === s.key) rulesRender(r, s);
-  } catch (err) { setHtml($('#rules-body'), `<p class="rl-note">${esc(err.message)}</p>`); }
+    if (rulesOn(key)) rulesRender(r, s);
+  } catch (err) { if (rulesOn(key)) setHtml($('#rules-body'), `<p class="rl-note">${esc(err.message)}</p>`); }
 }
 // 줄 누르기 = 앞부분 펼치기 · 접기(한 번 받은 것은 창이 열린 동안 기억) · ↗ = 고른 에디터로 열기 · 위 에디터 고르기 = 기억
 $('#rules-body').addEventListener('click', async (e) => {
@@ -53,9 +57,9 @@ $('#rules-body').addEventListener('click', async (e) => {
   const i = Number(pk.dataset.rulePeek);
   if (rulePeeks.has(i)) { rulePeeks.delete(i); return rulesRender(); }
   rulePeeks.set(i, 'wait'); rulesRender();
-  try { const r = JSON.parse(await api(`/api/rules/peek?key=${encodeURIComponent(key)}`, { i })); if (rulesKey === key && rulePeeks.has(i)) rulePeeks.set(i, r); }
-  catch (err) { if (rulePeeks.has(i)) rulePeeks.set(i, err.message); }
-  if (rulesKey === key) rulesRender();
+  try { const r = JSON.parse(await api(`/api/rules/peek?key=${encodeURIComponent(key)}`, { i })); if (rulesOn(key) && rulePeeks.has(i)) rulePeeks.set(i, r); }
+  catch (err) { if (rulesOn(key) && rulePeeks.has(i)) rulePeeks.set(i, err.message); }
+  if (rulesOn(key)) rulesRender();
 });
 
 // 조직도 꼬리표(늘 켬 — 12-11 켜기 단추 · ⋯ 「읽는 규칙」은 뺐다): 도구 카드는 「규칙 n」, 폴더 카드는 둘째 줄 「CLAUDE.md ~1.2k」, 세션 카드는 「기억」 알약(02-map-cards.js 가 늘 그린다 — 여기서는
