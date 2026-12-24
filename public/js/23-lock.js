@@ -115,9 +115,9 @@ async function relock(key) {
   lockShut(key);
   try { await api('/api/lock/relock', { key }); } catch { /* 다음 확인 때 */ }
   lockGone(key);
-  render(); loadLock();
+  loadLock();
 }
-function lockGone(key) { lockOpen.until.delete(key); lockClear(state, key); } // 이 세션만 다시 잠긴 판으로
+function lockGone(key) { lockOpen.until.delete(key); lockClear(state, key); render(); } // 이 세션만 다시 잠긴 판으로 — 풀림 표식을 여기서 지우면 1초 타이머는 만료를 못 보니 바로 그린다
 // 서버가 터미널을 잠김으로 닫았다(만료 · 다른 탭에서 잠금): 비밀번호부터. 잠긴 판이 아직 안 왔으면 알리기만 — 다시 열다 또 거절당하지 않게
 function lockLost(key) {
   lockGone(key);

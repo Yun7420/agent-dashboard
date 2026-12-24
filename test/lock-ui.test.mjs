@@ -101,6 +101,8 @@ test('잠그면 보던 창을 닫고 다시 묻지 않는다 · 서버가 잠김
   run(`put(); selected = 'claude:s';`);
   await run("relock('claude:s')");
   assert.equal(run('did.splice(0).join()'), 'session-shut claude:s,reader closed');
+  run("put(); var goneSeen = null; const goneKeep = render; render = () => { goneSeen = sealed(state.sessions[0]); }; lockGone('claude:s'); render = goneKeep;");
+  assert.equal(run('goneSeen'), true); // 목록 카드의 자물쇠도 바로 잠긴 모양으로 — 타이머를 기다리면 다시 그려지지 않는다
   run("put(); lockLost('claude:s');");
   assert.deepEqual([run('sealedKey("claude:s")'), run('did.splice(0).join()')], [true, 'claude:s']);
   run("state = { sessions: [{ key: 'claude:s' }] }; lockLost('claude:s');");
