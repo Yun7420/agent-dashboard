@@ -44,7 +44,7 @@
   header { gap: var(--sp-1); }
   /* 휴대폰은 손가락으로 누르니 아이콘 · 주 단추의 누를 자리를 40px 로(docs/CONVENTIONS.md 「화면 디자인 규칙」) */
   :root { --ctl-h: 40px; } /* 누르는 것 · 입력 한 높이(00-base) — 창 단추 · select · 입력 칸까지 손가락 자리 40 */
-  .icon-btn, .icon-btn.sm, #new-session, .appr-count, .sort-ic { min-width: 40px; height: 40px; }
+  .icon-btn, .icon-btn.sm, #new-session, .appr-count { min-width: 40px; height: 40px; }
   .tab, .k-use { height: 40px; } /* 목록 탭 · 범례 사용 한도도 */
   .rename input, .rename button { height: 40px; } /* 세션 정보 창 이름 칸 · 저장도 손가락 자리 40px */
   /* 오늘 한 일 카드: 좁으면 이름 한 줄 → 폴더 · 시간 → 숫자 줄로 쌓는다(한 줄에 몰면 이름 · 숫자가 3~4줄로 쪼개졌다) */

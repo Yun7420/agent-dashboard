@@ -43,7 +43,7 @@ test('목록 카드 둘째 줄: 폴더 · 시간 · (서브 N) · 꼬리표(보�
   const src = fs.readFileSync(new URL('../public/js/04-list.js', import.meta.url), 'utf8');
   const line = src.split('\n').find((l) => l.includes('<div class="sub">'));
   const at = (x) => line.indexOf(x);
-  assert.ok(line.startsWith('        <div class="sub"><span class="proj">'), '폴더로 시작');
+  assert.ok(line.startsWith('      <div class="sub"><span class="proj">'), '폴더로 시작');
   assert.ok(at('<span class="proj">') < at('data-key="${esc(s.key)}"') && at('data-key="${esc(s.key)}"') < at("t('sub {n}'") && at("t('sub {n}'") < at('${tags(s) ? `<span class="ago">·</span>${tags(s)}`'), '폴더 · 시간 · 서브 · 꼬리표 순서');
   const css = fs.readFileSync(new URL('../public/css/02-list.css', import.meta.url), 'utf8');
   assert.match(css, /\.card \.sub \.ago, \.card \.sub \.badge \{ flex: none; \}/);

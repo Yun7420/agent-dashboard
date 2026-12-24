@@ -32,5 +32,5 @@ test('터미널 창 옆 목록은 창과 같은 높이 · 자리(--win-h) — �
   assert.equal(prop(side, 'height'), 'var(--win-h)');
   assert.equal(prop(side, 'top'), 'calc((100dvh - var(--win-h)) / 2)'); // 창은 화면 한가운데
   assert.equal(prop(side, 'border'), prop(rule(pane, '.pane'), 'border')); // 테두리가 같아야 머리 줄 가운데도 같다
-  assert.equal(prop(rule(all, '#term-view .sort-bar'), 'height'), `calc(var(--ctl-h) + 2 * ${prop(rule(pane, '.pane'), 'padding')})`);
+  assert.equal(prop(rule(all, 'body:not(.aside-folded) #term-view .sort-bar'), 'height'), `calc(var(--ctl-h) + 2 * ${prop(rule(pane, '.pane'), 'padding')})`);
 });

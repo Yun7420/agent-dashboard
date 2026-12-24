@@ -10,7 +10,7 @@ const tags = (s) => [
   s.tmux?.socket ? `<span class="badge badge-view" tabindex="0" data-tip="${t('tmux server (socket)')}">${esc(s.tmux.socket)}</span>` : '',
 ].join('');
 // 띠에 함께 보이는 세션끼리 겹치면 겹친 것만 늘린다 — 첫 두 낱말 + 마지막 낱말(Agent-Dashboard manager · builder → ADM · ADB),
-// 그래도 겹치면 두 글자 뒤에 번호(AD1 · AD2 — key 순서라 정렬을 바꿔도 번호는 그대로). 안 겹치는 세션은 두 글자 그대로
+// 그래도 겹치면 두 글자 뒤에 번호(AD1 · AD2 — key 순서라 카드 순서를 바꿔도 번호는 그대로). 안 겹치는 세션은 두 글자 그대로
 function stripInitials(list) {
   const count = (vals) => vals.reduce((m, v) => m.set(v, (m.get(v) ?? 0) + 1), new Map());
   const base = new Map(list.map((s) => [s.key, initials(s.title)]));
@@ -26,7 +26,7 @@ function stripInitials(list) {
   }
   return out;
 }
-// 탭: 활성 = 지금 떠 있는 세션(정렬 · 끌기) / 종료 = 최근 24시간에 끝난 세션(서버가 24시간만 보낸다) + 그보다 오래된 것(이 파일 끝) · 다시 열기.
+// 탭: 활성 = 지금 떠 있는 세션(끌어서 순서 바꾸기) / 종료 = 최근 24시간에 끝난 세션(서버가 24시간만 보낸다) + 그보다 오래된 것(이 파일 끝) · 다시 열기.
 // 탭의 개수는 24시간 것만 센다 — 오래된 것은 탭을 열어야 물어보니, 함께 세면 열기 전 숫자가 틀린다
 // 접힌 띠는 탭과 상관없이 활성만(띠의 점 · 머리글자로 지금 일을 보는 자리)
 pref.listTab = pref.listTab === 'ended' ? 'ended' : 'live';
@@ -34,7 +34,7 @@ const endedTab = () => pref.listTab === 'ended' && !document.body.classList.cont
 let olderWant = true; // 종료 탭이 새로 보이면 오래된 세션을 한 번 묻는다(2초마다 묻지 않게)
 function renderList() {
   const list = $('#list');
-  if (dragKey || !state) return; // 끌고 있는 동안은 다시 그리지 않는다 · 첫 상태 전(정렬 바꿈)
+  if (dragKey || !state) return; // 끌고 있는 동안은 다시 그리지 않는다 · 첫 상태 전
   if (endedTab() && olderWant) { olderWant = false; loadOlder(); }
   const live = visible().filter((s) => s.status !== 'ended');
   const ini = stripInitials(live); // 접힌 띠는 활성만 보인다
@@ -44,25 +44,17 @@ function renderList() {
     $(`#tab-${tab}-n`).classList.toggle('zero', !n); // 0 이면 더 흐리게
     $(`#tab-${tab}`).setAttribute('aria-selected', String(pref.listTab === tab));
   }
-  const groups = endedTab() ? [[null, endedAll]]
-    : pref.sort === 'status'
-      ? ['waiting', 'working', 'background', 'idle'].map((st) => [st, STATUS_KO[st]]).map(([st, label]) => [label, live.filter((s) => s.status === st)])
-      : [[null, live]];
-  const manual = pref.sort === 'manual', now = selected ?? termSeen.at; // 밝은 카드: 읽기 창의 세션, 아니면 터미널 창에서 누른 칸
+  const now = selected ?? termSeen.at; // 밝은 카드: 읽기 창의 세션, 아니면 터미널 창에서 누른 칸
   let html = '';
-  for (const [label, items] of groups) {
-    if (!items.length) continue;
-    if (label) html += `<div class="group-h">${label} · ${items.length}</div>`;
-    for (const s of items) {
-      // 카드는 Tab 으로 닿고 Enter · Space 로 연다(아래 keydown). 안의 닫기(✕) 단추는 따로 Tab 으로 닿는다
-      html += `<div class="card ${esc(s.status)} ${now === s.key ? 'sel' : termSeen.keys.includes(s.key) ? 'in' : ''} ${kbKey === s.key ? 'kb' : ''}" data-key="${esc(s.key)}" title="${esc(s.title)} · ${STATUS_KO[s.status]}" tabindex="0" role="button" aria-label="${esc(s.title)} · ${STATUS_KO[s.status]}${now === s.key || termSeen.keys.includes(s.key) ? ` · ${t('open')}` : ''}" ${manual && s.status !== 'ended' ? 'draggable="true"' : ''}>
-        <span class="ini"><span class="dot-s ${esc(s.status)} ${['working', 'waiting', 'background'].includes(s.status) ? 'pulse' : ''}"></span>${esc(ini.get(s.key) ?? initials(s.title))}</span>
-        <div class="row"><div class="title">${kmark(s.tool)}${lockMark(s)}${esc(s.title)}</div><span class="status ${esc(s.status)}"><span class="dot-s ${esc(s.status)} ${['working', 'waiting', 'background'].includes(s.status) ? 'pulse' : ''}"></span>${STATUS_KO[s.status]}</span></div>
-        <button class="x" data-close="${esc(s.key)}" title="${s.status === 'ended' ? t('Hide from list') : t('End session')}" aria-label="${esc(s.title)} ${s.status === 'ended' ? t('Hide from list') : t('End session')}">✕</button>
-        <div class="sub"><span class="proj">${esc(s.project)}</span><span class="ago" data-key="${esc(s.key)}"></span>${s.subagents?.length ? `<span class="ago">· ${t('sub {n}', { n: s.subagents.length })}</span>` : ''}${tags(s) ? `<span class="ago">·</span>${tags(s)}` : ''}</div>
-        ${s.reopen ? `<div class="re"><button type="button" class="reopen" data-reopen="${esc(s.id)}" aria-label="${esc(s.title)} ${t('Reopen')}">${t('Reopen')}</button></div>` : ''}
-      </div>`;
-    }
+  for (const s of endedTab() ? endedAll : live) {
+    // 카드는 Tab 으로 닿고 Enter · Space 로 연다(아래 keydown). 안의 닫기(✕) 단추는 따로 Tab 으로 닿는다
+    html += `<div class="card ${esc(s.status)} ${now === s.key ? 'sel' : termSeen.keys.includes(s.key) ? 'in' : ''} ${kbKey === s.key ? 'kb' : ''}" data-key="${esc(s.key)}" title="${esc(s.title)} · ${STATUS_KO[s.status]}" tabindex="0" role="button" aria-label="${esc(s.title)} · ${STATUS_KO[s.status]}${now === s.key || termSeen.keys.includes(s.key) ? ` · ${t('open')}` : ''}" ${s.status !== 'ended' ? 'draggable="true"' : ''}>
+      <span class="ini"><span class="dot-s ${esc(s.status)} ${['working', 'waiting', 'background'].includes(s.status) ? 'pulse' : ''}"></span>${esc(ini.get(s.key) ?? initials(s.title))}</span>
+      <div class="row"><div class="title">${kmark(s.tool)}${lockMark(s)}${esc(s.title)}</div><span class="status ${esc(s.status)}"><span class="dot-s ${esc(s.status)} ${['working', 'waiting', 'background'].includes(s.status) ? 'pulse' : ''}"></span>${STATUS_KO[s.status]}</span></div>
+      <button class="x" data-close="${esc(s.key)}" title="${s.status === 'ended' ? t('Hide from list') : t('End session')}" aria-label="${esc(s.title)} ${s.status === 'ended' ? t('Hide from list') : t('End session')}">✕</button>
+      <div class="sub"><span class="proj">${esc(s.project)}</span><span class="ago" data-key="${esc(s.key)}"></span>${s.subagents?.length ? `<span class="ago">· ${t('sub {n}', { n: s.subagents.length })}</span>` : ''}${tags(s) ? `<span class="ago">·</span>${tags(s)}` : ''}</div>
+      ${s.reopen ? `<div class="re"><button type="button" class="reopen" data-reopen="${esc(s.id)}" aria-label="${esc(s.title)} ${t('Reopen')}">${t('Reopen')}</button></div>` : ''}
+    </div>`;
   }
   // 기록 폴더가 아예 없으면(처음 설치) 「떠 있는 세션이 없어요」 대신 무엇을 하면 되는지 안내
   const noRecords = !state.sessions.length && envData?.tools?.claudeRecords === false;
@@ -128,8 +120,6 @@ $('#list').addEventListener('dragend', () => {
   renderList();
   renderGraph();
 });
-$('#sort').value = pref.sort;
-$('#sort').addEventListener('change', (e) => { pref.sort = e.target.value; savePref(); view.init = false; renderList(); renderGraph(); });
 
 // ---------- 종료 탭: 24시간보다 오래된 세션(최대 30일, lib/recent.mjs) ----------
 // 상태에는 24시간 것만 와서, 종료 탭이 보일 때와 다시 연 뒤에만 묻는다(olderWant). 이미 카드가 있는 것은 뺀다

@@ -1,19 +1,15 @@
-// 목록 정렬(public/js/01-core.js 의 ordered): 직접 정렬 · 상태별만 남았다(간추리기 B2 — 이름순 없앰)
+// 목록 순서(public/js/01-core.js 의 ordered): 카드를 끌어서 정한 순서 하나뿐(정렬 고르기는 뺌)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
-const load = (saved) => loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify(saved), setItem() {} } }));
-
-test('예전에 저장된 이름순(name)은 상태별로 — 서버가 준 순서(최근 활동순) 그대로', () => {
-  const { run } = load({ sort: 'name' });
-  assert.equal(run('pref.sort'), 'status');
-  const list = [{ key: 'b', title: 'Zeta' }, { key: 'a', title: 'Alpha' }];
-  assert.deepEqual([...run(`ordered(${JSON.stringify(list)})`)].map((s) => s.key), ['b', 'a']);
-});
-
-test('정렬 선택지는 직접 · 상태별 둘뿐', () => {
-  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.deepEqual([...html.matchAll(/<option value="(\w+)"/g)].map((m) => m[1]).filter((v) => ['manual', 'status', 'name'].includes(v)), ['manual', 'status']);
+test('예전에 상태별 · 이름순을 골라 둔 브라우저도 저장된 순서로 — 새 세션은 맨 아래, sort 만 지운다', () => {
+  for (const sort of ['status', 'name', 'manual', undefined]) {
+    const saved = [];
+    const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ sort, order: ['a', 'gone', 'b'] }), setItem: (k, v) => saved.push([k, JSON.parse(v)]) } }));
+    const list = ['new', 'b', 'a'].map((key) => ({ key }));
+    assert.deepEqual([...run(`ordered(${JSON.stringify(list)})`)].map((s) => s.key), ['a', 'b', 'new'], sort);
+    assert.deepEqual(saved.at(-1), ['agent-deck', { ...saved.at(-1)[1], order: ['a', 'gone', 'b', 'new'] }]);
+    assert.equal('sort' in saved.at(-1)[1], false);
+  }
 });

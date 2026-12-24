@@ -81,7 +81,7 @@ function renderSysload(l) {
   el.setAttribute('aria-label', label);
   el.title = label;
 }
-// 목록 탭 바꾸기(← → 로도, 04-list.js). 종료 탭에선 정렬 · 끌기가 없다(종료 세션은 끝난 차례대로)
+// 목록 탭 바꾸기(← → 로도, 04-list.js). 종료 탭에선 끌기가 없다(종료 세션은 끝난 차례대로)
 function setListTab(tab) {
   if (pref.listTab === tab) return;
   pref.listTab = tab; olderWant = true; savePref(); view.init = false; render();

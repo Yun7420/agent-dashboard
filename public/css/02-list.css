@@ -2,12 +2,6 @@
 /* ---------- 왼쪽 목록 ---------- */
 aside { position: relative; z-index: var(--z-float); justify-self: start; width: var(--aw); overflow-x: hidden; overflow-y: auto; background: var(--surface); box-shadow: var(--shadow-panel); transition: width var(--slide); }
 .sort-bar { position: sticky; top: 0; z-index: var(--z-raised); background: var(--surface); height: var(--bar-h); padding: var(--bar-pad); display: flex; gap: var(--sp-2); align-items: center; }
-.list-tabs { margin-right: auto; } /* 세그먼트 탭(00-base.css 의 .seg · .tab) — 정렬 아이콘은 오른쪽 끝 */
-/* 정렬 아이콘: 투명한 select 를 아이콘 위에 겹쳐 누르면 기본 목록이 뜬다 */
-.sort-ic { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--dim); cursor: pointer; transition: background .15s, color .15s; }
-.sort-ic:hover { background: var(--surface-2); color: var(--text); }
-.sort-ic:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sort-ic select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
 .card .ini { display: none; }
 /* 접기 단추: 목록 오른쪽 가장자리에 반쯤 걸친 둥근 단추(목록은 스크롤 칸이라 밖에 두고 자리만 맞춘다). 점은 접힌 동안의 재시동 안내 */
 .edge-tab { position: fixed; top: 50%; left: calc(var(--aw) - 4px); z-index: var(--z-float); transition: left var(--slide); width: 24px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 999px; background: var(--surface-3); border-color: transparent; color: var(--dim); box-shadow: var(--shadow); transform: translateY(-50%); }
@@ -17,10 +11,10 @@ body.aside-folded #aside-fold svg { transform: scaleX(-1); }
 body.aside-folded #aside-fold.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
 /* 터미널 창이 열린 동안엔 그 안에서 같은 자리(14-collapse.js 의 panelPlace) */
 #term-view #aside { position: fixed; top: calc((100dvh - var(--win-h)) / 2); left: 0; height: var(--win-h); border: 1px solid var(--border-strong); border-left: none; border-radius: 0 16px 16px 0; }
-#term-view .sort-bar { height: calc(var(--ctl-h) + 2 * var(--sp-3)); justify-content: center; } /* 칸(.pane)의 머리 줄과 같은 높이: 안쪽 여백 + 누르는 것 한 줄 */
+body:not(.aside-folded) #term-view .sort-bar { height: calc(var(--ctl-h) + 2 * var(--sp-3)); } /* 칸(.pane)의 머리 줄과 같은 높이: 안쪽 여백 + 누르는 것 한 줄 */
 /* 접힌 목록: 얇은 띠에 상태 점 + 이니셜만 (눌러서 열기, 승인 필요는 그대로 눈에 띄게) */
-body.aside-folded .sort-bar { flex-direction: column; height: auto; padding: var(--sp-2) 0; } /* 접힌 띠(56~64px)엔 단추 둘이 가로로 안 들어간다(860 이하 목록 열기 + 정렬) — 세로로 쌓기 */
-body.aside-folded .list-tabs, body.aside-folded .group-h { display: none; }
+body.aside-folded .sort-bar { justify-content: center; height: auto; padding: var(--sp-2) 0; } /* 860 이하는 목록 열기 단추 하나, 넓은 화면은 빈 줄(위 여백만) */
+body.aside-folded .list-tabs { display: none; }
 body.aside-folded #list { padding: 0 var(--sp-2) var(--sp-3); }
 #list { padding: 0 var(--sp-2) var(--sp-3); }
 body.aside-folded .card { padding: var(--sp-2) 0; margin: var(--sp-1) 0; text-align: center; }
@@ -35,7 +29,6 @@ body.aside-folded .card.waiting { border-color: color-mix(in srgb, var(--waiting
 #restore .r-list { color: var(--dim); margin: var(--sp-2) 0 var(--sp-3); line-height: 1.6; }
 #restore .row { display: flex; gap: var(--sp-2); }
 body.aside-folded #restore { display: none; }
-.group-h { padding: var(--sp-3) var(--sp-2) var(--sp-2); color: var(--faint); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; }
 .empty-line { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-2); color: var(--dim); font-size: var(--fs-md); line-height: 1.6; white-space: normal; }
 .empty .empty-line { align-items: center; pointer-events: auto; } /* 가운데 조직도 칸 — 바탕 칸은 마우스를 통과시키지만 단추는 누를 수 있게 */
 body.aside-folded aside .empty-line { display: none; } /* 접힌 띠(64px)에는 글이 안 들어가 목록 쪽만 숨긴다. 가운데 #empty 까지 숨기면 860 이하 · 세션 0개가 빈 화면이었다 */
@@ -46,7 +39,7 @@ body.aside-folded aside .empty-line { display: none; } /* 접힌 띠(64px)에는
 .card.in { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--border-strong); } /* 터미널 창에 같이 열린 칸 — 누른 칸(sel)보다 흐리게 */
 .card.ended:not([data-key]) { cursor: default; } /* 오래된 세션: 누를 기록이 없다 */
 .card.waiting { border-color: color-mix(in srgb, var(--waiting) 45%, transparent); }
-/* 카드 사이 옅은 1px 선(카드 안쪽 여백만큼 들여서, 위 카드와의 틈 가운데) — 막대가 빠져 경계가 안 보여서. 마지막 카드 아래 · 무리 제목 앞 · 접힌 띠엔 없음.
+/* 카드 사이 옅은 1px 선(카드 안쪽 여백만큼 들여서, 위 카드와의 틈 가운데) — 막대가 빠져 경계가 안 보여서. 마지막 카드 아래 · 접힌 띠엔 없음.
    면이 칠해진 카드(고름 · 올림 · 승인 필요)의 위아래에선 숨겨 면과 선이 겹치지 않게 */
 .card + .card::before { content: ''; position: absolute; left: var(--sp-3); right: var(--sp-3); top: -3px; height: 1px; background: var(--card-line); pointer-events: none; }
 .card:is(.sel, .in, :hover, .waiting)::before, .card:is(.sel, .in, :hover, .waiting) + .card::before, body.aside-folded .card::before { display: none; }

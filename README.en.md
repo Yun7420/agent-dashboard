@@ -220,7 +220,7 @@ A session already running in a terminal has no official way to receive input fro
 
 - On portrait tablets and phones (860px or less) a thin strip on the left shows status dots + initials, and the **☰ button** at its top opens the list over the org chart (closes on outside tap, Esc or picking a session). On wide screens the list is always on the left; the ‹ button on its edge folds it to a thin strip (this browser remembers)
 - List tabs **Active N** · **Ended N** — the Ended tab shows sessions that ended in the last 24 hours (with "Reopen"); your tab is remembered
-- Sorting is the small icon at the top right of the list: **manual** (drag cards to fix the order) · by status (recent first)
+- Drag cards to change their order — the org chart follows the same order, and this browser remembers it
 - Card: name · status + one faint line (folder · time). Tags only when not the default ("View only" outside tmux · another account · another tmux server)
 - ✕ — end the session (with confirmation) / hide an ended session from the list
 </details>

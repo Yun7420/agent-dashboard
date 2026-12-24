@@ -54,18 +54,11 @@
   <div class="sort-bar">
     <!-- 좁은 화면(860px 이하)에서만: 접힌 띠의 목록을 조직도 위에 펼친다(14-collapse.js) -->
     <button type="button" class="ghost icon-btn" id="aside-peek" title="Open list" aria-label="Open list" aria-expanded="false" aria-controls="aside"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <!-- 목록 탭: 활성(지금 떠 있는 세션 · 정렬 · 끌기) / 종료(최근 24시간 + 오래된 것, 다시 열기) — 고른 탭은 agent-deck 의 listTab(04-list.js) -->
+    <!-- 목록 탭: 활성(지금 떠 있는 세션 · 끌어서 순서 바꾸기) / 종료(최근 24시간 + 오래된 것, 다시 열기) — 고른 탭은 agent-deck 의 listTab(04-list.js) -->
     <div class="list-tabs seg" role="tablist" aria-label="Sessions">
       <button type="button" class="tab" role="tab" id="tab-live" data-tab="live" aria-selected="true">Active <b id="tab-live-n">0</b></button>
       <button type="button" class="tab" role="tab" id="tab-ended" data-tab="ended" aria-selected="false">Ended <b id="tab-ended-n">0</b></button>
     </div>
-    <!-- 정렬: 작은 아이콘 위에 투명한 select 를 겹쳐 둔다(키보드 · 화면 읽기는 select 그대로) -->
-    <label class="sort-ic" title="Sort"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5M18 9V20M15 17l3 3 3-3"/></svg>
-      <select id="sort" aria-label="Sort">
-        <option value="manual">Manual order (drag)</option>
-        <option value="status">By status · recent first</option>
-      </select>
-    </label>
   </div>
   <div id="restore" hidden></div>
   <div id="list"></div>

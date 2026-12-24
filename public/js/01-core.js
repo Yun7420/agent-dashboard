@@ -149,14 +149,10 @@ function initials(title, long = false) {
   const w = String(title).replace(/\(.*?\)/g, ' ').trim().split(/[\s_-]+/).filter(Boolean);
   return !w.length ? '?' : (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0] + (long && w.length > 2 ? w.at(-1)[0] : '')).toUpperCase();
 }
-// 정렬: 직접 정렬(드래그 순서 저장) · 상태별 최근 활동순. 목록과 조직도가 같은 순서를 쓴다.
-// 이름순은 없앴다(간추리기 B2) — 예전에 저장된 'name' 은 상태별로
-pref.sort ??= 'manual';
-if (pref.sort === 'name') pref.sort = 'status';
+// 순서: 카드를 끌어서 정한 대로(pref.order). 목록과 조직도가 같은 순서를 쓴다
 pref.order ??= []; pref.hidden ??= [];
 function ordered(list) {
-  if (pref.sort === 'status') return list; // 서버가 최근 활동순으로 준다
-  // 직접 정렬: 저장된 순서대로, 처음 보는 세션은 맨 아래에 붙여 순서에 기록
+  // 처음 보는 세션은 맨 아래에 붙여 순서에 기록
   let changed = false;
   for (const s of list) if (!pref.order.includes(s.key)) { pref.order.push(s.key); changed = true; }
   if (changed) savePref();
@@ -164,7 +160,7 @@ function ordered(list) {
   return [...list].sort((a, b) => idx.get(a.key) - idx.get(b.key));
 }
 
-// 세션 열쇠로 기억하는 설정(직접 정렬 순서 · 숨긴 세션 · 펼친 서브에이전트)은 본 세션이 계속 쌓이기만 했다.
+// 세션 열쇠로 기억하는 설정(끌어서 정한 순서 · 숨긴 세션 · 펼친 서브에이전트)은 본 세션이 계속 쌓이기만 했다.
 // 열쇠마다 「마지막으로 본 시각」(seen)을 같은 저장 키(agent-deck) 안에 두고, 지금 상태에 없고 31일 넘게 못 본 것만 지운다.
 // 종료 탭의 오래된 세션(30일, lib/recent.mjs)에 다시 보일 수 있는 열쇠는 남고(숨긴 것이 되살아나지 않게), 남은 것의 순서는 바뀌지 않는다.
 // 처음(업그레이드) 실행 때 seen 이 없는 열쇠는 「지금 봄」으로 시작한다 — 예전에 정한 순서를 첫날 지우지 않게

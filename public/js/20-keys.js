@@ -18,7 +18,7 @@ function nextKey(keys, current, dir) {
   return keys[Math.min(keys.length - 1, Math.max(0, i + dir))];
 }
 
-// 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(정렬 · 고른 탭까지 반영)
+// 화면에 그려진 순서 그대로 — 넓은 화면은 조직도 노드, 좁은 화면은 목록 카드(고른 탭까지 반영)
 const keyCards = () => [...document.querySelectorAll(narrowScreen.matches ? '#list .card[data-key]' : '#graph .node[data-key]')];
 const pressCard = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // 누르기와 같은 길로
 function openCursor() { setPeek(false); openSession(kbKey); }
