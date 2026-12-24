@@ -425,3 +425,21 @@ test('길게 보기: 3칸일 때 긴 자리가 아닌 칸의 ⋯ 에만 — 첫 
   await v.add('d');
   assert.deepEqual([shown(1), shown(0)], [false, false]);
 });
+
+test('Shift + Enter 는 Option + Enter 처럼 ESC CR 한 번 — 조합하던 글이 먼저 가고, Enter · 다른 조합 · 붙여넣은 글은 그대로', async () => {
+  const v = await screen();
+  await v.open('a'); await v.take();
+  const { x } = v.term('a');
+  // 진짜 xterm 처럼: 키마다 먼저 물어보고(key), 그 키로 나온 글을 준다(type)
+  const press = async (e, ...data) => {
+    x.key({ key: 'Enter', shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, repeat: false, ...e });
+    for (const d of data) x.type(d);
+    return (await v.take()).map(([, , d]) => d).join('');
+  };
+  assert.equal(await press({ shiftKey: true }, '한', '\r'), '한\x1b\r');
+  assert.equal(await press({ shiftKey: true, repeat: true }, '\r'), '\x1b\r');
+  assert.equal(await press({}, '\r'), '\r', '바로 뒤의 그냥 Enter');
+  assert.equal(await press({ altKey: true }, '\x1b\r'), '\x1b\r');
+  for (const k of ['altKey', 'ctrlKey', 'metaKey']) assert.equal(await press({ shiftKey: true, [k]: true }, '\r'), '\r', k);
+  assert.equal(await press({ key: 'j', ctrlKey: true }, '\n'), '\n');
+});

@@ -57,9 +57,10 @@ function termStart(key, { body, note, over }) {
   x.open(body);
   termGuard(x);
   me.cell = termCell(x);
-  x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; return true; });
+  // Shift+Enter 는 Option+Enter 처럼 줄바꿈(ESC CR) — xterm 은 그냥 Enter 로 보내 쓰다 만 글이 전송된다. 키를 가로채지 않고 나온 CR 만 바꾼다: 조합 중이던 한글이 먼저 나가고 CR 이 또 나가지 않게
+  x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; me.newline = e.key === 'Enter' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey; return true; });
   // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다) · 작업 중의 Esc 는 두 번(27-term-esc.js)
-  x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d); });
+  x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d === '\r' && me.newline ? '\x1b\r' : d); });
   termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
   return me;
 }
