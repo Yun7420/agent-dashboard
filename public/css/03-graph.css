@@ -65,4 +65,3 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node .rb.ln:hover text { fill: var(--text); }
 .node .rb.chg rect { stroke: color-mix(in srgb, var(--working) 45%, transparent); } .node .rb.chg text { fill: var(--working-text); }
 .node .rb:not(.ln):hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
-.rl-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }

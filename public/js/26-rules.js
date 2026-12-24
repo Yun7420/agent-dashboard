@@ -60,7 +60,7 @@ $('#rules-body').addEventListener('click', async (e) => {
 // 바뀌면 경고색). 누르면 위의 「읽는 규칙」 창 — 위 폴더 파일 · 토큰 합은 거기서 본다. 위 파일을 같이 읽는 폴더는 폴더 카드에 올리거나 초점이 갔을 때만
 // 점선으로 잇는다(늘 그리면 도구 → 폴더 선과 엇갈림 — 시안 실측). 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
 const RMAP_AGE = 30_000; // 세션들이 그대로면 이만큼 앞 결과
-const rmap = { data: null, at: 0, sig: '', loading: false, hover: null };
+const rmap = { data: null, at: 0, sig: '', loading: false };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const tok = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 const rmapSig = () => (state?.sessions ?? []).filter((s) => s.status !== 'ended').map((s) => s.key).sort().join('|');
@@ -80,7 +80,7 @@ function rmapTag(g, text, open, { y, chg = false, line = false, tip = text }) {
   g.append(tag);
 }
 function rmapDecorate() {
-  document.querySelectorAll('#viewport .rb, #viewport .rl-line').forEach((x) => x.remove());
+  document.querySelectorAll('#viewport .rb').forEach((x) => x.remove());
   if (!state) return;
   if (!rmap.data || rmapSig() !== rmap.sig || Date.now() - rmap.at > RMAP_AGE) { if (!rmap.loading) rmapLoad(); if (!rmap.data) return; }
   // 이 브라우저에서 잠긴 채인 세션은 꼬리표에서 뺀다(서버도 잠긴 세션을 빼고 주지만 — 풀림이 끝난 직후 · 데모 자료에서도 겹으로)
@@ -100,31 +100,11 @@ function rmapDecorate() {
       rmapTag(g, t('Rules {n}', { n: rmap.data.user.length }), kids.some((x) => x.key === selected) ? selected : kids[0].key, { y: 14 });
     }
   }
-  if (rmap.hover) rmapLines(rmap.hover);
 }
-// 올린 폴더와 같은 위 파일을 읽는 다른 폴더 칸을 점선으로(칸 위 가운데끼리)
-function rmapLines(dir) {
-  const by = new Map(rmap.data?.sessions.map((x) => [x.key, x]) ?? []), nodes = [...document.querySelectorAll('#viewport g.node')];
-  const ups = (g) => new Set(nodes.filter((x) => x.dataset.key && x.dataset.path.startsWith(`${g.dataset.path}.`)).flatMap((x) => by.get(x.dataset.key)?.up ?? []));
-  const folders = nodes.filter((g) => g.dataset.dir), from = folders.find((g) => g.dataset.dir === dir);
-  if (!from) return;
-  const mine = ups(from), at = (g) => { const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(g.getAttribute('transform')); return [+m[1] + +g.querySelector(':scope > rect').getAttribute('width') / 2, +m[2]]; };
-  const [x1, y1] = at(from);
-  for (const g of folders) {
-    if (g === from || ![...ups(g)].some((p) => mine.has(p))) continue;
-    const [x2, y2] = at(g), l = document.createElementNS(SVGNS, 'path');
-    l.setAttribute('class', 'rl-line'); l.setAttribute('d', `M${x1},${y1} C${x1},${Math.min(y1, y2) - 40} ${x2},${Math.min(y1, y2) - 40} ${x2},${y2}`);
-    $('#viewport').prepend(l);
-  }
-}
-// 조직도를 다시 그리면(03-graph.js setHtml — 같은 글이면 그대로) 꼬리표를 다시 붙인다. 꼬리표는 칸 안이라 이 감시(바로 아래 자식만)에 안 걸리고,
-// 점선(.rl-line)은 바로 아래에 넣으니 그것만 바뀐 때는 넘긴다(아니면 지우고 다시 그리기가 끝없이 돈다)
-const rmapOwn = (n) => n.classList?.contains('rl-line');
-if (typeof MutationObserver === 'function') new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((n) => !rmapOwn(n)))) rmapDecorate(); }).observe($('#viewport'), { childList: true });
+// 조직도를 다시 그리면(03-graph.js setHtml — 같은 글이면 그대로) 꼬리표를 다시 붙인다. 꼬리표는 칸 안에 넣어 이 감시(바로 아래 자식만)에 안 걸린다 —
+// 바로 아래에 넣으면 붙이고 다시 부르기가 끝없이 돈다
+if (typeof MutationObserver === 'function') new MutationObserver(rmapDecorate).observe($('#viewport'), { childList: true });
 const rmapOpen = (e) => { const tg = e.target.closest?.('[data-rules-open]'); if (!tg) return; e.stopPropagation(); e.preventDefault(); openRules(tg.dataset.rulesOpen, tg); };
 document.addEventListener('click', rmapOpen, true); // 잡기 단계 — 칸 누르기(세션 고르기 · 접기)로 가지 않게
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') rmapOpen(e); }, true);
-const rmapHover = (dir) => { if (rmap.hover === dir) return; rmap.hover = dir; document.querySelectorAll('#viewport .rl-line').forEach((x) => x.remove()); if (dir) rmapLines(dir); };
-for (const ev of ['mouseover', 'focusin']) $('#viewport').addEventListener(ev, (e) => rmapHover(e.target.closest?.('g.node[data-dir]')?.dataset.dir ?? null));
-$('#viewport').addEventListener('mouseleave', () => rmapHover(null));
 rmapDecorate();
