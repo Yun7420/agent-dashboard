@@ -104,6 +104,15 @@ test('＋ 로 하나씩 1 → 4: 고른 뒤에 나뉘고, 있던 칸은 다시 �
   assert.equal(v.$('#tv-panes').children.at(-1), v.$('#tv-add'));
 });
 
+test('칸 머리에는 상태를 두지 않는다(왼쪽 목록에 늘 보인다) · 고르는 창에는 있다', async () => {
+  const v = await screen();
+  await v.open('a'); v.plus();
+  const head = v.pane(0).el.html.split('modal-b')[0];
+  assert.match(head, /<h3>.*win-load.*pane-note.*pane-more/);
+  assert.doesNotMatch(head, /dot-s|-st"/);
+  assert.match(v.$('#pick-list').html, /class="pick-st"><span class="dot-s idle">/);
+});
+
 test('「이 창 닫기」로 4 → 3 → 2 → 1 → 닫힘: 차례를 지킨 채 당기고, 남는 칸은 다시 연결하지 않는다', async () => {
   const v = await screen({ split: ['a', 'b', 'c', 'd'] });
   await v.open('a'); await v.take();

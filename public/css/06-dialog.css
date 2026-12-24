@@ -29,7 +29,7 @@ dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2
 [data-n="3"] .pane:first-child { grid-row: span 2; }
 .pane:nth-child(3) { grid-area: 2 / 2; } .pane:nth-child(4) { grid-area: 2 / 1; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--sp-3); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: var(--shadow); outline: none; transform-origin: 0 0; }
-.pane:not([data-n="1"] > *).on { border-color: var(--accent-2); } [data-n="1"] .pane-st { display: none; }
+.pane:not([data-n="1"] > *).on { border-color: var(--accent-2); }
 .pane.on .pane-more { display: none; } /* 누른 칸엔 진짜 ⋯ 메뉴가 와 있다 */
 .pane-b { height: 100%; } .pane-b > .empty-line { height: 100%; align-items: center; justify-content: center; } /* 잠긴 칸: 단추 하나뿐이라 한가운데 */
 /* ＋(세션 추가): 3칸까지 오른쪽 여백의 동그라미, 4칸이면 그 자리도 없다.
@@ -47,7 +47,7 @@ dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2
 #tv-panes .pane.drop { border-color: var(--accent-2); }
 #tv-panes:has(#tv-add:is(:hover, :focus-visible)) .pane { transform: translateX(calc(-1 * var(--sp-5))); }
 #term-view:has(#tv-add:is(:hover, :focus-visible))::after { opacity: 1; transform: none; }
-.pane-st { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; }
+.pick-st { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--dim); font-size: var(--fs-sm); white-space: nowrap; }
 #pick-list .pick { display: flex; align-items: center; gap: var(--sp-2); width: 100%; height: 40px; border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: none; text-align: left; white-space: nowrap; }
 #pick-list .pick:hover { background: var(--surface-2); }
 .pick b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }

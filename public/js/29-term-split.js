@@ -1,7 +1,7 @@
 // 터미널 창: 세션 1 ~ 4개. 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. 칸 수는 세션 수다: ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 준다.
 // 같이 열어 둔 세션 열쇠만 브라우저에 기억한다(pref.termSplit — 이름 · 화면 글은 넣지 않는다). 칸을 닫아도 보기만 끊고 tmux 세션은 끄지 않는다
 const termDlg = $('#term-view');
-const panes = []; // 지금 있는 칸 { el, title, state, load, note, more, body, key: 세션, term: 켜 둔 터미널(없으면 잠긴 단추), move: 자리를 옮기는 움직임 }
+const panes = []; // 지금 있는 칸 { el, title, load, note, more, body, key: 세션, term: 켜 둔 터미널(없으면 잠긴 단추), move: 자리를 옮기는 움직임 }
 let paneAt = 0; // 누른 칸 — 창을 닫아도 남아, 다시 열 때 「마지막에 누른 칸」이 된다
 let paneBack = null; // 창을 닫으면 초점이 돌아갈 카드
 let paneNew = null; // ＋ 로 고른 세션 — 잠겼으면 비밀번호를 넣을 때까지 기다린다
@@ -21,8 +21,8 @@ const PANE_MORE = $('#more-btn').innerHTML;
 function paneMake(key) {
   const el = document.createElement('section');
   el.className = 'pane'; el.tabIndex = -1;
-  el.innerHTML = `<div class="modal-h"><h3></h3><span class="pane-st"></span><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" aria-label="${t('More')}" aria-haspopup="menu">${PANE_MORE}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
-  const q = (s) => el.querySelector(s), p = { el, title: q('h3'), state: q('.pane-st'), load: q('.win-load'), note: q('.pane-note'), more: q('.pane-more'), body: q('.pane-b'), key, term: null };
+  el.innerHTML = `<div class="modal-h"><h3></h3><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" aria-label="${t('More')}" aria-haspopup="menu">${PANE_MORE}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
+  const q = (s) => el.querySelector(s), p = { el, title: q('h3'), load: q('.win-load'), note: q('.pane-note'), more: q('.pane-more'), body: q('.pane-b'), key, term: null };
   const on = (e) => { if (!p.more.contains(e.target)) paneOn(p); };
   el.addEventListener('pointerdown', on); el.addEventListener('focusin', on);
   el.addEventListener('click', (e) => { if (!p.body.contains(e.target) && !e.target.closest('button, .info-wrap')) p.term?.x.focus(); }); // 머리를 눌러도 바로 칠 수 있게
@@ -100,12 +100,10 @@ function paneMove(was) {
 }
 
 // ---------- 그리기 ----------
-const paneState = (s) => `<span class="dot-s ${s.status}"></span>${STATUS_KO[s.status]}`;
 function panePaint() {
   for (const p of panes) {
     const s = sessionOf(p.key);
     setHtml(p.title, s ? `${p.term ? '' : lockMark(s)}${esc(s.title)}` : '');
-    setHtml(p.state, s ? paneState(s) : '');
     renderLoad(p.load, (p.term && s) || {});
     if (!p.term) setHtml(p.body, `<div class="empty-line"><button type="button" data-open="${esc(p.key)}">${LOCK_ICON} ${t('Locked session')}</button></div>`);
   }
@@ -123,7 +121,7 @@ const pickDlg = $('#pick-dlg'), pickList = $('#pick-list');
 function pickPaint() {
   const at = pickList.contains(document.activeElement) ? document.activeElement.dataset.open : null;
   const free = ordered((state?.sessions ?? []).filter((s) => tmuxLive(s) && !panes.some((p) => p.key === s.key)));
-  const html = free.map((s) => `<button type="button" class="pick" data-open="${esc(s.key)}">${kmark(s.tool)}<b>${lockMark(s)}${esc(s.title)}</b><span class="pane-st">${paneState(s)}</span></button>`).join('') || emptyLine(t('No other tmux sessions running'));
+  const html = free.map((s) => `<button type="button" class="pick" data-open="${esc(s.key)}">${kmark(s.tool)}<b>${lockMark(s)}${esc(s.title)}</b><span class="pick-st"><span class="dot-s ${s.status}"></span>${STATUS_KO[s.status]}</span></button>`).join('') || emptyLine(t('No other tmux sessions running'));
   if (setHtml(pickList, html) && at) [...pickList.querySelectorAll('.pick')].find((b) => b.dataset.open === at)?.focus(); // 다시 그려도 키보드 자리는 그대로
 }
 pickList.addEventListener('click', (e) => { const b = e.target.closest('.pick'); if (b) { modalOpener.delete(pickDlg); pickDlg.close(); paneNew = b.dataset.open; openSession(paneNew); } }); // 골랐으면 늦게 온 닫힘이 새 터미널의 초점을 ＋ 로 되가져가지 않게
