@@ -115,15 +115,23 @@ function modalClosed(dlg, fallback) {
   const o = modalOpener.get(dlg); modalOpener.delete(dlg);
   (o?.isConnected && o.offsetParent !== null ? o : fallback)?.focus?.();
 }
-// 바깥 누름: 클릭 자리가 창 네모 밖이면(뒤 흐림을 누름) 닫기. ✕(data-close-modal)도 닫기
-function modalClick(e) {
+// 바깥 누름: 누르기 시작한 곳과 뗀 곳이 모두 창 네모 밖(뒤 흐림)이면 닫기 — 글자를 끌어 고르다 밖에서 놓으면 그대로. ✕(data-close-modal)도 닫기
+// 터미널 창은 칸들의 네모로 본다(＋ 둘레도 바깥). ⋯ 메뉴가 펼쳐져 있으면 첫 누름은 메뉴만 닫는다
+const menuShown = () => Boolean(document.querySelector('#more-menu.show, #d-meta.show')); // 닫기는 12-panel.js
+let backDown = null; // 뒤 흐림에서 누르기 시작한 창
+function backOf(e) {
   const dlg = e.target.closest?.('dialog.modal');
-  if (!dlg) return;
-  const r = dlg.getBoundingClientRect();
-  const outside = e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-  if (outside || e.target.closest('[data-close-modal]')) dlg.close('cancel');
+  if (!dlg || e.target !== dlg) return null;
+  const r = (dlg.querySelector('#tv-panes') ?? dlg).getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom ? dlg : null;
+}
+const modalDown = (e) => { backDown = e.isPrimary && !e.button && !menuShown() ? backOf(e) : null; };
+function modalClick(e) {
+  const dlg = (backDown && backOf(e) === backDown && backDown) || e.target.closest?.('[data-close-modal]')?.closest('dialog.modal');
+  dlg?.close('cancel');
 }
 if (typeof document !== 'undefined' && document.querySelectorAll) {
+  document.addEventListener('pointerdown', modalDown, true);
   document.addEventListener('click', modalClick);
   for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => { if (!d.open) modalClosed(d, $('#app-more')); }); // 닫힘 소식은 늦게 온다 — 그 사이 다시 열렸으면 앞 창의 것
 }

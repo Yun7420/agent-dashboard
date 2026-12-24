@@ -179,12 +179,11 @@ window.addEventListener('session-shut', ({ detail: key }) => {
 });
 window.addEventListener('live-lost', () => { if (loginShown) closeTermView(); });
 
-termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }); // 바로 다시 연 뒤 늦게 온 닫힘이면 그대로
+termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }, true); // 바로 다시 연 뒤 늦게 온 닫힘이면 그대로. 잡기 단계: 목록이 제자리로 온 뒤에 초점이 카드로 간다(01-core.js modalClosed)
 termDlg.addEventListener('cancel', (e) => {
   if (e.defaultPrevented) { panes[paneAt]?.term?.x.focus(); return; } // 메뉴를 닫은 Esc(12-panel.js)
   if (panes.length > 1 || panes[0]?.body.contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ⋯ 메뉴
 });
-termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게
 // 터미널로 열 수 없는 세션(종료 · 「보기만」): 읽기 창을 위에 띄우고 칸은 그대로. 닫으면 누른 칸으로 — ⋯ 메뉴도 그때 돌아온다(termMenu)
 function readOver(key) {
   termMenu(null); select(key);

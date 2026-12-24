@@ -1,5 +1,4 @@
 // ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료) — 읽기 창과 터미널 창이 같이 쓴다
-const menuShown = () => Boolean(document.querySelector('#more-menu.show, #d-meta.show'));
 const menuHide = () => { for (const id of ['#more-menu', '#d-meta']) $(id).classList.remove('show'); };
 for (const id of ['#read-view', '#term-view']) $(id).addEventListener('cancel', (e) => { if (menuShown()) { e.preventDefault(); menuHide(); } }); // Esc 는 메뉴 · 세션 정보가 먼저
 // 메뉴 항목을 누르면 메뉴는 닫는다(항목 단추가 stopPropagation 해도 닫히게 잡기 단계에서)

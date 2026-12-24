@@ -1,4 +1,4 @@
-// 모달 틀(public/js/01-core.js 의 openModal · modalClosed · modalClick): 열기는 showModal(맨 위 층), ✕ · 바깥 누름으로 닫기,
+// 모달 틀(public/js/01-core.js 의 openModal · modalClosed · modalDown · modalClick): 열기는 showModal(맨 위 층), ✕ · 바깥 누름으로 닫기,
 // 닫힌 뒤엔 연 단추로 포커스를 돌려주고, 그 단추가 사라졌으면(⋯ 메뉴 항목) 대신할 단추로
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,22 +30,42 @@ test('연 단추가 숨었으면(⋯ 메뉴가 닫힘) 대신할 단추(⋯)로 
   assert.deepEqual([opener.focused, fallback.focused], [0, 1]);
 });
 
-test('modalClick: 창 네모 밖(뒤 흐림) 누름 · ✕ 는 닫고, 창 안 누름은 그대로', () => {
-  const click = run('modalClick');
-  const d = dialog();
-  d.open = true;
-  click({ target: Object.assign(d, {}), clientX: 300, clientY: 200 }); // 창 자체(안쪽 여백)를 눌렀지만 네모 안
+// 누르기: 시작한 곳(modalDown) → 뗀 곳(modalClick)
+let menu = false;
+const { run: runMenu } = loadFront(['00-md.js', '01-core.js'], browserStub({ document: { querySelector: () => (menu ? {} : null) } }));
+const press = (from, to = from, e = {}) => { runMenu('modalDown')({ isPrimary: true, button: 0, ...from, ...e }); runMenu('modalClick')(to); };
+const at = (target, clientX, clientY) => ({ target, clientX, clientY });
+const inside = (d, x = null) => ({ closest: (sel) => (sel === 'dialog.modal' ? d : x) });
+const opened = (panes) => Object.assign(dialog(), { open: true, querySelector: () => panes ?? null });
+
+test('바깥 누름: 창 네모 밖(뒤 흐림)에서 시작해 거기서 떼면 닫고, 안쪽 여백 · 안의 것은 그대로 · ✕ 는 닫는다', () => {
+  const d = opened(), x = { closest: (sel) => (sel === '[data-close-modal]' ? { closest: () => d } : d) };
+  press(at(d, 300, 200)); press(at(inside(d), 300, 200));
   assert.equal(d.open, true);
-  click({ target: d, clientX: 50, clientY: 50 }); // 네모 밖 = 뒤 흐림
+  press(at(d, 50, 50));
   assert.deepEqual([d.open, d.closedWith], [false, 'cancel']);
   d.open = true;
-  const inner = { closest: (sel) => (sel === 'dialog.modal' ? d : sel === '[data-close-modal]' ? null : null) };
-  click({ target: inner, clientX: 300, clientY: 200 });
-  assert.equal(d.open, true);
-  const x = { closest: (sel) => (sel === 'dialog.modal' ? d : sel === '[data-close-modal]' ? x : null) };
-  click({ target: x, clientX: 480, clientY: 110 });
+  runMenu('modalClick')(at(x, 480, 110)); // 키보드로 눌러도(누르기 시작이 없다)
   assert.equal(d.open, false);
-  click({ target: { closest: () => null } }); // 모달 밖 다른 곳은 아무 일 없음
+  press(at({ closest: () => null }, 5, 5)); // 창 밖 다른 곳은 아무 일 없음
+});
+
+test('바깥 누름이 아닌 것: 안에서 끌어 밖에서 놓기 · 밖에서 안으로 · 오른쪽 단추 · 두 번째 손가락 · 메뉴가 펼쳐진 동안의 첫 누름', () => {
+  const d = opened(), out = at(d, 50, 50);
+  press(at(inside(d), 300, 200), out); press(out, at(d, 300, 200));
+  press(out, out, { button: 2 }); press(out, out, { isPrimary: false });
+  menu = true; press(out); menu = false;
+  assert.equal(d.open, true);
+  press(out);
+  assert.equal(d.open, false);
+});
+
+test('터미널 창의 바깥은 칸들의 네모로 본다: ＋ 둘레의 빈 곳은 바깥, 칸 사이 틈은 아니다', () => {
+  const box = { closest: (sel) => (sel === 'dialog.modal' ? d : null), getBoundingClientRect: () => ({ left: 100, right: 460, top: 100, bottom: 400 }) }, d = opened(box);
+  press(at(box, 280, 200)); // 틈은 #tv-panes 를 누른 것
+  assert.equal(d.open, true);
+  press(at(d, 480, 150));
+  assert.equal(d.open, false);
 });
 
 test('openModal: 열 때 returnValue 를 비운다 — 지난번 「확인」(ok) · 「다시 점검」(recheck) 뒤 Esc 로 닫아도 그 일이 다시 돌지 않게', () => {
