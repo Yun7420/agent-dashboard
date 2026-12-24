@@ -117,6 +117,7 @@ const KO_UI2 = {
   "Error": "오류",
   "Info": "안내",
   "Copy code": "코드 복사",
+  "View in another terminal": "다른 터미널에서 보기",
   "Copied": "복사됨",
   // 일반 터미널(12-panel.js · 02-kinds.js)
   "New terminal": "새 터미널",

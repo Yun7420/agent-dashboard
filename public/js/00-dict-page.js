@@ -14,7 +14,7 @@ const KO_PAGE = {
   "help.key-care": "<b>주의할 점</b> 다른 사람에게 보내지 마세요. 혹시 새어 나갔다면 그 파일을 지우고 대시보드를 다시 켜면 새 열쇠로 바뀌고 모든 로그인이 끊겨요(로그인 링크로 다시 열기).",
   "help.again": "이 안내는 오른쪽 위 <b>⋯ → 도움말</b>로 언제든 다시 볼 수 있어요",
   "If none appear, allow 'Script Editor' or 'Terminal' in System Settings › Notifications": "안 뜨면 시스템 설정 › 알림에서 '스크립트 편집기'나 '터미널'을 허용해 주세요",
-  "Opens inside tmux, so you can use its terminal right here. To watch it in another terminal:": "tmux 안에서 열려서 여기서 바로 터미널을 쓸 수 있어요. 다른 터미널에서 보려면",
+  "Opens inside tmux, so you can use its terminal right here.": "tmux 안에서 열려서 여기서 바로 터미널을 쓸 수 있어요.",
   "Copy as Markdown, handy for a work log": "업무 일지에 붙여 넣기 좋은 마크다운으로 복사",
   "Needs approval · tasks over 1 min finished": "승인 필요 · 1분 넘게 걸린 작업 완료",
   "Connecting the AI sessions on this computer": "이 컴퓨터의 AI 세션을 연동하고 있어요",

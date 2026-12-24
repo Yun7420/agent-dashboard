@@ -199,7 +199,7 @@ A session already running in a terminal has no official way to receive input fro
   cd <folder where the session started> && tmux new -s name claude --resume <session-id>
   ```
   The conversation continues. You can also close the original, open the session in the dashboard and press "Reopen" at the bottom.
-- **tmux basics** — detach with `Ctrl+b` → `d` (the session keeps running) · reattach with `tmux attach -t name`
+- **tmux basics** — detach with `Ctrl+b` → `d` (the session keeps running) · reattach with `tmux attach -t name` (copy the exact command from ⋯ → “Session info”)
 - ⚠️ Run screen-taking commands like `tmux new …` **one per terminal tab**. If you paste several lines at once, the second line goes into the first session's input. To start several from one tab, use `tmux new -d …`.
 
 ## Using the screen

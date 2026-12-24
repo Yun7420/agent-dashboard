@@ -6,7 +6,7 @@ $('#more-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#d-met
 $('#more-menu').addEventListener('click', () => { $('#more-btn').focus(); $('#more-menu').classList.remove('show'); }, true); // 초점은 ⋯ 로 — 여는 창이 닫히면 여기로 돌아온다
 $('#d-info-btn').addEventListener('click', (e) => { e.stopPropagation(); renderInfo(); $('#d-meta').classList.toggle('show'); });
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('#d-meta')) $('#d-meta').classList.remove('show');
+  if (!e.composedPath().includes($('#d-meta'))) $('#d-meta').classList.remove('show'); // 누른 순간의 경로 — 복사 단추는 누르면 그림이 바로 바뀐다
   if (!e.target.closest('#more-menu')) $('#more-menu').classList.remove('show');
 });
 // 세션 닫기
