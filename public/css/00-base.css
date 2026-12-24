@@ -146,7 +146,7 @@ button.switch { background: transparent; border-color: transparent; } /* 단추�
 .pulse { animation: pulse 1.4s ease-in-out 1; } /* 계속 깜빡이지 않게 — 나타날 때(상태가 바뀌어 다시 그릴 때) 한 번만 */
 /* 세그먼트 탭(목록 「활성 | 종료」): 둥근 바탕 칸 안에 칸들, 고른 칸만 면을 칠한다.
    고름은 aria-selected. 칸 안 숫자는 작은 흐린 글자, 0 이면 더 흐리게 */
-.seg { flex: none; display: flex; gap: 2px; padding: 3px; height: 32px; align-items: center; background: var(--surface-2); border-radius: 8px; width: fit-content; }
+.seg { flex: none; display: flex; gap: 2px; padding: 3px; align-items: center; background: var(--surface-2); border-radius: 8px; width: fit-content; } /* 높이는 안의 탭이 정한다 — 폭마다 탭 높이가 달라도 늘 감싼다 */
 .tab { white-space: nowrap; flex: none; border: none; background: transparent; color: var(--dim); height: 26px; padding: 0 var(--sp-3); border-radius: 8px; font-size: var(--fs-md); font-weight: 600; }
 .tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset; }
 .tab:hover:not([aria-selected="true"], [aria-pressed="true"]) { color: var(--text); background: transparent !important; }
