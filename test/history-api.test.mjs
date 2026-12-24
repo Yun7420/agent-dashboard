@@ -114,3 +114,38 @@ test('titleOf: 목록에 없는 세션의 이름은 기록 파일(어댑터 desc
   assert.equal(await api.titleOf('gemini:x'), null);
   assert.equal(await setup({ demo: true }).api.titleOf('claude:a'), null);
 });
+
+// 잠긴 터미널에서 막 켠 세션은 목록에 나오기 전이라 창을 모른다 → 목록보다 새 기록은 새 상태를 보고 판단(lib/history-api.mjs unsettled)
+function late({ locked = true, appears = null, refresh = true } = {}) {
+  let at = Date.parse(T(4)), list = ['old', 'new'].map((id) => ({ key: `claude:${id}`, title: id, project: 'p', status: 'ended' })), waits = 0; // new: 끝난 세션을 이어 연 것
+  const files = [{ id: 'old', file: '/f/old', size: 10, mtimeMs: Date.parse(T(2)), birthtimeMs: 1 }, { id: 'new', file: '/f/new', size: 10, mtimeMs: Date.parse(T(5)), birthtimeMs: 1 }];
+  const claude = { id: 'claude', scan: async () => files, history: async (s) => [{ at: T(1), prompt: `${s.id} 필터`, reply: '' }], daySummary: async () => ({ prompts: 1, files: [], commands: 0, lastAt: T(4), tokens: { total: 1 } }), describe: async () => ({ title: 't', cwd: '/p' }) };
+  const api = createHistoryApi({ demo: false, adapters: [claude], sessions: () => list, projectName: () => 'p', stateAt: () => at,
+    hidden: (s) => locked && Boolean(s.unplaced || s.secret),
+    nextState: async () => { waits += 1; if (refresh) { at = Date.parse(T(6)); if (appears) list = [list[0], appears]; } } });
+  const keys = async () => [(await api.searchHistory('필터', 'ko', {})).map((x) => x.key).sort(), (await api.daySummary('2026-11-16', 'ko', {})).map((x) => x.key).sort()];
+  return { api, keys, waits: () => waits, setAt: (v) => { at = v; } };
+}
+const BOTH = ['claude:new', 'claude:old'];
+test('목록보다 새 기록: 잠긴 터미널이 없으면 기다리지 않는다', async () => {
+  const x = late({ locked: false });
+  assert.deepEqual(await x.keys(), [BOTH, BOTH]);
+  assert.equal(x.waits(), 0);
+});
+test('목록보다 새 기록: 새 상태를 보고 끝난 것으로 확인되면 그대로 나온다(오래된 상태가 멀쩡한 기록을 빼지 않는다)', async () => {
+  const x = late();
+  x.setAt(Date.parse(T(0))); // 틱이 오래 쉬었던 때처럼
+  assert.deepEqual(await x.keys(), [BOTH, BOTH]);
+  assert.equal(x.waits(), 1); // 한 번 새로 읽으면 다음 요청은 기다리지 않는다
+});
+test('목록보다 새 기록: 알고 보니 잠긴 터미널 안이면 빠지고, 다른 곳이면 나온다', async () => {
+  assert.deepEqual(await late({ appears: { key: 'claude:new', status: 'working', secret: true } }).keys(), [['claude:old'], ['claude:old']]);
+  assert.deepEqual(await late({ appears: { key: 'claude:new', status: 'working' } }).keys(), [BOTH, BOTH]);
+});
+test('목록보다 새 기록: 상태를 못 읽으면(처음부터 없음 포함) 막는 쪽으로', async () => {
+  const x = late({ refresh: false });
+  assert.deepEqual(await x.keys(), [['claude:old'], ['claude:old']]);
+  x.setAt(0);
+  assert.deepEqual(await x.keys(), [[], []]);
+  assert.equal((await x.api.unsettled({}))('claude:old'), true);
+});

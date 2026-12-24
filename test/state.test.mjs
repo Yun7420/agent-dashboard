@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { HOME } from '../lib/paths.mjs';
 import { createSpawned } from '../lib/spawn.mjs';
+import { findPane } from '../lib/tmux.mjs';
+import { packInfo } from '../lib/term-sessions.mjs';
 import { createStateBuilder, matchProcesses, mergeStatusline, samePidStart } from '../lib/state.mjs';
 
 const cwdKey = (dir) => dir.replace(/[/.]/g, '-');
@@ -241,4 +243,56 @@ test('첫 프롬프트: 기다리는 세션의 확인 창은 「신뢰 확인을
   assert.equal((await run()).find((x) => x.id === 'new-id').waitingFor, '시작 확인'); // 더는 들고 있지 않음
   spawned.ack('claude:new-id');
   assert.deepEqual((await state()).firstPrompts, []);
+});
+
+// 대시보드에서 연 터미널(lib/term-sessions.mjs) · 창을 모르는 세션 — 진짜 findPane 으로
+function termBuilder(io) {
+  let reads = 0, cur = null;
+  const b = createStateBuilder({
+    demo: false, adapters: [adapter('claude', { scan: async () => [], liveSessions: async () => io.live ?? [] }), adapter('codex', { scan: async () => io.codex ?? [], describe: async () => ({ title: 'cx', cwd: '/w/a', cwdKey: cwdKey('/w/a') }) })], spawned: createSpawned(),
+    processes: {
+      processes: async () => (cur ??= (reads += 1, { procs: io.procs ?? [], parentOf: io.parentOf, usage: new Map([[2, { exe: 'tmux' }]]) })),
+      panes: async () => io.panes, invalidate: () => { cur = null; },
+    },
+    tmux: { findPane, capture: async () => '' }, readDefaultModel: () => ({ value: null }), readStatus: () => ({ bySession: new Map() }), usageState: () => ({ ok: true }), keepCaches: () => {},
+  });
+  return { run: async () => (await b.buildState()).sessions, reads: () => reads, stale: () => { cur = null; } };
+}
+const TERM = { target: '%5', pid: 50, session: 'dash-a', command: 'zsh', termId: 'abcdef012345', termInfo: packInfo({ name: 'a', cwd: HOME, sh: 'zsh', at: 1 }) };
+const plain = { target: '%6', pid: 60, session: 'mine' };
+
+test('터미널 안에서 claude 를 켜면 카드는 하나(터미널 → claude → 다시 터미널), 표식 없는 tmux 셸은 안 보인다', async () => {
+  const io = { panes: [TERM, plain], parentOf: new Map([[50, 2], [60, 2]]) };
+  const { run, stale } = termBuilder(io);
+  assert.deepEqual((await run()).map((s) => [s.key, s.status, s.pid]), [['term:abcdef012345', 'idle', 50]]);
+  stale();
+  Object.assign(io, { live: [{ pid: 70, sessionId: 'c1', status: 'busy', cwd: '/w/a' }], parentOf: new Map([[50, 2], [60, 2], [70, 50]]) });
+  assert.deepEqual((await run()).map((s) => [s.key, s.term?.id]), [['claude:c1', 'abcdef012345']]);
+  stale();
+  Object.assign(io, { live: [], parentOf: new Map([[50, 2], [60, 2]]) });
+  assert.deepEqual((await run()).map((s) => s.key), ['term:abcdef012345']);
+});
+
+test('창 목록을 못 읽은 동안: tmux 안의 새 세션과 ps 에 아직 없는 세션만 「모름」 — tmux 밖 · 이미 자리를 알던 세션은 그대로', async () => {
+  const one = (pid, id) => ({ pid, sessionId: id, status: 'idle', cwd: '/w/a' });
+  const io = { panes: [TERM, plain], live: [one(61, 'known')], parentOf: new Map([[61, 60], [60, 2]]) };
+  const { run, stale } = termBuilder(io);
+  assert.equal((await run()).find((s) => s.id === 'known').unplaced, undefined);
+  stale();
+  Object.assign(io, { panes: [], live: [one(61, 'known'), one(70, 'inTmux'), one(80, 'outside'), one(90, 'noPs')], parentOf: new Map([[61, 60], [60, 2], [70, 50], [50, 2], [80, 81], [81, 1]]) });
+  assert.deepEqual(Object.fromEntries((await run()).map((s) => [s.id, s.unplaced ?? false])), { known: false, inTmux: true, outside: false, noPs: true });
+  stale();
+  Object.assign(io, { panes: [TERM, plain], parentOf: new Map([[61, 60], [60, 2], [70, 50], [50, 2], [80, 81], [81, 1], [90, 1]]) });
+  assert.ok((await run()).every((s) => !s.unplaced));
+});
+
+test('codex 가 터미널에서 막 켜지면(이어 연 옛 기록 포함) 첫 틱부터 그 창에 — 새로 쓰인 기록이 없으면 프로세스를 다시 읽지 않는다', async () => {
+  const old = { id: 'x1', file: '/f/x1', size: 10, mtimeMs: Date.now() - 60_000, birthtimeMs: Date.now() - 90_000 };
+  const io = { panes: [TERM], codex: [old], parentOf: new Map([[50, 2]]) };
+  const { run, reads } = termBuilder(io);
+  await run(); await run();
+  assert.equal(reads(), 1);
+  assert.equal((await run()).find((s) => s.id === 'x1').status, 'ended');
+  Object.assign(io, { codex: [{ ...old, mtimeMs: Date.now() + 5 }], procs: [proc(70, { tool: 'codex', startMs: Date.now() - 100, resumeId: 'x1' })], parentOf: new Map([[50, 2], [70, 50]]) });
+  assert.deepEqual((await run()).map((s) => [s.key, s.term?.id]), [['codex:x1', 'abcdef012345']]);
 });

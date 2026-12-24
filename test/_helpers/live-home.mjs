@@ -14,6 +14,7 @@ const line = (o) => JSON.stringify(o) + '\n';
  * sessions: [{ id, pid?, status?, pane?, tmuxSession?, cwd, prompt? }]
  *   pid 가 있으면 떠 있는 세션(공식 목록 ~/.claude/sessions/<pid>.json · ps · lsof). pid 는 살아 있어야 한다(kill -0 으로 확인)
  *   pane 이 있으면 그 tmux 창 안(list-panes 답). pid 가 없으면 기록만 있는 끝난 세션
+ * terms: [{ target, pid, tmuxSession, command, id, info }] — 표식(@ad_term · @ad_info)이 있는 창(pid 가 떠 있는 세션과 같으면 그 안에서 도는 것)
  * recent · restore: ~/.agent-dashboard/recent.json · restore.json 의 entries. settings: ~/.claude/settings.json 글자
  * 넷 다 경로({ HOME, CWD, TMP })를 받는 함수로 줘도 된다(임시 홈 경로는 여기서 정해지므로)
  */
@@ -30,7 +31,7 @@ export function createLiveHome({ port, prefix = 'ad-testsrv-', ...opts }) {
     TOKEN_FILE: path.join(TMP, 'token'),
     TOKEN: crypto.randomBytes(24).toString('hex'),
   };
-  const [sessions, recent, restore, settings] = ['sessions', 'recent', 'restore', 'settings'].map((k) => (typeof opts[k] === 'function' ? opts[k](h) : opts[k] ?? null));
+  const [sessions, recent, restore, settings, terms] = ['sessions', 'recent', 'restore', 'settings', 'terms'].map((k) => (typeof opts[k] === 'function' ? opts[k](h) : opts[k] ?? null));
   const data = path.join(HOME, '.agent-dashboard');
   fs.mkdirSync(path.join(HOME, '.claude', 'sessions'), { recursive: true });
   fs.mkdirSync(h.CWD, { recursive: true });
@@ -49,6 +50,7 @@ export function createLiveHome({ port, prefix = 'ad-testsrv-', ...opts }) {
     ps.push(`${s.pid} 1 01:00 claude --resume ${s.id}\n`);
     lsof.push(`p${s.pid}\nn${s.cwd}\n`);
   }
+  for (const t of terms ?? []) { panes.push(`${t.target}\t${t.pid}\t${t.tmuxSession}\t${t.command}\t${t.id}\t${t.info}\n`); ps.push(`${t.pid} 1 01:00 -zsh\n`); }
   fs.writeFileSync(path.join(h.FAKE_DIR, 'panes.txt'), panes.join(''));
   fs.writeFileSync(path.join(h.FAKE_DIR, 'ps.txt'), ps.join(''));
   fs.writeFileSync(path.join(h.FAKE_DIR, 'lsof.txt'), lsof.join(''));

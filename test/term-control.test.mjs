@@ -393,3 +393,22 @@ test('탭이 못 따라오면 그 터미널만 쉬고 밀린 것이 빠지면 �
   assert.deepEqual([v.msgs.at(-1).t, v.closed, f.adds, f.sends.size], ['snap', false, 2, 1]);
   w.stop();
 });
+
+// 잠긴 claude 를 풀어 보던 중에 끝나 그 자리가 터미널(term:<번호>)로 바뀌면: 보던 화면은 끊긴다(이어 보지 않는다) · 바뀐 열쇠로 열면 새로 검사받는다
+test('터미널 안의 claude 가 끝나 열쇠가 바뀌면 보던 화면이 끝나고, 옛 열쇠로는 입력도 안 된다 · 다시 켜도 잠금은 그 열쇠로 본다', async () => {
+  const f = fake(), list = { 'claude:c1': { ...S, term: { id: 't' } } };
+  const locked = new Set();
+  const w = await serve(list, { open: f.open, deniedFor: () => (x) => locked.has(x.key) });
+  const a = await w.open('claude:c1');
+  assert.equal(a.status, 200);
+  delete list['claude:c1'];
+  list['term:t'] = { ...S, key: 'term:t', tool: 'term', term: { id: 't' } };
+  locked.add('term:t');
+  assert.ok(await until(() => a.msgs.some((m) => m.t === 'end' && m.why === 'gone')));
+  assert.equal(await w.post(a, 'input', 'claude:c1', { d: 'x' }), 409);
+  locked.clear();
+  assert.equal(await w.post(a, 'open', 'term:t'), 200);
+  locked.add('term:t');
+  assert.ok(await until(() => a.msgs.some((m) => m.key === 'term:t' && m.t === 'end' && m.why === 'locked')));
+  w.stop();
+});

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { record, answer, readStdin } from './_fake.mjs';
 // -S <소켓> 이 앞에 오면(lib/tmux.mjs 의 다른 tmux 서버) 그 소켓 이름별 답(panes-<이름>.txt), FAKE_DIR/dead-<이름> 이 있으면 꺼진 서버처럼 실패
-const all = process.argv.slice(2);
+const all = process.argv.slice(2).filter((a, i) => i || a !== '-u'); // -u(UTF-8)는 답에 영향이 없다
 const sock = all[0] === '-S' ? path.basename(all[1]) : null;
 const args = sock ? all.slice(2) : all;
 const sub = args[0];

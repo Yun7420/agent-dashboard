@@ -10,8 +10,10 @@ import crypto from 'node:crypto';
 import { startServer, FAKE_BIN } from './_helpers/server.mjs';
 import { createLiveHome } from './_helpers/live-home.mjs';
 import { launched } from './_helpers/launched.mjs';
+import { packInfo } from '../lib/term-sessions.mjs';
 
 const PORT = 4695;
+const T1 = 'aaaaaaaaaaa1', T2 = 'aaaaaaaaaaa2'; // 대시보드에서 연 터미널: T1 은 빈 셸, T2 는 명령이 앞에서 도는 중
 const [A, B, OUT, GONE, R1, R2, R3, R4, LOUT, LIN] = Array.from({ length: 10 }, () => crypto.randomUUID());
 const home = createLiveHome({
   port: PORT,
@@ -24,6 +26,7 @@ const home = createLiveHome({
     { id: LOUT, cwd: path.join(HOME, 'link-out') }, // 끝난 세션 — 홈 안의 링크가 홈 밖을 가리킴
     { id: LIN, cwd: path.join(HOME, 'link-in') }, // 끝난 세션 — 홈 안의 링크가 홈 안을 가리킴
   ],
+  terms: ({ CWD }) => [[T1, 424201, '%11', 'zsh'], [T2, 424202, '%12', 'claude']].map(([id, pid, target, command]) => ({ id, pid, target, command, tmuxSession: `dash-${id}`, info: packInfo({ name: id, cwd: CWD, sh: 'zsh', at: Date.now() }) })),
   // 재시동 전 목록: 떠 있는 A 는 빼고 R1 · R2 만 다시 연다
   restore: ({ CWD }) => [A, R1, R2].map((id, i) => ({ id, title: `복구 ${i}`, named: false, cwd: CWD, tmuxSession: i ? `old-${i}` : 'sess-a', model: null })),
   recent: ({ CWD }) => [R3, R4].map((id, i) => ({ id, title: `최근 ${i}`, named: false, cwd: CWD, tmuxSession: `rec-${i}`, model: null, lastSeen: Date.now() - 3600_000, closedAt: null })),
@@ -102,4 +105,24 @@ test('open-dir: 목록에 있어도 홈 밖 · 없는 폴더 · 홈 밖을 가�
   assert.deepEqual(opened().map((c) => [c.cmd, c.args]), [[OPEN, [CWD]]]);
   assert.equal((await cmd('open-dir', { dir: path.join(HOME, 'link-in'), app: 'finder' })).status, 200);
   assert.deepEqual(opened().at(-1).args, [path.join(HOME, 'link-in')]);
+});
+
+test('일반 터미널: 표식 있는 창만 term:<번호> 로 보이고, 열기는 폴더만 받아 로그인 셸 + 표식, 닫기는 표식을 확인하고 그 창만', async () => {
+  const st = await firstState();
+  assert.deepEqual(st.sessions.filter((s) => s.tool === 'term').map((s) => [s.id, s.status]).sort(), [[T1, 'idle'], [T2, 'working']]);
+  assert.ok(st.tools.some((x) => x.id === 'term'));
+  for (const s of st.sessions.filter((x) => x.tool === 'term')) assert.ok(s.load && 'cpu' in s.load && 'mem' in s.load, `${s.id} CPU · 메모리`);
+  const n = tmuxCalls('new-session').length;
+  const r = await cmd('spawn', { kind: 'term', cwd: CWD, command: 'evil', shell: '/evil', name: 'evil' });
+  assert.equal(r.status, 200);
+  const args = tmuxCalls('new-session')[n].args;
+  assert.ok(!args.join(' ').includes('evil'));
+  assert.ok(args.includes('@ad_term') && args.includes(JSON.parse(r.text).key.slice(5)));
+  assert.equal((await cmd('spawn', { kind: 'term', cwd: '/etc' })).status, 400);
+  assert.equal((await cmd('spawn', { kind: 'term', cwd: path.join(HOME, 'link-out') })).status, 400);
+  assert.equal((await req('/api/cmd/spawn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'term', cwd: CWD }) })).status, 403); // 로그인 없이
+  assert.equal(tmuxCalls('new-session').length, n + 1);
+  assert.equal((await cmd('close', { key: `term:${T1}` })).status, 200);
+  assert.deepEqual(tmuxCalls('if-shell').at(-1).args.slice(3), ['%11', `#{==:#{@ad_term},${T1}}`, 'kill-pane -t %11', 'display-message -p gone']);
+  assert.ok(!fs.readdirSync(path.join(HOME, '.agent-dashboard')).some((f) => f.endsWith('.json') && fs.readFileSync(path.join(HOME, '.agent-dashboard', f), 'utf8').includes(T1))); // 복구 목록 · 기록 파일에 안 남는다
 });

@@ -5,6 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { startServer, demoEnv } from './_helpers/server.mjs';
 import { request, loginHeaders, firstEvent, openLink } from './_helpers/http.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
@@ -167,4 +168,40 @@ test('폴더 열기(보안 검토 L4): 잠긴 세션 폴더의 상위 폴더도 
   assert.equal((await post(A, '/api/lock/unlock', { key: 'claude:demo-api', password: PW })).status, 200);
   assert.notEqual((await post(A, '/api/cmd/open-dir', { dir: parent, app: 'finder' })).status, 423);
   await post(A, '/api/lock/remove', { title: 'API Reviewer', password: PW });
+});
+
+test('어느 창인지 모르는 막 켠 세션: 잠긴 터미널이 있으면 423 · 비밀번호를 넣어도 틀림이 아니라 409(잠시 뒤) · 잠금 파일은 그대로, 창을 알면 평소대로', async () => {
+  const { createLockApi } = await import('../lib/lock-api.mjs');
+  const { createSessionLock } = await import('../lib/session-lock.mjs');
+  const file = path.join(tmpDir('ad-lockun-'), 'lock.json');
+  const L = createSessionLock({ file });
+  await L.add({ key: 'term:aaaaaaaaaaaa', title: 'T', term: { id: 'aaaaaaaaaaaa' } }, PW, PW);
+  let list = [], late = true;
+  const api = createLockApi({ cookieName: 'ad_session_1', findSession: (k) => list.find((s) => s.key === k) ?? null, sessions: () => list, unsettled: async () => () => late, lock: L });
+  const call = async (method, p, body) => {
+    const req = Object.assign(Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []), { method, headers: { cookie: 'ad_session_1=x', 'accept-language': 'ko' } });
+    const res = { code: 0, body: '', headersSent: false, writeHead(c) { this.code = c; return this; }, setHeader() {}, end(b) { this.body = String(b ?? ''); } };
+    const url = new URL(`http://x${p}`);
+    if (method === 'GET') return (await api.blocked(req, res, url)) ? res.code : 200;
+    await api.route(req, res, url);
+    return [res.code, JSON.parse(res.body)];
+  };
+  const before = fs.readFileSync(file, 'utf8');
+  const H = '/api/history?key=claude:new';
+  assert.equal(await call('GET', H), 423); // 기록만 보이고 목록에는 아직 없음
+  list = [{ key: 'claude:new', title: 'n', status: 'working', unplaced: true }]; // 목록에는 있는데 창을 모름
+  late = false;
+  assert.equal(await call('GET', H), 423);
+  for (let i = 0; i < 6; i += 1) { // 여섯 번이어도 「여러 번 틀림」 막힘이 되지 않는다
+    const [code, r] = await call('POST', '/api/lock/unlock', { key: 'claude:new', password: PW });
+    assert.deepEqual([code, r.code], [409, 'unplaced']);
+    assert.match(r.error, /잠시 뒤에|in a moment/);
+  }
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  list = [{ key: 'claude:new', title: 'n', status: 'working' }]; // 창을 알았고 잠긴 터미널이 아님
+  assert.equal(await call('GET', H), 200);
+  list = [{ key: 'claude:new', title: 'n', status: 'working', term: { id: 'aaaaaaaaaaaa' } }]; // 잠긴 터미널 안
+  assert.equal(await call('GET', H), 423);
+  assert.equal((await call('POST', '/api/lock/unlock', { key: 'claude:new', password: PW }))[0], 200);
+  assert.equal(await call('GET', H), 200);
 });

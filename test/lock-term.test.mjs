@@ -149,3 +149,35 @@ test('많이 돌려도: 잠긴 터미널에서 돈 세션은 60개가 지나도 
   L.view({ sessions: [agent('n0', 'n0', 't1'), agent('n59', 'n59', 't1')], links: [] });
   assert.equal(fs.statSync(file).ino, ino);
 });
+
+// 어느 창인지 아직 모르는 세션(lib/state.mjs unplaced): 잠긴 터미널이 있는 동안만 잠긴 쪽으로 — 파일에는 적지 않는다
+test('창을 모르는 세션: 잠긴 터미널이 있을 때만(claude 를 잠가 묶인 것도) 가리고, 풀기는 따로 답하고, 자리를 알면 바로 풀린다', async () => {
+  const lost = { ...agent('new', 'New work'), unplaced: true };
+  const plain = mk();
+  await plain.L.add(agent('c1', 'Secret'), PW, PW); // 터미널과 묶이지 않은 잠금
+  assert.equal(plain.L.isLocked(lost), false);
+  for (const first of [term('t1'), agent('c1', 'Secret', 't1')]) {
+    const { L, file, open } = mk();
+    await L.add(first, PW, PW);
+    const before = fs.readFileSync(file, 'utf8');
+    assert.equal(L.view({ sessions: [lost], links: [] }).sessions[0].locked, true);
+    assert.equal(L.denied('A', lost), true);
+    assert.deepEqual(await L.unlock('A', PW, lost), { error: 'unplaced' });
+    assert.deepEqual(await L.unlock('A', 'wrong-password', lost), { error: 'unplaced' }); // 틀린 횟수에도 넣지 않는다
+    assert.equal(fs.readFileSync(file, 'utf8'), before);
+    const { unplaced: _u, ...found } = lost;
+    for (const lock of [L, open()]) assert.equal(lock.isLocked(found), false);
+    assert.equal(L.isLocked({ ...found, term: { id: 't1' } }), true); // 알고 보니 그 터미널 안이면 그대로 잠김
+  }
+});
+
+test('창을 모르는 세션을 잠그기: 그 세션만 — 남의 터미널 항목에 묶지 않는다', async () => {
+  const { L } = mk();
+  await L.add(term('t1'), PW, PW);
+  const lost = { ...agent('new', 'New work'), unplaced: true };
+  await L.add(lost, PW);
+  assert.equal(L.isLocked(agent('new', 'New work')), true);
+  assert.ok((await L.remove('New work', PW)).ok);
+  assert.equal(L.isLocked(term('t1')), true);
+  assert.equal(L.isLocked(agent('new', 'New work')), false);
+});

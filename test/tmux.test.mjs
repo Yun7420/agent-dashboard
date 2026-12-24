@@ -18,7 +18,7 @@ const answer = (name, text) => fs.writeFileSync(path.join(dir, name), text);
 test('listPanes: 창 · PID · 세션 이름을 읽고, 빈 답이면 빈 목록', async () => {
   answer('panes.txt', '%1\t101\tsess-a\n%7\t202\t한글 세션\n');
   assert.deepEqual(await listPanes(), [{ target: '%1', pid: 101, session: 'sess-a' }, { target: '%7', pid: 202, session: '한글 세션' }]);
-  assert.deepEqual(calls().at(-1).args, ['list-panes', '-a', '-F', '#{pane_id}\t#{pane_pid}\t#{session_name}']);
+  assert.deepEqual(calls().at(-1).args, ['list-panes', '-a', '-F', '#{pane_id}\t#{pane_pid}\t#{session_name}\t#{pane_current_command}\t#{@ad_term}\t#{@ad_info}']);
   answer('panes.txt', '');
   assert.deepEqual(await listPanes(), []);
 });

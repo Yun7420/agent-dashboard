@@ -202,3 +202,17 @@ test('첫 틱 전에 연 탭은 첫 틱이 만드는 상태를 같이 기다린�
   await assert.rejects(feed2.openEvents(new EventEmitter(), fakeRes()), /down/);
   assert.equal(calls, 1);
 });
+
+test('nextState: 지금부터 다음 틱이 끝나면 풀린다 — 틱이 실패해도 풀려 요청이 매달리지 않는다', async () => {
+  let bad = false;
+  const { feed } = setup({ afterBuild: () => { if (bad) throw new Error('x'); } });
+  for (bad of [false, true]) {
+    let done = false;
+    const p = feed.nextState().then(() => { done = true; });
+    await new Promise((r) => setImmediate(r));
+    assert.equal(done, false);
+    await feed.start();
+    await p;
+    assert.equal(done, true);
+  }
+});
