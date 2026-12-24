@@ -224,7 +224,7 @@
 | `03-graph.js` | 첫 화면을 채우는 조직도(`buildTree` · `layout` · `renderGraph`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView`) |
 | `04-list.js` | 왼쪽 세션 목록(`renderList` — 활성/종료 탭 · 접힌 띠 · 좁은 화면 서랍, 터미널 창에 열린 세션 표시는 `termSeen`) · 종료 탭 아래에 잇는 오래된 세션(`loadOlder` · `olderHtml` — `/api/recent/list` 는 탭을 열 때와 다시 연 뒤에만) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
-| `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
+| `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
 | `09-attach.js` | 터미널 창에 붙여 넣은 파일 올리기(`uploadFile`) |
 | `10-env.js` | 환경 점검 화면(`renderEnv`) · 없는 도구면 단추 끄기(`applyTools`) |
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
@@ -252,7 +252,7 @@
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
 | `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 가장자리 접기 단추 · 재시동 복구 안내 |
-| `03-graph.css` | 조직도 바탕(점 격자 · 마우스 둘레 `.spot`) · 카드 · 선 · 세션 사이 메시지 선 · 메시지 점 · 폴더 열기 메뉴 |
+| `03-graph.css` | 조직도 바탕 · 카드 · 선 · 세션 사이 메시지 선 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-read.css` | 읽기 창(기록 · 안내) · ⋯ 메뉴 · 세션 정보 · 마크다운 글 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
 | `07-onboarding.css` | 첫 실행 안내 · 환경 점검 |

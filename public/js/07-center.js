@@ -51,24 +51,6 @@ $('#graph').addEventListener('pointerover', (e) => {
   svg.classList.add('hl');
 });
 $('#graph').addEventListener('pointerleave', () => $('#graph').classList.remove('hl'));
-// 바탕 스포트라이트: 마우스(터치 아님) 둘레 점만 진하게 — 위치는 rAF 한 번에 모아 .spot 에만(다른 요소의 스타일 다시 계산 없음).
-// 멈춘 지 2초 · 조직도를 벗어나면(목록 · 범례 위) 꺼진다. 동작 줄이기면 멈춘 바탕만
-let spotXY = null, spotRaf = 0, spotIdle = 0;
-const spotOff = () => { clearTimeout(spotIdle); $('#spot').classList.remove('on'); };
-$('#graph').addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
-  spotXY = [e.clientX, e.clientY];
-  spotRaf ||= requestAnimationFrame(() => {
-    spotRaf = 0;
-    const r = $('main').getBoundingClientRect(), spot = $('#spot');
-    spot.style.setProperty('--mx', `${spotXY[0] - r.left}px`);
-    spot.style.setProperty('--my', `${spotXY[1] - r.top}px`);
-    spot.classList.add('on');
-  });
-  clearTimeout(spotIdle);
-  spotIdle = setTimeout(spotOff, 2000);
-});
-$('#graph').addEventListener('pointerleave', spotOff);
 // 메시지 점: 세션 사이 메시지 수가 늘면(새 선 포함) 그 선을 보낸 쪽에서 받은 쪽으로 빛나는 점이 한 번 1초 날아간다 — 계속 도는 효과 없음.
 // 한 번에 셋까지(넘치면 건너뜀), 움직임은 transform · opacity 만(경로 위 25점을 미리 재서 키프레임으로). 처음 그릴 때 · 동작 줄이기면 없음
 const DOT_MS = 1000, DOT_MAX = 3, lastN = new Map();
