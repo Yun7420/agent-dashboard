@@ -163,7 +163,7 @@
 | `lib/limits.mjs` | 예전 계정 한도 추이 하루 파일 정리만(`pruneLimits`, 30일 — 추이 기록 · 그래프는 간추리기 2에서 없앰) |
 | `lib/autostart.mjs` | 로그인 시 자동 실행(macOS LaunchAgent): `autostart on · off · status` · 판정 `inspect` · 포트 확인 `portBusy`. npx 캐시에서는 거절, 넘기는 환경 변수는 정해 둔 것만(KEEP_ENV) |
 | `lib/update-check.mjs` | 새 버전 알림: 켤 때 하루 한 번 npm 에 최신 버전 번호만 물음(고정 주소 · 3초 · 끄기 `DASHBOARD_NO_UPDATE_CHECK`). **밖으로 나가는 유일한 연결** |
-| `lib/session-lock.mjs` | 세션 잠금 본체(`createSessionLock`): 비밀번호 scrypt(`~/.agent-dashboard/lock.json` 600) · 이름 + key 로 잠김 · 브라우저마다 10분 풀림 · 틀림 막기 · 밖으로 보내는 판에 내용 빼기(`view` · `redactSession`) · 이름 바꾸기 따라가기(`renamed`) · 초기화(`resetLock`) |
+| `lib/session-lock.mjs` | 세션 잠금 본체(`createSessionLock`): 비밀번호 scrypt(`~/.agent-dashboard/lock.json` 600) · 이름 + key 로 잠김 · 브라우저마다 20분 풀림 · 틀림 막기 · 밖으로 보내는 판에 내용 빼기(`view` · `redactSession`) · 이름 바꾸기 따라가기(`renamed`) · 초기화(`resetLock`) |
 | `lib/lock-api.mjs` | 잠금 경로 `/api/lock/*`(상태 · 풀기 · 다시 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용) · 잠긴 세션의 기록 · 변경 · 터미널 화면 막기(`blocked`, 423) · 명령용 `deniedFor` |
 | `lib/old-share.mjs` | 예전 실시간 공유(0.1.14~0.1.21)가 남긴 터널 표식 · 프로세스를 켤 때 한 번 정리(`cleanOldShare`) — 몇 판 뒤 뺄 것 |
 

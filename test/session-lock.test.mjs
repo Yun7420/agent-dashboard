@@ -1,4 +1,4 @@
-// lib/session-lock.mjs: 잠금 비밀번호는 scrypt 로만(원문 없음 · 600) · 이름 + key 로 잠김 · 10분 해제 표식(브라우저마다) ·
+// lib/session-lock.mjs: 잠금 비밀번호는 scrypt 로만(원문 없음 · 600) · 이름 + key 로 잠김 · 20분 해제 표식(브라우저마다) ·
 // 5번 틀리면 5분 → 두 배씩 · 밖으로 보내는 판에 내용 없음 · 알림은 「잠긴 세션」 · 터미널 초기화는 전부 지움
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ test('잠김 기준: 이름 또는 key — 이름을 바꿔도 같은 key 는 �
   assert.equal(L.isLocked(null), false);
 });
 
-test('풀기: 맞으면 그 브라우저만 10분 · 다른 브라우저는 그대로 잠김 · 만료 · 지금 잠그기', async () => {
+test('풀기: 맞으면 그 브라우저만 20분 · 다른 브라우저는 그대로 잠김 · 만료 · 지금 잠그기', async () => {
   const { L, tick } = mk();
   await L.add(S, PW, PW);
   assert.equal(L.denied('A', S), true);
@@ -48,8 +48,12 @@ test('풀기: 맞으면 그 브라우저만 10분 · 다른 브라우저는 그�
   assert.equal(L.denied('B', S), true); // 다른 브라우저(쿠키)
   assert.equal(L.denied(null, S), true);
   assert.equal(L.untilFor('A', S), 1_000_000 + LOCK_LIMITS.unlockMs);
-  tick(LOCK_LIMITS.unlockMs + 1);
-  assert.equal(L.denied('A', S), true);
+  tick(10 * 60_000);
+  L.denied('A', S); L.untilFor('A', S); // 쓰는 동안 늘어나지 않는다 — 비밀번호를 넣은 때부터
+  tick(10 * 60_000 - 1000);
+  assert.equal(L.denied('A', S), false); // 19분 59초
+  tick(1000);
+  assert.equal(L.denied('A', S), true); // 20분
   await L.unlock('A', PW, S);
   L.relock('A', S);
   assert.equal(L.denied('A', S), true);
