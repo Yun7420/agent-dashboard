@@ -196,5 +196,5 @@ $('#lock-list').addEventListener('submit', async (e) => {
     f.parentElement.scrollIntoView({ block: 'nearest' });
   }
 });
-
 loadLock();
+$('#settings').addEventListener('click', loadLock); // 설정을 열 때마다 다시 — 다른 탭 · 브라우저에서 잠그거나 뺀 것도 보이게

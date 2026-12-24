@@ -148,6 +148,23 @@ test('풀기는 창이 묻는 세션 key 를 보낸다(세션마다 따로)', as
   assert.deepEqual(JSON.parse(run('JSON.stringify(globalThis.__lk)')), { key: 'claude:b', password: 'pw-123456' });
 });
 
+test('설정을 열 때 잠긴 목록을 다시 읽는다: 다른 탭에서 바뀐 것이 보임 · 목록이 같으면 치던 칸 그대로 · 실패하면 전 목록 그대로', async () => {
+  const open = async (answer) => {
+    run(`globalThis.__asks = []; api = async (p) => { __asks.push(p); ${answer} };`);
+    await els['#settings'].on.click();
+    assert.equal(run('__asks.join()'), '/api/lock'); // 한 번만
+  };
+  const list = els['#lock-list'];
+  run('lockInfo = { locked: [] }; renderLockList();');
+  await open(`return '{"locked":["Secret"],"open":{}}';`);
+  assert.match(list.innerHTML, /Secret/);
+  list.innerHTML = '비밀번호를 치는 중';
+  await open(`return '{"locked":["Secret"],"open":{}}';`);
+  assert.equal(list.innerHTML, '비밀번호를 치는 중');
+  await open(`throw new Error('끊김');`);
+  assert.deepEqual([list.innerHTML, els['#lock-some'].hidden], ['비밀번호를 치는 중', false]);
+});
+
 test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 기록 DOM 과 캐시를 비운다', () => {
   const env = loadFront(['00-md.js', '01-core.js', '06-history.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: (q) => (q === '.lock-forgot' ? [el('.lock-forgot')] : []), addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: () => new Promise(() => {}) });
   env.run(STUBS);
