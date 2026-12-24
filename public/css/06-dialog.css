@@ -12,7 +12,7 @@ dialog h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); } /* 모달 제�
    114% 부터는 굵은 글자의 윗획이 줄(15px)에 잘린다. 받아 오는 글꼴이 아니라 깔린 것(local) — 없으면 전처럼 보인다 */
 @font-face { font-family: 'Term Hangul'; font-weight: 400; src: local('AppleSDGothicNeo-Regular'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
 @font-face { font-family: 'Term Hangul'; font-weight: 700; src: local('AppleSDGothicNeo-Bold'); size-adjust: 112%; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
-dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2vw; height: 92dvh; max-width: none; max-height: none; padding: var(--sp-3); }
+dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2vw; height: var(--win-h); max-width: none; max-height: none; padding: var(--sp-3); }
 .modal.full .modal-h { margin-bottom: var(--sp-2); justify-content: flex-start; }
 .modal.full .modal-h h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
 .win-load { flex: 0 9999 auto; min-width: 0; height: 1lh; overflow: hidden; color: var(--faint); font-size: var(--fs-sm); } /* 자리가 모자라면 제목보다 먼저: 못 들어간 값은 다음 줄로 밀려 가려진다 */

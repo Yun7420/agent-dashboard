@@ -61,6 +61,7 @@
   --z-popover: 20; /* 머리 팝업(한도 · 알림 · 설정) — 머리 층 안에서 */
   --z-overlay: 20; /* 시작 화면 */
   --z-modal: 60; /* 로그인 필요 안내 */
+  --win-h: 92dvh; /* 터미널 창 높이(화면 한가운데) — 그 옆의 목록도 같은 값이라 위 · 아래가 나란하다 */
   --bar-h: 52px; --bar-pad: 0 var(--sp-3) 0 var(--sp-4); --bar-gap: 6px; /* 맨 윗줄: 높이(목록) · 좌우 여백(+ 머리줄) · 단추 사이(머리줄 오른쪽 묶음) — 같아야 로고 ↔ 목록 탭이 한 세로줄. 오른쪽 여백은 아이콘 단추 자체 여백이 있어 12 */
   --shadow: 0 10px 30px color-mix(in srgb, var(--shade) 35%, transparent);
   --shadow-panel: 0 0 30px color-mix(in srgb, var(--shade) 25%, transparent); /* 조직도 위에 뜬 판(목록 서랍) 한 단계 */
