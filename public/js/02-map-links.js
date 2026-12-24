@@ -17,11 +17,12 @@ function linkPairs(tree) {
   list.forEach((p, i) => { p.lane = 0; while (list.slice(0, i).some((q) => q.lane === p.lane && q.lo < p.hi && p.lo < q.hi)) p.lane++; });
   return Object.assign(list, { order, lanes: list.reduce((m, p) => Math.max(m, p.lane + 1), 0) });
 }
-// 카드에 닿는 자리: 가운데(나무 선)에서 18 떨어져, 한 카드에 여럿이면 높은 통로가 안쪽 — 선끼리 가로지르지 않게
+// 카드에 닿는 자리: 「기억」 알약 바깥 8 부터 카드 모서리 앞(가운데에서 68)까지, 한 카드에 여럿이면 높은 통로가 안쪽 — 선끼리 가로지르지 않게
 function linkEnds(pairs) {
+  const from = MEM_W / 2 + 8;
   for (const n of pairs.order) for (const [me, x, s] of [['a', 'x1', 1], ['b', 'x2', -1]]) {
-    const mine = pairs.filter((p) => p[me] === n).sort((p, q) => q.lane - p.lane), step = Math.min(14, 48 / Math.max(1, mine.length - 1));
-    mine.forEach((p, i) => { p[x] = cxOf(n) + s * (18 + i * step); });
+    const mine = pairs.filter((p) => p[me] === n).sort((p, q) => q.lane - p.lane), step = Math.min(14, (68 - from) / Math.max(1, mine.length - 1));
+    mine.forEach((p, i) => { p[x] = cxOf(n) + s * (from + i * step); });
   }
 }
 // 숫자 알약 자리: 선 가운데에서 가장 가까우면서 세로선(나무 선 · 더 높은 통로로 가는 선)에 닿지 않는 곳. 없으면 가장 덜 닿는 곳

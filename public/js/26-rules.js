@@ -30,13 +30,15 @@ function rulesRender(r = rulesData?.r, s = rulesData?.s) {
     : apps + `<div class="rl-sum"><span>${t('At start {n} · about {tok} tokens', { n: start.length, tok: sum(start) })}</span>${opened.length ? `<span>${t('While working {n} · about {tok}', { n: opened.length, tok: sum(opened) })}</span>` : ''}${r.items.some((x) => x.changed) ? `<span>${t('Changed since read {n}', { n: r.items.filter((x) => x.changed).length })}</span>` : ''}</div>`
       + group('Read at start', 'In every conversation', start) + group('Read while working', 'Once, when a file in that folder was opened — this conversation', opened));
 }
-async function openRules(key = selected, opener) {
+// 잠긴 세션이면 비밀번호부터 — 풀리면 23-lock.js 가 다시 부른다(그 전에는 서버에 묻지 않는다). 다시 그리면 누른 알약이 사라지니 닫을 때 초점은 그 카드로
+async function openRules(key) {
   const s = state?.sessions?.find((x) => x.key === key);
-  if (!s || sealed(s)) return;
+  if (!s) return;
+  if (sealed(s)) return askUnlock(s, openRules);
   rulesKey = s.key; rulesData = null; rulePeeks.clear();
   $('#rules-sub').textContent = '';
   setHtml($('#rules-body'), `<p class="rl-note"><span class="spinner"></span> ${t('Reading…')}</p>`);
-  openModal($('#rules-dlg'), opener);
+  openModal($('#rules-dlg'), { isConnected: true, focus: () => focusCard(key) });
   try {
     const r = await apiJson(`/api/rules?key=${encodeURIComponent(s.key)}`);
     if (rulesKey === s.key) rulesRender(r, s);
@@ -56,9 +58,9 @@ $('#rules-body').addEventListener('click', async (e) => {
   if (rulesKey === key) rulesRender();
 });
 
-// 조직도 꼬리표(늘 켬 — 12-11 켜기 단추 · ⋯ 「읽는 규칙」은 뺐다): 도구 카드는 「규칙 n」, 폴더 카드는 둘째 줄 「CLAUDE.md ~1.2k」, 세션 카드는 「기억」(읽은 뒤
-// 바뀌면 경고색). 누르면 위의 「읽는 규칙」 창 — 위 폴더 파일 · 토큰 합은 거기서 본다. 위 파일을 같이 읽는 폴더는 폴더 카드에 올리거나 초점이 갔을 때만
-// 점선으로 잇는다(늘 그리면 도구 → 폴더 선과 엇갈림 — 시안 실측). 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
+// 조직도 꼬리표(늘 켬 — 12-11 켜기 단추 · ⋯ 「읽는 규칙」은 뺐다): 도구 카드는 「규칙 n」, 폴더 카드는 둘째 줄 「CLAUDE.md ~1.2k」, 세션 카드는 「기억」 알약(02-map-cards.js 가 늘 그린다 — 여기서는
+// 읽은 뒤 바뀌었으면 색만). 누르면 위의 「읽는 규칙」 창 — 위 폴더 파일 · 토큰 합은 거기서 본다.
+// 데이터는 /api/rules/map 한 번(잠긴 세션은 서버가 뺌)
 const RMAP_AGE = 30_000; // 세션들이 그대로면 이만큼 앞 결과
 const rmap = { data: null, at: 0, sig: '', loading: false };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -72,15 +74,15 @@ async function rmapLoad() {
   rmapDecorate();
 }
 // 카드 하나에 꼬리표: 오른쪽 끝(xr)에 맞춘 작은 상자. 폴더(line)는 이름 아래 둘째 줄 글자 — 상자는 누르는 자리와 초점 테두리로만
-function rmapTag(g, text, open, { y, chg = false, line = false, tip = text }) {
+function rmapTag(g, text, open, { y, line = false }) {
   const w = +g.querySelector(':scope > rect').getAttribute('width'), tag = document.createElementNS(SVGNS, 'g');
-  const label = line ? fitW(text, w - 60, 11) : text, tw = Math.ceil(textW(label, line ? 11 : 10)) + 12, x = line ? 46 : w - (y > 50 ? 10 : 8) - tw;
-  tag.setAttribute('class', `rb${chg ? ' chg' : ''}${line ? ' ln' : ''}`); tag.setAttribute('tabindex', '0'); tag.setAttribute('role', 'button'); tag.setAttribute('aria-label', tip); tag.dataset.rulesOpen = open;
-  tag.innerHTML = `<title>${esc(tip)}</title><rect x="${x}" y="${y}" width="${tw}" height="18" rx="6"></rect><text ${line ? 'x="52"' : `text-anchor="middle" x="${x + tw / 2}"`} y="${y + 12.7}">${esc(label)}</text>`;
+  const label = line ? fitW(text, w - 60, 11) : text, tw = Math.ceil(textW(label, line ? 11 : 10)) + 12, x = line ? 46 : w - 8 - tw;
+  tag.setAttribute('class', `rb${line ? ' ln' : ''}`); tag.setAttribute('tabindex', '0'); tag.setAttribute('role', 'button'); tag.setAttribute('aria-label', text); tag.dataset.rulesOpen = open;
+  tag.innerHTML = `<title>${esc(text)}</title><rect x="${x}" y="${y}" width="${tw}" height="18" rx="6"></rect><text ${line ? 'x="52"' : `text-anchor="middle" x="${x + tw / 2}"`} y="${y + 12.7}">${esc(label)}</text>`;
   g.append(tag);
 }
 function rmapDecorate() {
-  document.querySelectorAll('#viewport .rb').forEach((x) => x.remove());
+  document.querySelectorAll('#viewport .rb:not(.mem)').forEach((x) => x.remove());
   if (!state) return;
   if (!rmap.data || rmapSig() !== rmap.sig || Date.now() - rmap.at > RMAP_AGE) { if (!rmap.loading) rmapLoad(); if (!rmap.data) return; }
   // 이 브라우저에서 잠긴 채인 세션은 꼬리표에서 뺀다(서버도 잠긴 세션을 빼고 주지만 — 풀림이 끝난 직후 · 데모 자료에서도 겹으로)
@@ -90,8 +92,11 @@ function rmapDecorate() {
   const under = (g) => nodes.filter((x) => x.dataset.key && x.dataset.path.startsWith(`${g.dataset.path}.`) && by.has(x.dataset.key)).map((x) => by.get(x.dataset.key));
   for (const g of nodes) {
     const kids = under(g);
-    const s = g.dataset.key && state.sessions.find((x) => x.key === g.dataset.key);
-    if (s) { if (s.tool === 'claude' && s.status !== 'ended' && !shut.has(s.key)) { const m = by.get(s.key)?.memory; rmapTag(g, m?.changed ? t('Mem · new') : t('Auto mem'), s.key, { y: 80, chg: m?.changed, tip: m?.changed ? t('Auto memory · changed') : t('Auto memory') }); } } // Claude 세션 칸마다 늘(잠긴 세션 빼고) — 누르면 규칙 창
+    const mem = g.querySelector('.rb.mem');
+    if (mem) { // 잠긴 채인 세션은 위에서 빠져 색이 나지 않는다
+      const chg = Boolean(by.get(g.dataset.key)?.memory?.changed), tip = chg ? t('Auto memory · changed') : t('Auto memory');
+      mem.classList.toggle('chg', chg); mem.setAttribute('aria-label', tip); mem.querySelector('title').textContent = tip;
+    }
     else if (g.dataset.dir && kids.length) {
       const own = new Map(kids.flatMap((x) => x.own.map((f) => [f.path, f.tokens])));
       if (own.size) rmapTag(g, `CLAUDE.md ~${tok([...own.values()].reduce((a, b) => a + b, 0))}`, kids[0].key, { y: 26, line: true });
@@ -104,7 +109,7 @@ function rmapDecorate() {
 // 조직도를 다시 그리면(03-graph.js setHtml — 같은 글이면 그대로) 꼬리표를 다시 붙인다. 꼬리표는 칸 안에 넣어 이 감시(바로 아래 자식만)에 안 걸린다 —
 // 바로 아래에 넣으면 붙이고 다시 부르기가 끝없이 돈다
 if (typeof MutationObserver === 'function') new MutationObserver(rmapDecorate).observe($('#viewport'), { childList: true });
-const rmapOpen = (e) => { const tg = e.target.closest?.('[data-rules-open]'); if (!tg) return; e.stopPropagation(); e.preventDefault(); openRules(tg.dataset.rulesOpen, tg); };
+const rmapOpen = (e) => { const tg = e.target.closest?.('[data-rules-open]'); if (!tg) return; e.stopPropagation(); e.preventDefault(); openRules(tg.dataset.rulesOpen); };
 document.addEventListener('click', rmapOpen, true); // 잡기 단계 — 칸 누르기(세션 고르기 · 접기)로 가지 않게
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') rmapOpen(e); }, true);
 rmapDecorate();

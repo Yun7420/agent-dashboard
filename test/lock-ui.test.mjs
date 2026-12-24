@@ -58,6 +58,11 @@ test('비밀번호 창: 잠긴 세션을 열면 뜬다 · 승인 필요 안내 �
   run(`lockInfo.blockedFor = 0; askUnlock(null); did.length = 0; selected = 'claude:s'; renderLock();`);
   assert.equal(els['#unlock-dlg'].open, false);
   assert.equal(run('did.join()'), 'reader closed,claude:s');
+  // 풀린 뒤 갈 곳: 넘긴 것이 있으면 그것만 한 번(「기억」 창), 다음부터는 다시 세션 열기
+  run(`did.length = 0; selected = null; got = []; askUnlock(state.sessions[0], (k) => got.push(k)); state.sessions[0].unlockedView = true; renderLock(); renderLock();`);
+  assert.deepEqual([run('got.join()'), run('did.join()'), els['#unlock-dlg'].open], ['claude:s', '', false]);
+  run(`askUnlock(state.sessions[0]); renderLock();`);
+  assert.deepEqual([run('got.length'), run('did.join()')], [1, 'claude:s']);
   // 메뉴는 터미널 창(termKey)이나 고른 세션 기준
   const menu = (s, open) => {
     run(`state.sessions = [${S({ key: 'claude:s', ...s })}]; lockOpen.until.clear(); ${open ? "lockOpen.until.set('claude:s', Date.now() + 9.5 * 60000);" : ''} selected = null; termKey = 'claude:s'; renderLock(); termKey = null;`);

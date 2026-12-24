@@ -20,14 +20,13 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node .hot { fill: var(--working-text); font-weight: 700; } /* 무거움(두 번 연속) — 꼬리표 대신 숫자만 강조 */
 .node .tile { fill: var(--surface-3); stroke: var(--border); }
 .node .ico { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-/* 상태 줄: 점 + 글자(진행 중인 서브에이전트는 설명 글자색). 백그라운드는 빈 점 — 목록 카드와 같은 꼴 */
-.node .st { fill: var(--idle); } .node text.st { font-weight: 600; }
-.node.working .st, .node.sub.working .t2, .node.background text.st { fill: var(--working); }
-.node.background circle.st { fill: none; stroke: var(--working); stroke-width: 1.5; }
+/* 상태는 오른쪽 위 점 하나(글자는 마우스 설명에). 백그라운드는 빈 점 — 목록 카드와 같은 꼴 */
+.node .st { fill: var(--idle); }
+.node.working .st, .node.sub.working .t2 { fill: var(--working); }
+.node.background .st { fill: none; stroke: var(--working); stroke-width: 1.8; }
 .node.waiting .st { fill: var(--waiting); }
-/* 대화 창 막대 — 60 · 85% 에서 색만(ctxLevel) */
-.node .ctx rect { fill: var(--surface-3); } .node .ctx .v { fill: var(--level); }
-.node .ctx.mid .v { fill: var(--working); } .node .ctx.high .v { fill: var(--waiting); }
+.node[data-key] text.nm { font-size: var(--fs-md); } .node[data-key] .km text { font-size: var(--fs-xs); }
+.node svg.lock-ic { color: var(--faint); } /* 표시만 — 푼 세션도 잠그지 않은 세션과 같은 색 */
 /* 선: 굵기 하나, 작업 중 줄기만 노랑(움직이지 않음 — 오래 보는 화면이라 눈이 끌리지 않게). 고리는 카드 테두리 위의 이음매 */
 .edge { fill: none; stroke: color-mix(in srgb, var(--ink) 26%, var(--bg)); stroke-width: 1.5; }
 .edge.working { stroke: var(--working); }
@@ -48,11 +47,12 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 #dir-menu.show { display: block; }
 #dir-menu .dm-path { font-size: var(--fs-xs); color: var(--faint); padding: var(--sp-1) var(--sp-2) var(--sp-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dir-menu button { text-align: left; margin-top: var(--sp-1); }
-/* 조직도 「규칙 보기」 꼬리표(26-rules.js): 세션 카드 오른쪽 아래 · 도구 카드 오른쪽, 폴더 카드는 둘째 줄 글자 그대로(.ln) */
+/* 조직도 「규칙 보기」 꼬리표(26-rules.js): 도구 카드 오른쪽, 세션 카드는 위 테두리의 「기억」 알약(.mem), 폴더 카드는 둘째 줄 글자 그대로(.ln) */
 .node .rb { cursor: pointer; outline: none; }
 .node .rb rect { fill: var(--surface-2); stroke: var(--border-strong); }
 .node .rb text { fill: var(--dim); font-size: var(--fs-2xs); }
+.node .rb.mem rect { fill: var(--node-bg); stroke: color-mix(in srgb, var(--ink) 18%, var(--node-bg)); } .node .rb.mem text { fill: var(--text); font-weight: 600; }
 .node .rb.ln rect { fill: transparent; stroke: transparent; } .node .rb.ln text { fill: var(--faint); font-size: var(--fs-xs); }
 .node .rb.ln:hover text { fill: var(--text); }
-.node .rb.chg rect { stroke: color-mix(in srgb, var(--working) 45%, transparent); } .node .rb.chg text { fill: var(--working-text); }
-.node .rb:not(.ln):hover rect, .node .rb:focus-visible rect { stroke: var(--accent); }
+.node .rb.mem.chg rect { stroke: color-mix(in srgb, var(--working) 45%, transparent); } .node .rb.mem.chg text { fill: var(--working-text); }
+.node .rb:not(.ln):hover rect, .node .rb:focus-visible rect, .node .rb.mem:focus-visible rect { stroke: var(--accent); }

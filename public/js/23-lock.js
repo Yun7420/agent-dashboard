@@ -3,7 +3,7 @@
 // 이 브라우저가 그 세션을 풀면 2초마다 /api/lock/session 으로 그 세션의 전체 상태를 받아 02-lock.js 에 두는 일만. 풀기는 세션마다 따로(다른 잠긴 세션은 다시 물음)
 let lockInfo = null; // GET /api/lock — { hasPassword, locked: [이름], open: { 세션 key: 만료 }, blockedFor, left, now }
 let lockPoll = null;
-let pwKey = null; // 비밀번호를 묻는(맞게 넣고 전체 상태를 기다리는) 세션
+let pwKey = null, pwNext = openSession; // 비밀번호를 묻는(맞게 넣고 전체 상태를 기다리는) 세션 · 풀리면 부를 것(26-rules.js 는 「기억」 창)
 const pwSel = () => state?.sessions?.find((s) => s.key === pwKey) ?? null;
 // 서버의 거절(틀림 · 남은 시도 · 막힘) → 문구
 const lockWhy = (err) => { let j; try { j = JSON.parse(err.message); } catch { j = { error: err.message }; } return j.blocked ? t('Too many wrong tries — try again in {m} min', { m: Math.ceil(j.blocked / 60) }) : j.wrong ? t('Wrong password — {n} tries left', { n: j.left }) : (j.error ?? ''); };
@@ -47,8 +47,8 @@ function wipeSealed(key) {
 
 // 잠긴 세션을 열면 비밀번호부터(28-term.js 의 open-session). 이미 푼 세션이면(새로 고침 뒤) 묻지 않고 전체 상태만 받는다.
 // null 이면 거둔다 — 기다리는 사이 창을 닫거나 다른 세션을 열었으면 풀려도 열지 않게
-function askUnlock(s) {
-  pwKey = s?.key ?? null;
+function askUnlock(s, next = openSession) {
+  pwKey = s?.key ?? null; pwNext = next;
   if ($('#unlock-dlg').open) $('#unlock-dlg').close();
   if (s) { renderLock(); pullUnlocked(); }
 }
@@ -63,7 +63,7 @@ function renderLock() {
   if (sealedKey(lastSelected)) wipeSealed(lastSelected); else wipedKey = null;
   if (sealedKey(selected)) { const key = selected; closeRead(); openSession(key); } // 보던 세션이 잠겼으면(만료 · 다른 탭) 닫고 다시 묻는다
   const p = pwSel();
-  if (pwKey && !sealed(p)) { const key = pwKey; askUnlock(null); if (p) openSession(key); } // 풀렸다 — 바로 그 세션으로
+  if (pwKey && !sealed(p)) { const key = pwKey, next = pwNext; askUnlock(null); if (p) next(key); } // 풀렸다 — 바로 그 세션으로
   else if (p) {
     if (!$('#unlock-dlg').open && !lockLive(p.key)) openPwDlg(p);
     $('#lock-wait').hidden = p.status !== 'waiting'; // 승인 필요여도 내용은 풀기 전까지 숨김

@@ -204,7 +204,7 @@ public/    ──▶ (서버 파일을 import 하지 않는다 — HTTP 로만)
 - 파일 이름은 **그 파일이 하는 일**로 지어요(`lib/uploads.mjs` = 첨부). `util` · `helpers` 처럼 무엇이든 들어갈 이름은 새로 만들지 않아요.
   - `lib/util.mjs` 는 「기록 파일 한 줄씩 · 끝 몇 줄 읽기」 도구라서, 이름을 바꿀지(예: `lib/jsonl.mjs`) 따로 제안해요. 2026-11-16 은 그대로 뒀어요(어댑터 · 테스트가 많이 불러요).
 - 상태를 가진 모듈은 `createXxx(deps)` 를 쓰고, 머리 주석에 `deps:` 목록을 적어요. 상태가 없으면 함수를 그대로 내보내요.
-- 화면 공용 도우미(`fmtTok` · `ctxLevel` · `modelName` · `initials` …)는 `01-core.js` 에 둬요.
+- 화면 공용 도우미(`fmtTok` · `modelName` · `initials` …)는 `01-core.js` 에 둬요.
 
 ### ④ 화면 번호 순서 (2026-11-16 사용자 결정)
 

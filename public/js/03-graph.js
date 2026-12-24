@@ -14,7 +14,7 @@ function buildTree() {
       const p = { kind: 'group', label: project, dir: items.find((s) => s.cwd)?.cwd ?? null, children: [], status: items.some((s) => s.status === 'waiting') ? 'waiting' : items.some((s) => s.status === 'working') ? 'working' : items.some((s) => s.status === 'background') ? 'background' : 'idle' };
       for (const s of items) {
         p.children.push({
-          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), status: s.status, ctx: s.context,
+          kind: 'session', key: s.key, tool: s.tool, label: s.title, load: nodeLoad(s), status: s.status, ctx: sealed(s) ? null : s.context, shut: sealed(s), lock: lockWord(s),
           children: subNodes(s),
         });
       }
@@ -40,7 +40,7 @@ function subNodes(s) {
 
 // 칸 크기(시안 168×108): 사이 18: 세션 6개 한 줄(1098px)이 1440 에 목록을 편 채 1배로 들어간다
 const SES_W = 168, SES_H = 108, GAP_X = 18, SUB_IN = 22, SUB_H = 46, BEND = 20; // BEND = 부모 아래로 이만큼 내려와 꺾인다
-const BOX = { root: [136, 34], tool: [196, 46], dir: [SES_W, 52], session: [SES_W, SES_H] };
+const BOX = { root: [196, 46], tool: [196, 46], dir: [SES_W, 52], session: [SES_W, SES_H] };
 const Y_TOOL = 66, Y_DIR = 152, Y_SES = 204; // Y_SES = 폴더 칸 아래 끝 — 세션 줄은 여기서 sesGap 만큼 더 아래
 let sesGap = 56; // 세션 사이 메시지가 있으면 통로 층 수만큼 넓힌다(02-map-links.js)
 const boxOf = (n) => (n.kind === 'group' ? (n.tool ? 'tool' : 'dir') : n.kind);
@@ -48,7 +48,6 @@ const slide = (n, dx) => { n.x += dx; n.children.forEach((c) => slide(c, dx)); }
 function layout(node, x0 = 0) {
   const kind = boxOf(node);
   [node.w, node.h] = BOX[kind];
-  if (kind === 'root') node.w = rootW(node.label);
   node.y = { root: 0, tool: Y_TOOL, dir: Y_DIR, session: Y_SES + sesGap }[kind];
   if (kind === 'session' || !node.children.length) {
     node.x = x0;
@@ -79,16 +78,16 @@ function renderGraph() {
   const ring = (n, y, hot) => `<circle class="ring${hot ? ' working' : ''}" cx="${n.w / 2}" cy="${y}" r="3"/>`;
   const walk = (n, p = '0') => { // p = 뿌리부터의 자리(0.1.2) — 마우스를 올린 노드의 위아래 줄기를 찾는 데 쓴다(07-center.js)
     n.children.forEach((c, ci) => {
-      const cp = `${p}.${ci}`, hot = c.status === 'working', bot = n.y + n.h, ex = n.x + 10, ey = c.y + c.h / 2;
-      const d = c.stacked ? `M${ex},${bot} V${ey - 10} Q${ex},${ey} ${ex + 10},${ey} H${c.x}` : elbow(cxOf(n), bot, cxOf(c), c.y, bot + Math.min(BEND, (c.y - bot) / 2));
+      const cp = `${p}.${ci}`, hot = c.status === 'working', bot = n.y + n.h, ex = n.x + 10, ey = c.y + c.h / 2, top = c.y - (hasMem(c) ? 10 : 0); // 흐려져 비칠 때 선이 「기억」 글자를 지나지 않게
+      const d = c.stacked ? `M${ex},${bot} V${ey - 10} Q${ex},${ey} ${ex + 10},${ey} H${c.x}` : elbow(cxOf(n), bot, cxOf(c), top, bot + Math.min(BEND, (c.y - bot) / 2));
       const edge = `<path class="edge${hot ? ' working' : ''}" data-path="${cp}" d="${d}"/>`;
       if (hot) busy += edge; else calm += edge;
       walk(c, cp);
     });
     const cls = ['node', n.dir ? 'proj' : '', n.kind === 'sub' ? 'sub' : '', n.more ? 'more' : '', n.kind === 'group' || n.kind === 'root' ? 'group' : '', n.status || '', n.key && n.key === selected ? 'sel' : '', n.key && n.key === kbKey ? 'kb' : ''].filter(Boolean).join(' ');
     const kids = n.children.filter((c) => !c.stacked);
-    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.label)} · ${STATUS_KO[n.status]}${n.key === selected ? ` · ${t('open')}` : ''}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
-      <rect class="box" width="${n.w}" height="${n.h}" rx="${n.kind === 'root' ? 17 : n.kind === 'sub' ? 10 : 12}"/>${cardBody(n)}${n.kind === 'root' || n.kind === 'sub' ? '' : ring(n, 0, n.status === 'working')}${kids.length ? ring(n, n.h, kids.some((c) => c.status === 'working')) : ''}
+    nodes += `<g class="${esc(cls)}" data-path="${p}" data-st="${esc(n.status || '')}" ${n.key ? `data-key="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.label)} · ${STATUS_KO[n.status]} · ${n.lock}${n.key === selected ? ` · ${t('open')}` : ''}"` : ''} ${n.toggle ? `data-toggle="${esc(n.toggle)}"` : ''} ${n.dir ? `data-dir="${esc(n.dir)}"` : ''} transform="translate(${n.x},${n.y})">
+      <rect class="box" width="${n.w}" height="${n.h}" rx="${n.kind === 'sub' ? 10 : 14}"/>${cardBody(n)}${n.kind === 'root' || n.kind === 'sub' || hasMem(n) ? '' : ring(n, 0, n.status === 'working')}${kids.length ? ring(n, n.h, kids.some((c) => c.status === 'working')) : ''}
     </g>`;
   };
   walk(tree);

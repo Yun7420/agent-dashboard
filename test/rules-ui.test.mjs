@@ -1,9 +1,8 @@
 // 「읽는 규칙」 화면(public/js/26-rules.js, 브라우저 없이 node:vm): 파일마다 한 줄(이름 · 줄인 폴더 · 종류 · 토큰 · 고친 날 — 경고색은 고친 날에만) ·
 // 같이 읽는 세션 · 줄마다 앱 단추 없음 · 에디터 고르기는 위 한 곳(기억) · 줄 누르기 = 앞부분 펼치기(번호만 보냄) · ↗ = 고른 에디터 ·
-// 조직도: Claude 세션 칸마다 「기억」 꼬리표(잠긴 · 끝난 세션 · 다른 도구 빼고), 켜기 단추 · ⋯ 「읽는 규칙」 없음
+// 조직도 「기억」 알약: 바뀌었으면 색만, 잠긴 세션은 색 없음 · 누르면 비밀번호부터(그 전에는 서버에 묻지 않음)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 const els = {};
@@ -14,7 +13,7 @@ const svgEl = () => { const kids = {}; return { attrs: {}, dataset: {}, setAttri
 const g = browserStub({
   document: { querySelector: el, querySelectorAll: (q) => (q === '#viewport g.node' ? nodes : []), addEventListener() {}, createElementNS: () => svgEl(), hidden: true },
   setTimeout: () => 0, clearTimeout() {},
-  fetch: async (url, o) => { sent.push([url, o?.body ? JSON.parse(o.body) : null]); const body = url.startsWith('/api/rules/peek') ? { lines: ['# 규칙', '<b>꺾쇠</b>', 'API_TOKEN=••••'], more: true } : url.startsWith('/api/rules/map') ? { user: [], sessions: [{ key: 'claude:a', own: [], memory: { tokens: 9, changed: true } }] } : { ok: true }; return { status: 200, ok: true, text: async () => JSON.stringify(body), json: async () => body }; },
+  fetch: async (url, o) => { sent.push([url, o?.body ? JSON.parse(o.body) : null]); const body = url.startsWith('/api/rules/peek') ? { lines: ['# 규칙', '<b>꺾쇠</b>', 'API_TOKEN=••••'], more: true } : url.startsWith('/api/rules/map') ? { user: [], sessions: [{ key: 'claude:a', own: [], memory: { tokens: 9, changed: true } }, { key: 'claude:b', own: [], memory: { tokens: 9, changed: false } }, { key: 'claude:locked', own: [], memory: { tokens: 9, changed: true } }] } : { ok: true }; return { status: 200, ok: true, text: async () => JSON.stringify(body), json: async () => body }; },
 });
 const { run } = loadFront(['00-md.js', '01-core.js', '02-map-cards.js', '26-rules.js'], { ...g, openModal() {} });
 const flush = () => new Promise((r) => setImmediate(r));
@@ -54,14 +53,21 @@ test('줄 누르기 = 앞부분 펼치기(경로 없이 번호만) · 글은 이
   assert.deepEqual(sent.at(-1), ['/api/rules/open?key=claude%3Aa', { i: 0, app: 'cursor' }]);
 });
 
-test('조직도: Claude 세션 칸마다 「기억」 꼬리표(바뀜이면 경고) · 잠긴 · 끝난 세션 · 다른 도구는 없음 · 켜기 단추 · ⋯ 「읽는 규칙」 없음', async () => {
-  const node = (key) => { const kids = []; return { dataset: { key, path: '0.1' }, querySelector: () => ({ getAttribute: (k) => (k === 'width' ? 170 : 54) }), querySelectorAll: () => [], append(x) { kids.push(x); }, kids }; };
-  nodes = ['claude:a', 'claude:b', 'claude:locked', 'claude:ended', 'codex:c'].map(node);
-  run(`state.sessions = [{ key: 'claude:a', tool: 'claude', status: 'idle' }, { key: 'claude:b', tool: 'claude', status: 'working' }, { key: 'claude:locked', tool: 'claude', status: 'idle', locked: true }, { key: 'claude:ended', tool: 'claude', status: 'ended' }, { key: 'codex:c', tool: 'codex', status: 'idle' }]`);
+test('조직도 「기억」 알약: 읽은 뒤 바뀌었으면 색과 설명만 · 잠긴 세션은 자료가 와도 색 없음', async () => {
+  const node = (key) => { const title = {}, on = new Set(), pill = { on, title, classList: { toggle: (c, v) => (v ? on.add(c) : on.delete(c)) }, setAttribute(k, v) { this[k] = v; }, querySelector: () => title }; return { dataset: { key, path: '0.1' }, pill, querySelector: (q) => (q === '.rb.mem' ? pill : null) }; };
+  nodes = ['claude:a', 'claude:b', 'claude:locked'].map(node);
+  run(`state.sessions = [{ key: 'claude:a', tool: 'claude', status: 'idle' }, { key: 'claude:b', tool: 'claude', status: 'working' }, { key: 'claude:locked', tool: 'claude', status: 'idle', locked: true }]`);
   run('rmap.data = null; rmapDecorate()'); await flush(); await flush();
-  const tags = nodes.map((n) => n.kids.map((k) => k.html.match(/<title>([^<]*)/)[1]));
-  assert.deepEqual(tags, [['기억 · 바뀜'], ['기억'], [], [], []]);
-  assert.equal(nodes[0].kids[0].dataset.rulesOpen, 'claude:a');
-  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /id="rules-toggle"|id="rules-btn"/);
+  assert.deepEqual(nodes.map((n) => [n.pill.on.has('chg'), n.pill.title.textContent, n.pill['aria-label']]), [[true, '기억 · 바뀜', '기억 · 바뀜'], [false, '기억', '기억'], [false, '기억', '기억']]);
+});
+
+test('잠긴 세션의 「기억」: 비밀번호 창부터(/api/rules 를 부르지 않음), 풀리면 그 세션의 「기억」 창', async () => {
+  run(`state.sessions = [{ key: 'claude:locked', title: 'L', tool: 'claude', status: 'idle', locked: true }]; asked = []; openModal = () => {}; askUnlock = (s, next) => asked.push([s.key, next]);`);
+  const n = sent.length;
+  await run("openRules('claude:locked')");
+  assert.equal(run('asked.length === 1 && asked[0][0] === "claude:locked" && asked[0][1] === openRules'), true);
+  assert.equal(sent.length, n);
+  run('state.sessions[0].unlockedView = true; asked[0][1]("claude:locked")'); await flush();
+  assert.equal(run('asked.length'), 1);
+  assert.equal(sent.at(-1)[0], '/api/rules?key=claude%3Alocked');
 });

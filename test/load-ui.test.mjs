@@ -15,7 +15,7 @@ const L = (o) => JSON.stringify({ cpu: 30, mem: 500 * 2 ** 20, kids: 3, top: { n
 
 test('세션 CPU · 메모리: 조직도 카드 한 줄(떠 있고 첫 측정 뒤만) · 무거운 숫자만 강조 · 목록 카드엔 꼬리표 없음', () => {
   const { run } = front();
-  assert.equal(run(`JSON.stringify(nodeLoad({ status: 'working', load: ${L({})} }))`), JSON.stringify({ cpu: 'CPU 30%', mem: '500MB', hot: null, tip: 'CPU 30%(코어 하나 기준) · 메모리 500MB' }));
+  assert.equal(run(`JSON.stringify(nodeLoad({ status: 'working', load: ${L({})} }))`), JSON.stringify({ cpu: '30%', mem: '500MB', hot: null, tip: 'CPU 30%(코어 하나 기준) · 메모리 500MB' }));
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} }).hot`), 'cpu');
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ hot: 'mem' })} }).hot`), 'mem');
   assert.equal(run(`nodeLoad({ status: 'working', load: ${L({ cpu: null })} })`), null); // 첫 측정

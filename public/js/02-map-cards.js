@@ -18,21 +18,37 @@ function elbow(x1, y1, x2, y2, my) {
 }
 const txt = (cls, x, y, s) => `<text class="${cls}" x="${x}" y="${y}">${esc(s)}</text>`;
 const ICO_DIR = '<rect class="tile" x="11" y="11" width="30" height="30" rx="8"/><path class="ico" d="M19,21.5 h5 l2,2.5 h7 v8.5 h-14 z"/>';
-const ICO_MAC = '<path class="ico" d="M15.5,10 h11 a1.5,1.5 0 0 1 1.5,1.5 v6 a1.5,1.5 0 0 1 -1.5,1.5 h-11 a1.5,1.5 0 0 1 -1.5,-1.5 v-6 a1.5,1.5 0 0 1 1.5,-1.5 z M12,22 h18"/>';
-const rootW = (label) => Math.min(184, Math.max(136, Math.ceil(textW(label) + 54)));
-function sessionCard(n) {
-  const { w, load, ctx } = n, p = ctx ? Math.max(0, Math.min(100, ctx.percent)) : 0;
-  const tip = [load?.tip, ctx && `${t('Context')} ${ctx.percent}% · ${fmtTok(ctx.used)} / ${fmtTok(ctx.window)} ${t('tokens')}`].filter(Boolean).join(' · ');
-  const part = (k) => `<tspan${load.hot === k ? ' class="hot"' : ''}>${esc(load[k])}</tspan>`; // 무거움(두 번 연속)이면 그 숫자만 강조
-  return `${tip ? `<title>${esc(tip)}</title>` : ''}${kmarkSvg(n.tool, 11, 11)}${txt('nm', 52, 23, fitW(n.label, w - 60))}`
-    + `<circle class="st" cx="55.5" cy="36" r="${n.status === 'background' ? 2.8 : 3.2}"/>${txt('st', 64, 40, fitW(n.sub, w - 70, 11))}`
-    + (load ? `<text class="t2" x="12" y="63">${part('cpu')} · ${part('mem')}</text>` : '')
-    + (ctx ? `<g class="ctx ${ctxLevel(p)}"><rect x="12" y="88" width="40" height="4" rx="2"/><rect class="v" x="12" y="88" width="${+(p * 0.4).toFixed(1)}" height="4" rx="2"/></g>${txt('t2', 58, 94, `${ctx.percent}%`)}` : '');
+const ICO_MAC = '<rect class="tile" x="8" y="8" width="30" height="30" rx="8"/><path class="ico" d="M17.5,16 h11 a1.5,1.5 0 0 1 1.5,1.5 v6 a1.5,1.5 0 0 1 -1.5,1.5 h-11 a1.5,1.5 0 0 1 -1.5,-1.5 v-6 a1.5,1.5 0 0 1 1.5,-1.5 z M14,28 h18"/>';
+// 이름을 두 줄까지: 단어 사이에서 나누고(첫 단어가 한 줄보다 길면 글자에서), 둘째 줄도 넘치면 …
+function wrap2(s, px, size) {
+  if (textW(s, size) <= px) return [String(s)];
+  const words = String(s).split(' ');
+  let n = 0;
+  while (textW(words.slice(0, n + 1).join(' '), size) <= px) n++;
+  if (n) return [words.slice(0, n).join(' '), fitW(words.slice(n).join(' '), px, size)];
+  const cs = [...String(s)];
+  while (textW(cs.slice(0, n + 1).join(''), size) <= px) n++;
+  return [cs.slice(0, n).join(''), fitW(cs.slice(n).join('').trimStart(), px, size)];
 }
-// 카드 안쪽(테두리 상자 · 고리는 03-graph.js): 컴퓨터 알약 · 도구 · 폴더 · 서브에이전트 · 세션
+const lockWord = (s) => (sealed(s) ? t('Locked') : s.locked ? t('Unlocked for now') : t('Not locked'));
+// 「기억」 알약: 카드 위 테두리 한가운데(나무 선이 닿는 곳). 늘 그리고, 바뀜 색 · 누르기는 26-rules.js. 메시지 선은 이 폭 바깥에 닿는다(02-map-links.js)
+const hasMem = (n) => n.kind === 'session' && n.tool === 'claude';
+const MEM_W = Math.ceil(textW(t('Auto mem'), 10)) + 18;
+const memPill = (n) => `<g class="rb mem" tabindex="0" role="button" aria-label="${esc(t('Auto memory'))}" data-rules-open="${esc(n.key)}"><title>${esc(t('Auto memory'))}</title><rect x="${(n.w - MEM_W) / 2}" y="-10" width="${MEM_W}" height="20" rx="10"/><text text-anchor="middle" x="${n.w / 2}" y="3.6">${esc(t('Auto mem'))}</text></g>`;
+function sessionCard(n) {
+  const { w, load, ctx } = n;
+  const tip = [STATUS_KO[n.status], load?.tip, ctx && `${t('Context')} ${ctx.percent}% · ${fmtTok(ctx.used)} / ${fmtTok(ctx.window)} ${t('tokens')}`, n.lock].filter(Boolean).join(' · ');
+  const part = (k) => `<tspan${load.hot === k ? ' class="hot"' : ''}>${esc(load[k])}</tspan>`; // 무거움(두 번 연속)이면 그 숫자만 강조
+  return `<title>${esc(tip)}</title>${kmarkSvg(n.tool, 12, 12, 22)}<circle class="st" cx="${w - 19}" cy="23" r="${n.status === 'background' ? 3.6 : 4.2}"/>`
+    + wrap2(n.label, w - 26, 13).map((s, i) => txt('nm', 13, 54 + i * 16, s)).join('')
+    + (load ? `<text class="t2" x="13" y="96">${part('cpu')} · ${part('mem')}</text>` : '')
+    + `<g transform="translate(${w - 25},85.5)">${n.shut ? LOCK_ICON : LOCK_OPEN_ICON}</g>`
+    + (hasMem(n) ? memPill(n) : '');
+}
+// 카드 안쪽(테두리 상자 · 고리는 03-graph.js): 컴퓨터 · 도구 · 폴더 · 서브에이전트 · 세션
 function cardBody(n) {
   if (n.kind === 'session') return sessionCard(n);
-  if (n.kind === 'root') return ICO_MAC + txt('nm', 38, 21.5, fitW(n.label, n.w - 50));
+  if (n.kind === 'root') return ICO_MAC + txt('nm', 48, 27.5, fitW(n.label, n.w - 60));
   if (n.kind === 'sub') return txt('nm', 12, 19.5, fitW(n.label, n.w - 24)) + (n.sub ? txt('t2', 12, 35, fitW(n.sub, n.w - 24, 11)) : '');
   return n.tool ? kmarkSvg(n.tool, 8, 8) + txt('nm', 48, 27.5, fitW(n.label, 80)) : ICO_DIR + txt('nm', 52, 30.5, fitW(n.label, n.w - 60)); // 폴더 둘째 줄(CLAUDE.md)은 26-rules.js
 }

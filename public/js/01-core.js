@@ -144,7 +144,6 @@ function fmtTok(n) {
   if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
   return String(n);
 }
-const ctxLevel = (p) => (p >= 85 ? 'high' : p >= 60 ? 'mid' : '');
 // 요청 이름표: 사람 = 「나」, 다른 세션 = 「↙ 세션 이름」(모양은 같고 06 askBubble · 18 검색 결과가 쓴다)
 const askWho = (from) => `<span class="ask-who">${from ? `↙ ${esc(from.name)}` : t('You')}</span>`;
 // 모델: 'claude-opus-5-5' · /model 결과의 'Fable 5.1' → 'Opus (5.5)' · 'Fable (5.1)'. 그 두 꼴(끝에 날짜 -20251001 이 붙은 것 포함)만 풀고, 모르는 꼴은 원래 이름 그대로 — 지어내지 않는다

@@ -132,7 +132,6 @@ const KO_UI2 = {
   "Auto memory": "기억",
   "Auto memory · changed": "기억 · 바뀜",
   "Auto mem": "기억",
-  "Mem · new": "기억 · 바뀜",
   "Rules {n}": "규칙 {n}",
   "Policy": "관리 정책",
   "Subfolder": "하위 폴더",
