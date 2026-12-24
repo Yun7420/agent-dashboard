@@ -221,7 +221,7 @@
 | `02-water.js` | 조직도 세션 노드 물 채우기(`waterSvg`: 대화 창 % 만큼 차오름 · 60 · 85% 색 · 80% 눈금, 값이 바뀔 때만 0.5초) · 물낯 선을 이름 · 상태 글자 자리에서 끊기(`textHoles`) |
 | `02-lock.js` | 세션 잠금 공용: 잠긴 판 · 풀린 판 구분(`sealed` · `lockMark`) · 풀린 세션 전체 상태 덮어쓰기(`lockOverlay` · `lockClear`) — 목록 · 조직도 · 두 창이 같이 씀. 세션을 여는 한 길(`openSession`: 잠겼으면 비밀번호 창부터, 터미널로 열 수 있으면 `29-term-split.js`, 아니면 읽기 창) |
 | `03-graph.js` | 첫 화면을 채우는 조직도(`buildTree` · `layout` · `renderGraph`) · 세션 사이 화살표(`drawLinks`) · 맞춤 · 이동 · 확대(`autoFit` · `applyView`) |
-| `04-list.js` | 좁은 화면의 세션 목록(`renderList` — 띠 · 서랍 · 활성/종료 탭) · 「N초 전」만 따로 갱신(`updateAgo`) |
+| `04-list.js` | 왼쪽 세션 목록(`renderList` — 활성/종료 탭 · 접힌 띠 · 좁은 화면 서랍, 터미널 창에 열린 세션 표시는 `termSeen`) · 종료 탭 아래에 잇는 오래된 세션(`loadOlder` · `olderHtml` — `/api/recent/list` 는 탭을 열 때와 다시 연 뒤에만) · 「N초 전」만 따로 갱신(`updateAgo`) |
 | `06-history.js` | 읽기 창: 세션 고르기(`select`) · 기록 읽기(`loadHistory`) · 창 그리기(`renderRead` · 아래 안내와 「다시 열기」 `viewNoteHtml`) · 세션 정보(`renderInfo`) · 요청 말풍선(`askBubble`) · 코드 복사(`copyCode`) · 「새 작업」 창의 모델 목록(`fillModels`) |
 | `07-center.js` | 조직도(머리 아래 전체 바탕) 다루기: 가려진 고른 노드만 보이는 칸으로(`revealSel` · `glideTo`) · 키 + · - · 0 확대 · 제자리(`zoomBy` · `recenter`) · 마우스 올린 노드 강조 · 바탕 스포트라이트(`.spot`, `spotOff`) · 상태가 바뀐 노드 빛남 · 메시지 점(`msgDots` · `msgDot`) · 노드 등장 · 퇴장(`nodeMoves`) |
 | `09-attach.js` | 터미널 창에 붙여 넣은 파일 올리기(`uploadFile`) |
@@ -229,9 +229,9 @@
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
 | `12-panel.js` | ⋯ 메뉴 · 세션 종료 확인(`askClose`) · 읽기 창 기록 그리기(`renderHistory`) · 닫기(`closeRead`) · 넣지 못한 첫 프롬프트 돌려놓기(`restoreFirstPrompts`) · 폴더 열기 메뉴(`openDirMenu`) |
 | `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
-| `14-collapse.js` | 좁은 화면의 목록 서랍 펴기 · 접기(`setPeek`) |
+| `14-collapse.js` | 넓은 화면 목록 접기 · 기억(`setFold`) · 터미널 창이 열린 동안 목록을 그 창 안으로 옮기기(`panelPlace` — 모달 밖은 누를 수 없어서) · 열린 세션 표시(`panelMark`) · 좁은 화면의 목록 서랍(`setPeek`) |
 | `15-notify.js` | 알림 판단 · 설정(`notifyChanges` · `saveNotifyCfg`) |
-| `16-restore.js` | 「닫은 세션」 창(`openClosed` · `renderClosed`) · 재시동 배너(`renderRestore`) · 「다시 열기」 뒤 살아났는지(`checkLaunched`) |
+| `16-restore.js` | 재시동 배너(`renderRestore`) · 「다시 열기」 뒤 살아났는지(`checkLaunched`) |
 | `17-live.js` | 서버와 실시간 연결(`connect`) · 바뀐 세션만 온 조각 합치기(`applyPatch`) |
 | `18-search.js` | 맨 위 기록 검색칸(combobox · 칸 아래 결과 목록 — `runSearch` · `gsPick`) |
 | `19-day.js` | 오늘 한 일(`loadDay` · `dayMarkdown`) |
@@ -241,7 +241,7 @@
 | `26-rules.js` | 「읽는 규칙」: 조직도 Claude 세션 칸마다 「기억」 꼬리표(늘, 잠긴 · 끝난 세션 빼고) → 창. 창 위 에디터 고르기 한 곳(기억) · 켤 때 · 열면서 두 덩어리 · 요약 · 파일마다 한 줄(이름 · 폴더 · 종류 · 토큰 · 고친 날 — 색은 고친 날에만) · 줄을 누르면 앞 40줄(`/api/rules/peek`, 번호만 보냄) · ↗ 고른 에디터로 열기 |
 | `27-term-esc.js` | 터미널 창에서 Esc: 작업 중인 세션이면 2초 안에 두 번 눌러야 보냄(`termEsc`) |
 | `28-term.js` | 터미널 하나(`termStart` · `termStop`): xterm.js 로 그리기 · 친 키를 차례대로 보내기 · 붙여넣기 · 크기 맞추기 · 끊기면 다시 붙기. 상태를 터미널마다 따로 들어(`terms`) 키 · 글이 다른 칸으로 가지 않음 |
-| `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 칸 1 ~ 4개 — 칸 수는 세션 수: ＋(`#tv-add`) → 「세션 고르기」로 하나씩 늘고, 닫거나 끝나면 당겨서 준다(`paneLay` 하나가 맞춤 — 남는 칸은 다시 연결하지 않고, 크기는 움직임이 끝난 뒤 한 번). 카드 · 알림으로 연 세션은 누른 칸을 바꾼다. 자리는 시계 방향(3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — `06-dialog.css`). 칸이 지워지거나 옮겨지면 말풍선을 닫고, 칸 단추에는 `title` 을 두지 않는다. 잠긴 칸은 글자까지 지우고 자리를 지킨다. 기억은 세션 열쇠만(`pref.termSplit`). 좁은 화면은 한 칸 |
+| `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 칸 1 ~ 4개 — 칸 수는 세션 수: ＋(`#tv-add`) → 「세션 고르기」로 하나씩 늘고, 닫거나 끝나면 당겨서 준다(`paneLay` 하나가 맞춤 — 남는 칸은 다시 연결하지 않고, 크기는 움직임이 끝난 뒤 한 번). 카드 · 알림으로 연 세션은 누른 칸을 바꾼다. 자리는 시계 방향(3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — `06-dialog.css`). 칸이 지워지거나 옮겨지면 말풍선을 닫고, 칸 단추에는 `title` 을 두지 않는다. 잠긴 칸은 글자까지 지우고 자리를 지킨다. 기억은 세션 열쇠만(`pref.termSplit`). tmux 밖 세션의 읽기 창은 칸을 둔 채 그 위에 뜬다(`readOver`). 좁은 화면은 한 칸 |
 | `30-term-drag.js` | 칸 자리 바꾸기(`paneSwap` 하나): 머리를 끌어 다른 칸에 놓기(Pointer Events · 5px 부터) · ⋯ 의 「길게 보기」(3칸). 칸 차례만 바꿔 `paneLay` 에 맡기므로 다시 연결하지 않고, 크기는 달라진 칸만 맞춘다. Esc · 창 초점 잃음 · 칸 구성이 바뀜(`pane-still`)이면 그만둔다 |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
@@ -250,7 +250,7 @@
 |---|---|
 | `00-base.css` | 색 · 글꼴 변수(`:root`) · 화면 틀(body 격자) · 단추 · 입력 칸 같은 공통 컨트롤 |
 | `01-header.css` | 머리 · 머리 단추가 여는 팝업(알림 설정) · 사용 한도 팝업(`#limits-pop`, 범례 위로 열림) |
-| `02-list.css` | 좁은 화면의 목록 서랍 카드 · 접힌 띠 · 재시동 복구 안내 |
+| `02-list.css` | 왼쪽 목록 카드 · 접힌 띠 · 가장자리 접기 단추 · 재시동 복구 안내 |
 | `03-graph.css` | 조직도 바탕(점 격자 · 마우스 둘레 `.spot`) · 노드 · 선 · 물 채우기 · 세션 사이 화살표 · 메시지 점 · 폴더 열기 메뉴 |
 | `04-read.css` | 읽기 창(기록 · 안내) · ⋯ 메뉴 · 세션 정보 · 마크다운 글 |
 | `06-dialog.css` | 대화상자 · 토스트 · 로그인 필요 안내 |
@@ -421,7 +421,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 파일 | 지키는 것 |
 |---|---|
 | `test/dialog.test.mjs` | 선택창 감지: 맨 아래 안내 문구만, 대화 속 같은 문구에 속지 않기 |
-| `test/term-control.test.mjs` · `term-ui.test.mjs` · `term-esc.test.mjs` · `term-split.test.mjs` | 터미널 창: 제어 모드 글 풀기 · 연결 번호 · 상한 · 잠김/로그아웃이면 끊기 / 키 차례 · 붙여넣기 · 크기 / 작업 중 Esc 두 번 / 나눠 보기: 키 · 글 · 붙여넣기가 그 칸에만, ＋ 로 1 → 4 · 취소, 닫을 때 당기기, 끌어서 맞바꾸기 · 그만두기, 잠긴 칸, 기억 |
+| `test/term-control.test.mjs` · `term-ui.test.mjs` · `term-esc.test.mjs` · `term-split.test.mjs` | 터미널 창: 제어 모드 글 풀기 · 연결 번호 · 상한 · 잠김/로그아웃이면 끊기 / 키 차례 · 붙여넣기 · 크기 / 작업 중 Esc 두 번 / 나눠 보기: 키 · 글 · 붙여넣기가 그 칸에만, ＋ 로 1 → 4 · 취소, 닫을 때 당기기, 끌어서 맞바꾸기 · 그만두기, 잠긴 칸, 기억, 왼쪽 목록과 함께 |
 | `test/history.test.mjs` · `describe.test.mjs` · `day.test.mjs` | 기록 읽기 · 답변 이어 붙이기 · 커밋 제목 · 오늘 한 일 |
 | `test/concurrent.test.mjs` | 같은 세션을 동시에 불러도 한 번 부른 결과와 같음(7절) |
 | `test/adapters.test.mjs` | 어댑터마다 필수 함수 · describe/history 결과 모양(`adapters/index.mjs` 머리 주석과 같게) |

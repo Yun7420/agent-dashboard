@@ -92,7 +92,7 @@ function viewNoteHtml(s) {
   const live = s.status !== 'ended';
   if (s.tool !== 'claude' || (live ? s.tmux : !s.reopen)) return '';
   const desc = !live ? t('This session has ended. Reopen it to continue in the terminal.')
-    : `${s.ide ? t('Close it in the editor and you can reopen it in tmux.') : t('Close it in its original terminal and you can reopen it in tmux.')} ${t('After it closes, reopen it here or from the closed sessions.')}`; // 끄면 조직도에서 빠져 「없어졌네」 할 수 있어 미리(사용자)
+    : `${s.ide ? t('Close it in the editor and you can reopen it in tmux.') : t('Close it in its original terminal and you can reopen it in tmux.')} ${t('After it closes, reopen it here or from the Ended tab on the left.')}`; // 끄면 조직도에서 빠져 「없어졌네」 할 수 있어 미리(사용자)
   const off = live ? (s.ide ? t('Turns on once you close the session in the editor') : t('Turns on once you close the session in its original terminal')) : '';
   const btn = live ? `<button type="button" class="reopen" disabled title="${off}" aria-describedby="vn-off">` : `<button type="button" class="reopen" data-reopen="${esc(s.id)}">`;
   return `<b class="vn-title">${live ? t('View-only session') : t('Ended session')}</b><p>${desc}</p>${btn}${t('Reopen')}</button>${live ? `<span id="vn-off" hidden>${off}</span>` : ''}`;

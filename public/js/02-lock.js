@@ -44,4 +44,5 @@ const termable = (s) => tmuxLive(s) && !sealed(s);
 const openSession = (key) => window.dispatchEvent(new CustomEvent('open-session', { detail: key }));
 // ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료)는 하나다: 터미널 창이 열려 있으면 누른 칸의 머리로 옮겨 와(29-term-split.js) 그 세션 것, 아니면 읽기 창의 세션 것
 let termKey = null; // 터미널 창에서 누른 칸의 세션
+const termSeen = { keys: [], at: null }; // 터미널 창에 열린 세션 · 그중 누른 칸(잠긴 칸도) — 왼쪽 목록의 표시(14-collapse.js 의 panelMark)
 const menuSel = () => state?.sessions?.find((s) => s.key === (termKey ?? selected)) ?? null;

@@ -36,7 +36,7 @@ function paneMake(key) {
 function paneOn(p, focus = false) {
   paneAt = panes.indexOf(p);
   for (const v of panes) v.el.classList.toggle('on', v === p);
-  termMenu(p);
+  termMenu(p); panelMark(panes.map((x) => x.key), p.key);
   if (focus) (p.term?.x ?? p.el).focus();
 }
 // 이 칸의 터미널을 켠다. start 를 끄면 켜지 않고 잠긴 단추만(방금 잠겼다)
@@ -136,7 +136,7 @@ $('#unlock-dlg').addEventListener('close', () => { paneNew = null; }); // 비밀
 const menuWrap = $('#more-btn').parentElement;
 let menuAt = null; // 메뉴가 가 있는 칸
 function termMenu(p) {
-  const to = p?.term ? p : null, key = to?.key ?? null;
+  const to = p?.term && !$('#read-view').open ? p : null, key = to?.key ?? null;
   if (menuAt === to && termKey === key) return; // 누를 때마다 펼친 메뉴가 닫히지 않게
   menuAt = to; termKey = key;
   menuHide(); renderInfo();
@@ -144,9 +144,7 @@ function termMenu(p) {
 }
 $('#more-btn').addEventListener('click', () => { renderLock(); $('#close-all').hidden = panes.length < 2; }); // 잠그기 · 종료를 보일지(23-lock.js) — 펼칠 때 그 세션 것으로
 $('#more-menu').addEventListener('click', (e) => { if (!e.target.closest('#d-info-btn')) panes[paneAt]?.term?.x.focus(); }, true); // 여는 창이 닫히면 터미널로 돌아온다
-
 $('#close-all').addEventListener('click', () => closeTermView());
-
 // ---------- 창 열기 · 닫기 ----------
 // openSession(02-lock.js)이 부른다: 카드 · 알림 · 고르는 창 · 잠긴 단추가 모두 이 길
 window.addEventListener('open-session', ({ detail: key }) => {
@@ -155,12 +153,12 @@ window.addEventListener('open-session', ({ detail: key }) => {
   askUnlock(sealed(s) ? s : null); // 잠겼으면 비밀번호부터(23-lock.js) — 풀리면 이리로 다시 온다
   if (held) paneOn(held, true);
   else if (termable(s)) openTermView(key, add);
-  else if (!sealed(s)) { closeTermView(); select(key); }
+  else if (!sealed(s)) readOver(key);
 });
 async function openTermView(key, add) {
   try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
   if (!termable(sessionOf(key))) return;
-  if (!panes.length) openModal(termDlg, { isConnected: true, focus: () => focusCard(panes[paneAt]?.key ?? paneBack) }); // 여는 동안 다시 그려져도 닫으면 그 카드로
+  if (!panes.length) openModal(termDlg, { isConnected: true, focus: () => focusCard(panes[paneAt]?.key ?? paneBack) }); panelPlace(); // 여는 동안 다시 그려져도 닫으면 그 카드로
   paneLay(paneWith(panes.length ? panes.map((p) => p.key) : paneSaved(), paneAt, key, add));
   const p = panes.find((v) => v.key === key);
   if (!p.term) paneSet(p); // 잠긴 단추였다가 풀렸다
@@ -173,6 +171,7 @@ function closeTermView() {
   for (const p of panes.splice(0)) { if (p.term) termStop(p.term); p.el.remove(); }
   if (pickDlg.open) pickDlg.close();
   if (termDlg.open) termDlg.close();
+  panelPlace(); panelMark([], null);
 }
 // 좁아지면 누른 칸만, 다시 넓어지면 기억한 세션과 같이
 narrowScreen.addEventListener?.('change', () => { const key = panes[paneAt]?.key; if (key) paneLay(paneWith(paneSaved(), paneAt, key)); });
@@ -189,3 +188,12 @@ termDlg.addEventListener('cancel', (e) => {
   if (panes.length > 1 || panes[0]?.body.contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ✕
 });
 termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게
+// 터미널로 열 수 없는 세션(종료 · 「보기만」): 읽기 창을 위에 띄우고 칸은 그대로. 닫으면 누른 칸으로 — ⋯ 메뉴도 그때 돌아온다(termMenu)
+function readOver(key) {
+  termMenu(null); select(key);
+  if (panes.length) modalOpener.set($('#read-view'), { isConnected: true, focus: () => (panes.length ? paneOn(panes[paneAt], true) : focusCard(key)) });
+}
+// 목록을 접고 펴면 칸 폭이 바뀐다 — 다 미끄러진 뒤 한 번만(그 사이 또 누르면 앞의 것은 취소되고 마지막 것만)
+$('#aside-fold').addEventListener('click', () => {
+  if (panes.length) Promise.all($('#aside').getAnimations().map((a) => a.finished)).then(() => termEach(termFit), () => {});
+});

@@ -46,7 +46,7 @@ Agent Dashboard puts all of this on one screen.
 | 💬 | **Terminal window · approve** | Click a tmux session and its **real terminal screen** opens — type, approve and run `/` commands exactly as you would in the terminal. Paste a screenshot or file and its path is typed in |
 | 📖 | **Read window** | Sessions outside tmux and ended ones show their prompts and answers, nicely rendered |
 | ⌨️ | **Shortcuts** | `j`/`k` move between sessions · `g` open · `/` search everything · `+` `-` `0` zoom and recenter the org chart |
-| ♻️ | **Restore** | Reopen ended sessions in tmux — all at once after a Mac restart (`restore`), or one at a time with "Reopen" in the Closed sessions window |
+| ♻️ | **Restore** | Reopen ended sessions in tmux — all at once after a Mac restart (`restore`), or one at a time with "Reopen" in the Ended tab of the list on the left |
 | 📂 | **Open the folder** | Click a project box to open that folder in VS Code · Cursor or reveal it in Finder — no hunting for the folder when you want to check what changed |
 | ✕ | **End** | End a finished session from the dashboard (with confirmation) — its log stays, so you can reopen it |
 | 🧠 | **Model · usage** | Start sessions on Fable · Opus · Sonnet · Haiku, context usage, Claude account 5-hour/weekly limits (what is left) |
@@ -97,7 +97,7 @@ git clone https://github.com/Yun7420/agent-dashboard.git && cd agent-dashboard  
 - Why npx updates use `@latest`: without a version, npx may start the copy it cached earlier.
 - `agent-dashboard` on npm (without the scope) is an unrelated package. Always use `@yun7420/agent-dashboard`.
 > **Good to know** — shutting down or restarting the Mac stops tmux and every Claude session inside it.
-> The conversations are saved, so one `restore` line (or the clock button, Closed sessions, in the dashboard header) brings the same conversations back → [After restarting the Mac](#after-restarting-the-mac)
+> The conversations are saved, so one `restore` line (or the Ended tab of the list on the left of the dashboard) brings the same conversations back → [After restarting the Mac](#after-restarting-the-mac)
 
 ### What is "login"?
 
@@ -138,12 +138,12 @@ tmux respawn-pane -k -t dashboard     # restart after editing code (sending Ctrl
 **What stops**: tmux and every Claude session inside it (and the dashboard too, unless autostart is on). **What stays**: the conversations, plus the list of tmux Claude sessions the dashboard kept saving while it ran (`~/.agent-dashboard/restore.json` — name · folder · session ID). So the same conversations can be reopened (`--resume`).
 
 - **The dashboard**: with autostart on, it starts when you log in. Otherwise use "Start" from the table.
-- **All at once**: the clock button in the header (it gets a dot when there is something to reopen) → the **"N sessions were open before the restart"** box at the top of the Closed sessions window has a **"Reopen all"** button (only ones not running now) — or the "Restore sessions" line from the table (`… restore`). The command also starts a dashboard with the `run` runner if none is running (sessions only if autostart is on or one is already running).
+- **All at once**: the **"N sessions were open before the restart"** box at the top of the list on the left (if you folded the list, its unfold button gets a dot) has a **"Reopen all"** button (only ones not running now) — or the "Restore sessions" line from the table (`… restore`). The command also starts a dashboard with the `run` runner if none is running (sessions only if autostart is on or one is already running).
 - **One at a time**: **"Reopen"** next to each session in the same window. On narrow screens the box is at the top of the ☰ list and "Reopen" is in its **"Ended"** tab.
 
 It only starts things and never stops anything. Sessions that are already running aren't started again. Sessions follow your default model; only ones you picked explicitly (e.g. Sonnet) keep it. Conversations older than 30 days are cleaned up by Claude Code and can't be resumed.
 
-Even without a restart, if sessions stopped unexpectedly, open **Closed sessions** (the clock button in the header). It lists every Claude session whose log is still there (up to 30 days, including ones started outside tmux), and **"Reopen"** resumes the same conversation in tmux. ✕ only hides a session from this browser's list. A view-only session started outside tmux shows a "Reopen" button at the bottom when you open it (it turns on once you close the original).
+Even without a restart, if sessions stopped unexpectedly, open the **Ended tab** of the list on the left. Sessions that ended in the last 24 hours come first, followed by every older Claude session whose log is still there (up to 30 days, including ones started outside tmux; the number on the tab counts only the last 24 hours), and **"Reopen"** resumes the same conversation in tmux. ✕ only hides a session from this browser's list. A view-only session started outside tmux shows a "Reopen" button at the bottom when you open it (it turns on once you close the original).
 - Sessions that are running now or were just reopened have no button (no duplicates).
 - If the folder trust prompt appears, the dashboard doesn't answer it for you; it only tells you "trust confirmation needed".
 - The list lives in `~/.agent-dashboard/recent.json` (readable only by you). The page sends only the session ID; folders and names come only from the server's saved list.
@@ -218,7 +218,7 @@ A session already running in a terminal has no official way to receive input fro
 <details open>
 <summary><b>Narrow screens — session list</b></summary>
 
-- On portrait tablets and phones (860px or less) a thin strip on the left shows status dots + initials, and the **☰ button** at its top opens the list over the org chart (closes on outside tap, Esc or picking a session). Wide screens have no separate list; the org chart does that job
+- On portrait tablets and phones (860px or less) a thin strip on the left shows status dots + initials, and the **☰ button** at its top opens the list over the org chart (closes on outside tap, Esc or picking a session). On wide screens the list is always on the left; the ‹ button on its edge folds it to a thin strip (this browser remembers)
 - List tabs **Active N** · **Ended N** — the Ended tab shows sessions that ended in the last 24 hours (with "Reopen"); your tab is remembered
 - Sorting is the small icon at the top right of the list: **manual** (drag cards to fix the order) · by status (recent first)
 - Card: name · status + one faint line (folder · time). Tags only when not the default ("View only" outside tmux · another account · another tmux server)
@@ -233,7 +233,7 @@ A session already running in a terminal has no official way to receive input fro
   - **Esc goes to the session** — close the window with ✕. While the session is **working you have to press it twice within 2 seconds** (the first press only shows a note), so you don't stop a task by accident
   - Pasting (⌘V) goes in as one piece (up to 64KB at a time). Paste a **screenshot or file** and it is saved to `~/.agent-dashboard/uploads/` on this Mac and its path is typed into the terminal (up to 25MB)
   - The size follows the window. If the same session is also attached in another terminal, it follows that size; with two tabs open, the last one you used. A dropped connection reattaches by itself
-  - **Split view** — add sessions one at a time with the + (Add session) at the right of the window, up to four. With three, the first window stays tall on the left; the fourth goes below it. Drag a window by its header onto another to swap the two; with three, ⋯ → Make tall does it too. Close one with ✕ and the rest fill the space; ⋯ → Close all closes them together (the sessions keep running). Only the window you clicked (bright border) gets your keys, and this browser remembers which sessions were open together. Locked sessions ask for the password first, and narrow screens show one
+  - **Split view** — add sessions one at a time with the + (Add session) at the right of the window, up to four. With three, the first window stays tall on the left; the fourth goes below it. Drag a window by its header onto another to swap the two; with three, ⋯ → Make tall does it too. Close one with ✕ and the rest fill the space; ⋯ → Close all closes them together (the sessions keep running). Only the window you clicked (bright border) gets your keys, and this browser remembers which sessions were open together. The list on the left stays visible: the session in the window you clicked is bright, the others open with it are dim, and clicking another session's card puts it in the window you clicked. Ended and view-only sessions open in a reading window on top; close it and your windows are still there. Locked sessions ask for the password first, and narrow screens show one
   - Closing a pane or the window leaves the session running
 - **Read window** (sessions outside tmux · ended sessions · search results): past prompts and answers, with "Show earlier" at the top. A faint label above each prompt says who sent it — "You" for yours, "↙ sender" for a message from another session (SendMessage)
   - View-only and ended sessions have **"Reopen"** at the bottom. For a running one the button turns on once you close it in its original terminal; once reopened, this window turns into the terminal
@@ -265,9 +265,9 @@ A session already running in a terminal has no official way to receive input fro
 <details open>
 <summary><b>Header — approval · limits · ⋯ menu</b></summary>
 
-- "Needs approval N" (hidden at 0, click to open the first waiting session) · CPU · memory · search bar · + New task (run an agent) · clock button (Closed sessions) · ⋯ (today's work · notifications · display · help)
+- "Needs approval N" (hidden at 0, click to open the first waiting session) · CPU · memory · search bar · + New task (run an agent) · ⋯ (today's work · notifications · display · help)
 - **Needs approval**: click that session and answer in the terminal window. Your answer grants a real permission, so **check the command or file first.**
-- Two groups float over the org chart, like a map app: **status chips at top left** ("● Needs approval 0 · ● Working 2 · ● Idle 6 · ● Ended 2"; click one to open the first session in that state — Ended opens the Closed sessions window, or the Ended tab of the list on narrow screens; dimmed at 0), and **the kinds legend with usage limits at bottom left**. Narrow screens (860 or less, phones) use the same places.
+- Two groups float over the org chart, like a map app: **status chips at top left** ("● Needs approval 0 · ● Working 2 · ● Idle 6 · ● Ended 2"; click one to open the first session in that state — Ended opens the Ended tab of the list; dimmed at 0), and **the kinds legend with usage limits at bottom left**. Narrow screens (860 or less, phones) use the same places.
 - Account usage limits sit inside the **Claude Code** item of the bottom-left legend as "· 5h 68% left · Weekly 79% left" (amber at 40% left or less, red at 15% or less). When the screen is too narrow, the legend shrinks first to "C 68% · 79%" (▾ — tap or hover for the full popup), and the status chips keep only dots and numbers.
 - The connection shows only when it drops
 - ⋯ → Notifications: notification settings (approval needed · task over 1 minute finished) — one on/off switch · sound · test notification. On macOS the server sends macOS notifications (even with the tab closed); elsewhere (Linux etc.) the same switch turns on browser notifications (while this tab is open). Only one route is used, so you never get two. The same session and reason alerts at most once a minute, and simultaneous alerts are merged into one. Settings live in `~/.agent-dashboard/notify.json` (readable only by you). macOS notifications may need notification permission for Script Editor (or Terminal)

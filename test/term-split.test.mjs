@@ -1,5 +1,5 @@
 // 터미널 창의 칸(public/js/29-term-split.js): 세션 더하기 · 닫을 때 당기기 · 되살리기 · 잠긴 세션 · 입력이 다른 칸으로 새지 않기.
-// 28 · 29 를 진짜로 불러 작은 가짜 화면 위에서 돌린다 — xterm 과 서버만 흉내
+// 14 · 28 · 29 · 30 을 진짜로 불러 작은 가짜 화면 위에서 돌린다 — xterm 과 서버만 흉내
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFront, browserStub, readFront } from './_helpers/vm.mjs';
@@ -23,7 +23,7 @@ function makeEl(doc, up = null) {
     getBoundingClientRect: () => { const i = el.up?.children.indexOf(el) ?? 0, n = el.up?.dataset.n ?? 1, [dx, dy] = (el.style.transform?.match(/-?\d+/g) ?? [0, 0]).map(Number), width = n > 1 ? 50 : 100, height = n > 3 || (n > 2 && i) ? 50 : 100, left = (i === 1 || i === 2 ? 50 : 0) + dx, top = (i > 1 ? 50 : 0) + dy; return { left, top, width, height, right: left + width, bottom: top + height }; },
     animate(frames) { const a = { from: frames[0].transform, cancel() { a.no(); }, finish() { a.end(); } }; a.finished = new Promise((ok, no) => { a.end = ok; a.no = no; }); el.moves = [...(el.moves ?? []), a]; if (doc.quick) a.end(); return a; },
     replaceChildren() { el.html = ''; if (el.contains(doc.activeElement) && doc.activeElement !== el) doc.activeElement = null; }, remove() { el.up.children.splice(el.up.children.indexOf(el), 1); if (el.contains(doc.activeElement)) doc.activeElement = null; el.up = null; },
-    after(v) { v.at = el; }, focus() { doc.activeElement = el; for (let v = el; v; v = v.up) for (const f of v.hear.focusin ?? []) f({ target: el }); }, close() { el.open = false; el.fire('close'); }, click: () => el.fire('click'),
+    after(v) { v.at = el; }, prepend(...v) { for (const c of v) c.parentElement = el; }, before(...v) { for (const c of v) c.parentElement = doc.body; }, getAnimations: () => el.slides ?? [], focus() { doc.activeElement = el; for (let v = el; v; v = v.up) for (const f of v.hear.focusin ?? []) f({ target: el }); }, close() { el.open = false; el.fire('close'); }, click: () => el.fire('click'),
   };
   return el;
 }
@@ -43,18 +43,19 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {} }, split,
     attachCustomKeyEventHandler(f) { this.key = f; } onData(f) { this.type = f; }
     write(v, done) { this.text += typeof v === 'string' ? v : new TextDecoder().decode(v); done?.(); } reset() { this.text = ''; } resize(cols, rows) { Object.assign(this, { cols, rows }); } focus() { this.area.focus(); } dispose() { this.gone = true; }
   }
-  const calm = { matches: false }, media = { matches: narrow, addEventListener: (_, f) => { media.change = f; } };
+  const calm = { matches: false }, turns = [], media = { matches: narrow, addEventListener: (_, f) => turns.push(f), change: () => { for (const f of turns) f(); } };
   const { run, ctx } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-lock.js', '02-load.js', '09-attach.js', '27-term-esc.js', '28-term.js'], browserStub({
     window: { addEventListener: (ev, f) => (wins[ev] ??= []).push(f), dispatchEvent: (e) => { for (const f of wins[e.type] ?? []) f(e); } }, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o?.detail; } },
     document: doc, matchMedia: () => media, reduceMotion: calm, Terminal, TextEncoder, atob, getComputedStyle: () => ({ getPropertyValue: () => '#000' }), setTimeout, clearTimeout,
-    tipHide: () => { ctx.tips += 1; }, menuHide() {}, renderInfo() {}, renderLock() {}, focusCard: (k) => did.push(['card', k]), closeRead() {}, select: (k) => did.push(['read', k]),
+    tipHide: () => { ctx.tips += 1; }, menuHide() {}, olderWant: false, view: {}, render() {}, renderList() { ctx.lists += 1; }, renderInfo() {}, renderLock() {}, focusCard: (k) => did.push(['card', k]), closeRead() {}, select: (k) => did.push(['read', k]),
     askUnlock: (s) => { if (s) did.push(['password', s.key]); }, lockGone: (k) => ctx.lock(k), lockLost: (k) => did.push(['lost', k]), loginNeeded: () => did.push(['login']), connect() {},
     fakeFetch: async (p, { body }) => { const kind = p.split(/[/?]/)[3], key = p.split('key=')[1]; if (kind === 'size') ctx.fits += 1; else sent.push([kind, key, ...(kind === 'input' ? [JSON.parse(body).d] : [])]); return { ok: true, status: 200, text: async () => '' }; },
   }));
-  ctx.fits = 0; ctx.tips = 0;
+  ctx.fits = 0; ctx.tips = 0; ctx.lists = 0;
   ctx.lock = (k) => { Object.assign(run('state').sessions.find((s) => s.key === k), { locked: true, unlockedView: false }); };
   run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
-  run(readFront('29-term-split.js')); run(readFront('30-term-drag.js'));
+  doc.body = $('body'); $('#aside').parentElement = $('#aside-fold').parentElement = doc.body;
+  run(readFront('14-collapse.js')); run(readFront('29-term-split.js')); run(readFront('30-term-drag.js'));
   const v = {
     run, ctx, sent, did, doc, $, xs, media, calm, dlg: $('#term-view'),
     tell: (ev, detail) => { for (const f of wins[ev] ?? []) f({ detail }); },
@@ -280,12 +281,52 @@ test('좁은 화면은 1칸만 — 기억은 그대로 두었다가 넓어지면
   assert.deepEqual([w.keys(), w.saved()], [['b'], split]);
 });
 
-test('Esc 로 창이 닫히지 않는다(2칸부터) · tmux 밖 세션을 열면 터미널 창을 닫고 읽기 창', async () => {
+test('Esc 로 창이 닫히지 않는다(2칸부터) · tmux 밖 세션은 읽기 창이 위에 뜨고 칸은 그대로 — ⋯ 메뉴는 읽기 창에 두었다가 닫으면 누른 칸으로', async () => {
   const v = await screen({ sessions: { a: {}, b: {}, out: { tmux: null } }, split: ['a', 'b'] });
   await v.open('a');
   assert.equal(v.dlg.fire('cancel').defaultPrevented, true);
-  await v.open('out');
-  assert.deepEqual([v.dlg.open, v.did.at(-1)], [false, ['read', 'out']]);
+  const menu = v.$('#more-btn').parentElement;
+  await v.take(); await v.open('out');
+  assert.deepEqual([v.dlg.open, v.keys(), v.did.at(-1), await v.take()], [true, ['a', 'b'], ['read', 'out'], []]);
+  v.$('#read-view').open = true; v.tell('live-state');
+  v.run('paneOn(panes[0])'); // 읽는 동안 온 소식이 메뉴를 가져가지 않는다
+  assert.equal(menu.at, v.$('#rv-note'));
+  v.$('#read-view').open = false; v.run("modalClosed($('#read-view'))");
+  assert.equal(menu.at, v.pane(0).note);
+  assert.equal(v.doc.activeElement, v.term('a').x.area);
+});
+
+test('왼쪽 목록: 창이 열리면 창 안으로, 닫거나 좁아지면 제자리로 · 열린 세션 표시는 바뀔 때만 다시 그린다', async () => {
+  const v = await screen({ split: ['a', 'b'] }), at = () => [v.$('#aside').parentElement, v.$('#aside-fold').parentElement], mark = () => plain(v.run('termSeen'));
+  await v.open('b');
+  assert.ok(at().every((p) => p === v.dlg));
+  assert.deepEqual(mark(), { keys: ['a', 'b'], at: 'b' });
+  const n = v.ctx.lists;
+  v.tell('live-state'); v.run('paneOn(panes[1])');
+  assert.equal(v.ctx.lists, n);
+  v.run('paneOn(panes[0])');
+  assert.deepEqual([v.ctx.lists, mark().at], [n + 1, 'a']);
+  v.media.matches = true; v.media.change(); await settle();
+  assert.ok(at().every((p) => p === v.doc.body));
+  v.media.matches = false; v.media.change(); await settle();
+  assert.ok(at().every((p) => p === v.dlg));
+  v.run('closeTermView()');
+  assert.ok(at().every((p) => p === v.doc.body));
+  assert.deepEqual(mark(), { keys: [], at: null });
+});
+
+test('목록 접기: 고른 대로 기억하고, 터미널 크기는 다 미끄러진 뒤 칸마다 한 번 — 그 사이 또 누르면 마지막 것만', async () => {
+  const v = await screen({ split: ['a', 'b'] }), fold = v.$('#aside-fold');
+  await v.open('a'); for (const k of ['a', 'b']) v.tell('live-term', { key: k, t: 'snap', cols: 80, rows: 24, d: '' });
+  await settle(); v.ctx.fits = 0;
+  const slide = () => { const s = {}; s.finished = new Promise((ok, no) => { s.end = ok; s.cut = no; }); v.$('#aside').slides = [s]; return s; };
+  const wide = (w) => { for (const p of v.run('panes')) p.body.clientWidth = w; };
+  const one = slide(); wide(900); fold.fire('click'); await settle();
+  assert.deepEqual([v.run('pref.asideFolded'), v.doc.body.classList.contains('aside-folded'), v.ctx.fits], [true, true, 0]);
+  const two = slide(); wide(700); fold.fire('click'); one.cut(); await settle();
+  assert.deepEqual([v.run('pref.asideFolded'), v.doc.body.classList.contains('aside-folded'), v.ctx.fits], [false, false, 0]);
+  two.end(); await settle();
+  assert.equal(v.ctx.fits, 2);
 });
 
 test('칸 크기가 바뀌면: 남의 크기를 따르는 세션은 글자를 다시 맞추고, 내 크기인 세션은 새 화면이 올 때까지 그대로', async () => {

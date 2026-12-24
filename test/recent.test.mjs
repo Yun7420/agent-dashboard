@@ -150,7 +150,7 @@ test('「종료된 세션」 카드의 다시 열기 표시: 기억해 둔 · �
   assert.equal(early[0].reopen, undefined);
 });
 
-test('「닫은 세션」 목록: 떠 있는 것 · 기록 파일이 없는 것은 빼고, 잠긴 것은 이름 · 폴더 없이', async () => {
+test('종료 탭의 오래된 세션 목록: 떠 있는 것 · 기록 파일이 없는 것은 빼고, 잠긴 것은 이름 · 폴더 없이', async () => {
   const now = clock(), recent = createRecent({ file: tmpFile(), now });
   recent.observe(liveEntries([sess(1), sess(2), sess(3), sess(4)]));
   let asked = 0;

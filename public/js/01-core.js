@@ -3,7 +3,7 @@
 // 다른 사이트의 form · img 요청은 이 머리글을 붙일 수 없어 서버가 거절한다(CSRF, server.mjs 의 authorized)
 const REQ_HEADER = { 'X-Dashboard-Request': '1', 'X-Dashboard-Lang': LANG }; // 서버 문구(오류 · 환경 점검)도 화면 언어로(lib/i18n.mjs)
 const $ = (s) => document.querySelector(s);
-const narrowScreen = typeof matchMedia === 'function' ? matchMedia('(max-width: 860px)') : { matches: false }; // 좁은 화면만 왼쪽 목록(띠 · 서랍), 넓은 화면은 조직도 + 「닫은 세션」 창
+const narrowScreen = typeof matchMedia === 'function' ? matchMedia('(max-width: 860px)') : { matches: false }; // 좁은 화면의 왼쪽 목록은 띠 · 서랍, 넓은 화면은 접는 패널(14-collapse.js)
 
 // 서버 요청은 모두 이 길로: 403 = 로그인이 필요함(처음 · 7일 지남 · 토큰 파일을 지우고 다시 켬) → 고정 안내를 한 번 띄우고 오류로 끝낸다.
 // 안내는 켠 방법에 맞게: 명령은 서버가 뼈대 <html data-open-cmd> 에 적어 주고, 저장소면 그 폴더의 터미널 · npx · 설치면 아무 터미널(lib/launch.mjs openWhere 와 같은 꼴 — PORT= 가 붙어도)
@@ -166,7 +166,7 @@ function ordered(list) {
 
 // 세션 열쇠로 기억하는 설정(직접 정렬 순서 · 숨긴 세션 · 펼친 서브에이전트)은 본 세션이 계속 쌓이기만 했다.
 // 열쇠마다 「마지막으로 본 시각」(seen)을 같은 저장 키(agent-deck) 안에 두고, 지금 상태에 없고 31일 넘게 못 본 것만 지운다.
-// 「닫은 세션」 창(30일, lib/recent.mjs)에 다시 보일 수 있는 열쇠는 남고(숨긴 것이 되살아나지 않게), 남은 것의 순서는 바뀌지 않는다.
+// 종료 탭의 오래된 세션(30일, lib/recent.mjs)에 다시 보일 수 있는 열쇠는 남고(숨긴 것이 되살아나지 않게), 남은 것의 순서는 바뀌지 않는다.
 // 처음(업그레이드) 실행 때 seen 이 없는 열쇠는 「지금 봄」으로 시작한다 — 예전에 정한 순서를 첫날 지우지 않게
 pref.seen ??= {};
 // 순수 판정(test/prefs.test.mjs): p 를 고치고, 바뀌었으면 true(저장할지)

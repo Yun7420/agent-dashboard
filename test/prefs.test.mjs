@@ -77,6 +77,13 @@ test('이상한 저장값 표: 전체가 객체가 아니면 통째로 기본값
   assert.equal(ok.saved.length, 0); // 고친 게 없으면 저장도 안 한다
 });
 
+test('목록을 접어 둔 것(asideFolded)은 예전 저장값도 그대로 쓴다', () => {
+  for (const v of [true, false]) {
+    const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ asideFolded: v }), setItem() {} } }));
+    assert.equal(run('pref.asideFolded'), v);
+  }
+});
+
 test('터미널 창의 기억(termSplit): 세션 열쇠 목록 — 글만 · 겹치지 않게 · 4개까지. 예전 모양({ n, keys })은 버린다', () => {
   const clean = (termSplit) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termSplit }), setItem() {} } })); return plain(run('pref')).termSplit; };
   assert.deepEqual(clean(['a', null, 'a', 5, 'z', 'b', 'c', 'd']), ['a', 'z', 'b', 'c']);

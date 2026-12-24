@@ -1,4 +1,4 @@
-// 목록 탭(public/js/04-list.js · 13-controls.js 의 setListTab): 「활성 N」 / 「종료 N」 — 종료 탭은 최근 24시간 종료 카드만,
+// 목록 탭(public/js/04-list.js · 13-controls.js 의 setListTab): 「활성 N」 / 「종료 N」 — 종료 탭은 최근 24시간 종료 카드 + 더 오래된 것(closed-list.test.mjs),
 // 고른 탭은 agent-deck 의 listTab 에 남고, j/k 는 그려진 카드(= 보이는 탭) 안에서만, 접힌 띠는 탭과 상관없이 활성만
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,15 +23,15 @@ function load(saved = {}, { folded = false, narrow = true } = {}) {
     querySelectorAll: () => [], focus() {},
   });
   let cards = [];
-  const { run } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-load.js', '04-list.js', '13-controls.js', '20-keys.js'], {
+  const { run } = loadFront(['00-md.js', '01-core.js', '02-kinds.js', '02-lock.js', '02-load.js', '04-list.js', '13-controls.js', '20-keys.js'], {
     window: {}, matchMedia: (q) => ({ matches: narrow && q.includes('860'), addEventListener() {} }), revealSel() {},
-    document: { querySelector: el, querySelectorAll: (q) => (q === (narrow ? '#list .card[data-key]' : '#graph .node[data-key]') ? cards : []), addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: (c) => c === (folded ? 'aside-folded' : 'aside-peek') && narrow } } },
+    document: { querySelector: el, querySelectorAll: (q) => (q === (narrow ? '#list .card[data-key]' : '#graph .node[data-key]') ? cards : []), addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: (c) => (c === 'aside-folded' ? folded : c === 'aside-peek' && narrow && !folded) } } },
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
     setInterval() {}, setTimeout() {},
     asideW: () => 296, // 03-graph.js(범례 자리 셈에 쓰임)
   });
   // 다른 구역(조직도 · 한도 · 패널)은 이 시험 밖 — 빈 함수로
-  run('renderGraph = () => {}; renderUsage = () => {}; renderDrawerHead = () => {}; envData = null');
+  run('renderGraph = () => {}; renderUsage = () => {}; renderDrawerHead = () => {}; envData = null; loadOlder = async () => { older.items = []; }');
   run(`state = { sessions: ${JSON.stringify(SESSIONS)}, tools: [] }`);
   const setCards = (ks) => { cards = ks.map((k) => ({ dataset: { key: k }, classList: { toggle() {} }, scrollIntoView() {} })); }; // 그려진 것 = j/k 가 보는 것
   const keys = () => {
@@ -79,18 +79,18 @@ test('카드 사이 구분선: 다음 카드 위에만(마지막 아래 없음) 
   const fs = await import('node:fs');
   const css = fs.readFileSync(new URL('../public/css/02-list.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(css, /\.card \+ \.card::before \{ content: ''; position: absolute; left: var\(--sp-3\); right: var\(--sp-3\); top: -3px; height: 1px; background: var\(--card-line\);/);
-  assert.match(css, /\.card:is\(\.sel, :hover, \.waiting\)::before, \.card:is\(\.sel, :hover, \.waiting\) \+ \.card::before, body\.aside-folded \.card::before \{ display: none; \}/);
+  assert.match(css, /\.card:is\(\.sel, \.in, :hover, \.waiting\)::before, \.card:is\(\.sel, \.in, :hover, \.waiting\) \+ \.card::before, body\.aside-folded \.card::before \{ display: none; \}/);
   assert.match(fs.readFileSync(new URL('../public/css/00-base.css', import.meta.url), 'utf8'), /--card-line: color-mix\(in srgb, var\(--border\) \d+%, transparent\)/);
 });
 
-test('종료 탭: 종료 카드만 + 다시 열기, 비면 「최근 24시간 안에 종료된 세션이 없어요」', () => {
+test('종료 탭: 종료 카드만 + 다시 열기, 비면 「종료된 세션이 없어요」', () => {
   const { run, els, keys } = load({ listTab: 'ended' });
   assert.deepEqual(keys(), ['e1']);
   assert.match(els['#list'].innerHTML, /data-reopen="x1"/);
   assert.equal(els['#tab-ended'].attrs['aria-selected'], 'true');
   run("state.sessions = state.sessions.filter((s) => s.status !== 'ended')");
   assert.deepEqual(keys(), []);
-  assert.match(els['#list'].innerHTML, /최근 24시간 안에 종료된 세션이 없어요/);
+  assert.match(els['#list'].innerHTML, /종료된 세션이 없어요/);
 });
 
 test('탭을 누르면 agent-deck 에 남고 다시 불러와도 그 탭, 예전 showEnded 는 버린다', () => {
@@ -121,15 +121,26 @@ test('접힌 띠는 종료 탭을 골라 두었어도 활성만(조직도도 종
   assert.deepEqual([...open.run('visible()')].map((s) => s.key).sort(), ['e1', 'i', 'w']); // 펼친 종료 탭이면 조직도에 종료도
 });
 
-test('넓은 화면: 목록을 그리지 않고(셈도 안 함) 조직도에 종료는 안 나온다 · j/k 는 조직도 노드 순서', () => {
-  const { run, els, setCards } = load({ listTab: 'ended' }, { narrow: false });
-  run('renderList()');
-  assert.equal(els['#list']?.innerHTML ?? '', '');
+test('넓은 화면도 같은 목록: 펼치면 고른 탭, 접으면 활성만 · j/k 는 조직도 노드 순서', () => {
+  assert.deepEqual(load({ listTab: 'ended' }, { narrow: false }).keys(), ['e1']);
+  const { run, keys, setCards } = load({ listTab: 'ended' }, { narrow: false, folded: true });
+  assert.deepEqual(keys(), ['w', 'i']);
   assert.deepEqual([...run('visible()')].map((s) => s.key).sort(), ['i', 'w']);
   setCards(['i', 'w']);
   const walk = [];
   for (const d of [1, 1, -1]) { run(`moveCursor(${d})`); walk.push(run('kbKey')); }
   assert.deepEqual(walk, ['i', 'w', 'i']);
+});
+
+test('터미널 창에 열린 세션: 누른 칸은 밝게(sel), 같이 열린 칸은 흐리게(in) — 읽기 창을 띄우면 그 세션이 밝다', () => {
+  const { run, els } = load({}, { narrow: false });
+  const marks = () => { run('renderList()'); return [...els['#list'].innerHTML.matchAll(/class="card \w+ (\w*) [^"]*" data-key="([^"]+)"/g)].map((m) => `${m[2]}:${m[1]}`).join(' '); };
+  assert.equal(marks(), 'w: i:');
+  run("termSeen.keys = ['w', 'i']; termSeen.at = 'i'");
+  assert.equal(marks(), 'w:in i:sel');
+  assert.equal(els['#list'].innerHTML.match(/· 열림/g)?.length, 2);
+  run("selected = 'e1'");
+  assert.equal(marks(), 'w:in i:in');
 });
 
 // 860 이하는 목록이 늘 접힌 띠(aside-folded)라, 「목록 빈 줄 숨김」이 가운데 #empty(떠 있는 세션 없음 + 새 작업)까지 숨겨 빈 화면이었다(점검 R1)

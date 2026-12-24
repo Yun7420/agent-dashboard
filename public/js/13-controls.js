@@ -84,7 +84,7 @@ function renderSysload(l) {
 // 목록 탭 바꾸기(← → 로도, 04-list.js). 종료 탭에선 정렬 · 끌기가 없다(종료 세션은 끝난 차례대로)
 function setListTab(tab) {
   if (pref.listTab === tab) return;
-  pref.listTab = tab; savePref(); view.init = false; render();
+  pref.listTab = tab; olderWant = true; savePref(); view.init = false; render();
 }
 $('.list-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setListTab(b.dataset.tab); });
 $('.list-tabs').addEventListener('keydown', (e) => {
@@ -93,11 +93,11 @@ $('.list-tabs').addEventListener('keydown', (e) => {
   setListTab(pref.listTab === 'live' ? 'ended' : 'live');
   $(`#tab-${pref.listTab}`).focus();
 });
-// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 「닫은 세션」 창(16-restore.js), 좁은 화면은 목록 서랍의 「종료」 탭(14-collapse.js). 0 인 칩은 누를 수 없다(render)
+// 상태 칩: 누르면 그 상태의 첫 세션(목록 순서)을 연다 — 종료는 왼쪽 목록의 「종료」 탭(접혔으면 14-collapse.js 가 펼친다). 0 인 칩은 누를 수 없다(render)
 $('#status-chips').addEventListener('click', (e) => {
   const st = e.target.closest('[data-st]')?.dataset.st;
   if (!st) return;
-  if (st === 'ended') { if (narrowScreen.matches) setListTab('ended'); return; }
+  if (st === 'ended') { setListTab('ended'); return; }
   const s = visible().find((x) => x.status === st || (st === 'working' && x.status === 'background'));
   if (s) openSession(s.key);
 });
