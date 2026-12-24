@@ -84,7 +84,7 @@ function renderSysload(l) {
 // 목록 탭 바꾸기(← → 로도, 04-list.js). 종료 탭에선 끌기가 없다(종료 세션은 끝난 차례대로)
 function setListTab(tab) {
   if (pref.listTab === tab) return;
-  pref.listTab = tab; olderWant = true; savePref(); view.init = false; render();
+  pref.listTab = tab; olderWant = true; savePref(); render();
 }
 $('.list-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setListTab(b.dataset.tab); });
 $('.list-tabs').addEventListener('keydown', (e) => {

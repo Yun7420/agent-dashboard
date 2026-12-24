@@ -191,4 +191,4 @@ function prunePrefs(p, liveKeys, now, keepMs = 31 * 86400_000) {
   for (const k of gone) { if (p.expandSubs) delete p.expandSubs[k]; delete seen[k]; }
   return true;
 }
-const visible = () => ordered(state.sessions.filter((s) => s.status !== 'ended' || (pref.listTab === 'ended' && document.body?.classList?.contains('aside-peek') && !pref.hidden.includes(s.key)))); // 종료는 좁은 화면 서랍의 「종료」 탭을 볼 때만
+const visible = () => ordered(state.sessions.filter((s) => s.status !== 'ended')); // 떠 있는 세션(조직도 · 상태 칩 · 활성 목록). 종료는 왼쪽 목록의 「종료」 탭에만(04-list.js)

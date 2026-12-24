@@ -96,7 +96,7 @@ function msgDots() {
   linksSeen = true;
 }
 // 등장 · 퇴장: 새 세션 노드는 0.25초에 0.92 → 1배 · 흐림 → 또렷 + 이어진 줄기가 나타나고, 빠진 노드(종료 등)는 제자리에서 0.3초 흐려지며 사라진다.
-// 한 번에 넷 이상 바뀌면(탭 바꾸기 · 목록 접기) 화면 전환이라 효과 없음. 처음 그릴 때 · 동작 줄이기면 없음. 한 번만 — 계속 도는 효과 없음
+// 한 번에 넷 이상 바뀌면(한꺼번에 복구할 때 등) 효과 없음. 처음 그릴 때 · 동작 줄이기면 없음. 한 번만 — 계속 도는 효과 없음
 const NODE_IN_MS = 250, NODE_OUT_MS = 300;
 let nodeKeys = null;
 const atOf = (g) => { const [, x = 0, y = 0] = /translate\(([-\d.]+),([-\d.]+)\)/.exec(g.getAttribute('transform')) || []; return `translate(${x}px, ${y}px)`; };

@@ -113,12 +113,12 @@ test('j/k 는 그려진 카드 안에서만 — 종료 탭이면 종료 카드, 
   }
 });
 
-test('접힌 띠는 종료 탭을 골라 두었어도 활성만(조직도도 종료를 그리지 않음)', () => {
+test('접힌 띠는 종료 탭을 골라 두었어도 활성만· 조직도는 어느 탭이든 종료를 그리지 않음', () => {
   const { run, keys } = load({ listTab: 'ended' }, { folded: true });
   assert.deepEqual(keys(), ['w', 'i']);
   assert.deepEqual([...run('visible()')].map((s) => s.key), ['w', 'i']);
-  const open = load({ listTab: 'ended' });
-  assert.deepEqual([...open.run('visible()')].map((s) => s.key).sort(), ['e1', 'i', 'w']); // 펼친 종료 탭이면 조직도에 종료도
+  const open = load({ listTab: 'ended' }); // 종료 탭을 펼친 서랍에서도 목록에만
+  assert.deepEqual([open.keys(), [...open.run('visible()')].map((s) => s.key)], [['e1'], ['w', 'i']]);
 });
 
 test('넓은 화면도 같은 목록: 펼치면 고른 탭, 접으면 활성만 · j/k 는 조직도 노드 순서', () => {

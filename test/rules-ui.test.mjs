@@ -14,7 +14,7 @@ const svgEl = () => { const kids = {}; return { attrs: {}, dataset: {}, setAttri
 const g = browserStub({
   document: { querySelector: el, querySelectorAll: (q) => (q === '#viewport g.node' ? nodes : []), addEventListener() {}, createElementNS: () => svgEl(), hidden: true },
   setTimeout: () => 0, clearTimeout() {},
-  fetch: async (url, o) => { sent.push([url, o?.body ? JSON.parse(o.body) : null]); const body = url.startsWith('/api/rules/peek') ? { lines: ['# 규칙', '<b>꺾쇠</b>', 'API_TOKEN=••••'], more: true } : url.startsWith('/api/rules/map') ? { user: [], sessions: [{ key: 'claude:a', own: [], up: [], memory: { tokens: 9, changed: true } }] } : { ok: true }; return { status: 200, ok: true, text: async () => JSON.stringify(body), json: async () => body }; },
+  fetch: async (url, o) => { sent.push([url, o?.body ? JSON.parse(o.body) : null]); const body = url.startsWith('/api/rules/peek') ? { lines: ['# 규칙', '<b>꺾쇠</b>', 'API_TOKEN=••••'], more: true } : url.startsWith('/api/rules/map') ? { user: [], sessions: [{ key: 'claude:a', own: [], memory: { tokens: 9, changed: true } }] } : { ok: true }; return { status: 200, ok: true, text: async () => JSON.stringify(body), json: async () => body }; },
 });
 const { run } = loadFront(['00-md.js', '01-core.js', '02-map-cards.js', '26-rules.js'], { ...g, openModal() {} });
 const flush = () => new Promise((r) => setImmediate(r));

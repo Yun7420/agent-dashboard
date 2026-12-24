@@ -25,7 +25,6 @@ main { position: relative; overflow: clip; /* hidden 은 스크롤 상자라 초
 .node text { fill: var(--faint); font: 500 var(--fs-xs) var(--sans); font-variant-numeric: tabular-nums; }
 .node text.nm { fill: var(--title); font-size: var(--fs-sm); font-weight: 600; }
 .node.more text.nm { fill: var(--dim); }
-.node.ended:not(.more) > :not(.box, .ring) { opacity: .45; }
 .node .hot { fill: var(--working-text); font-weight: 700; } /* 무거움(두 번 연속) — 꼬리표 대신 숫자만 강조 */
 .node .tile { fill: var(--surface-3); stroke: var(--border); }
 .node .ico { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }

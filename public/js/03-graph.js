@@ -11,10 +11,10 @@ function buildTree() {
       byProject.get(s.project).push(s);
     }
     for (const [project, items] of byProject) {
-      const p = { kind: 'group', label: project, dir: items.find((s) => s.cwd)?.cwd ?? null, children: [], status: items.some((s) => s.status === 'waiting') ? 'waiting' : items.some((s) => s.status === 'working') ? 'working' : items.some((s) => s.status === 'background') ? 'background' : items.some((s) => s.status === 'idle') ? 'idle' : 'ended' };
+      const p = { kind: 'group', label: project, dir: items.find((s) => s.cwd)?.cwd ?? null, children: [], status: items.some((s) => s.status === 'waiting') ? 'waiting' : items.some((s) => s.status === 'working') ? 'working' : items.some((s) => s.status === 'background') ? 'background' : 'idle' };
       for (const s of items) {
         p.children.push({
-          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), status: s.status, ctx: s.status === 'ended' ? null : s.context,
+          kind: 'session', key: s.key, tool: s.tool, label: `${s.locked ? (s.unlockedView ? '🔓 ' : '🔒 ') : ''}${s.title}`, sub: `${STATUS_KO[s.status]}${s.lastTool && s.status === 'working' ? ' · ' + s.lastTool : ''}`, load: nodeLoad(s), status: s.status, ctx: s.context,
           children: subNodes(s),
         });
       }
@@ -29,7 +29,7 @@ function buildTree() {
 pref.expandSubs ??= {};
 function subNodes(s) {
   const all = s.subagents || [];
-  const node = (a) => ({ kind: 'sub', label: a.type, sub: a.description, status: a.done ? 'idle' : s.status === 'ended' ? 'ended' : 'working', children: [] });
+  const node = (a) => ({ kind: 'sub', label: a.type, sub: a.description, status: a.done ? 'idle' : 'working', children: [] });
   if (pref.expandSubs[s.key]) {
     // 펼친 뒤엔 개수와 상관없이 항상 "접기" 칸을 둔다(5개 이하일 때 다시 접을 방법이 없던 문제)
     return [...all.map(node), { kind: 'sub', more: true, toggle: s.key, label: t('Fold'), sub: t('{n} subagents', { n: all.length }), status: 'ended', children: [] }];

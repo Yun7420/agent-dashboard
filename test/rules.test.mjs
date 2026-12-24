@@ -167,7 +167,7 @@ test('묶음 /api/rules/map: 끝난 · 잠긴 세션은 빼고 계산(그 key ·
   assert.doesNotMatch(r.text, /claude:s|claude:n|claude:e|hidden-proj|이름으로|규칙 본문/, '잠긴 세션 몫 · 파일 내용은 한 글자도 없다');
   assert.equal(r.json.user.length, 1);
   const a = r.json.sessions[0];
-  assert.deepEqual([a.own.map((x) => x.tokens), a.up.length, a.memory], [[100], 1, { tokens: 10, changed: false }], '폴더 안은 own(토큰 어림) · 위 폴더는 up · 기억');
+  assert.deepEqual([a.own.map((x) => [path.basename(path.dirname(x.path)), x.tokens]), a.memory], [[['a', 100]], { tokens: 10, changed: false }], '폴더 안 파일만 own(토큰 어림) — 위 폴더 파일은 섞이지 않는다 · 기억');
   locked = new Set();
   clock += 20_000; // 앞 결과 간직 시간(10초)이 지나고, 세션 묶음도 달라졌다
   const open = await call(api, '/api/rules/map?');

@@ -36,7 +36,7 @@ function renderList() {
   const list = $('#list');
   if (dragKey || !state) return; // 끌고 있는 동안은 다시 그리지 않는다 · 첫 상태 전
   if (endedTab() && olderWant) { olderWant = false; loadOlder(); }
-  const live = visible().filter((s) => s.status !== 'ended');
+  const live = visible();
   const ini = stripInitials(live); // 접힌 띠는 활성만 보인다
   const endedAll = ordered(state.sessions.filter((s) => s.status === 'ended' && !pref.hidden.includes(s.key)));
   for (const [tab, n] of [['live', live.length], ['ended', endedAll.length]]) {
