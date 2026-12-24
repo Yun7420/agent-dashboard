@@ -52,3 +52,13 @@ test('말풍선 자리에 마우스를 올리면 빈 title — 카드 같은 조
   fire('mouseover', { target: own });
   assert.equal(own.attrs.title, '제 설명');
 });
+
+test('말풍선 폭은 화면 왼쪽 끝에서 잰다: 앞서 뜬 자리에서 재면 좁게 나와, 옮긴 뒤 넓어지며 오른쪽 끝에 붙었다(390 영어)', () => {
+  const { box, target, fire, run } = load();
+  run('innerWidth = 390');
+  Object.defineProperty(box, 'offsetWidth', { get: () => Math.min(320, 390 - parseInt(box.style.left || '0', 10)) }); // 브라우저처럼 남은 자리만큼만
+  box.style.left = '134px';
+  target.getBoundingClientRect = () => ({ left: 134, top: 482, bottom: 522 });
+  fire('click', { target });
+  assert.equal(box.style.left, '62px'); // 390 - 320 - 여백 8
+});

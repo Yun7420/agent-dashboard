@@ -54,7 +54,7 @@ function askUnlock(s) {
 }
 function openPwDlg(s) {
   lockMsg(''); $('#lock-pw').value = '';
-  forgotShow(false);
+  tipHide(); // 「잊었나요?」 말풍선이 뜬 채 창이 닫혔으면 다시 열 때 남아 있지 않게
   openModal($('#unlock-dlg'), { isConnected: true, focus: () => focusCard(s.key) });
   if (innerWidth > 860) $('#lock-pw').focus(); // 휴대폰은 키보드가 저절로 뜨지 않게
 }
@@ -103,9 +103,8 @@ $('#lock-screen').addEventListener('submit', async (e) => {
     loadLock();
   }
 });
-// 「비밀번호를 잊었나요?」: 새 창 없이 입력 칸 아래에 lock reset 안내를 펼치고 접는다
-const forgotShow = (on) => { $('#lock-reset').hidden = !on; $('#lock-forgot').setAttribute('aria-expanded', String(on)); };
-$('#lock-forgot').addEventListener('click', () => forgotShow($('#lock-reset').hidden));
+// 「비밀번호를 잊었나요?」의 안내: 말풍선(13-controls.js)과 화면 낭독기 설명에 같은 글
+for (const a of ['data-tip', 'aria-description']) $('#lock-forgot').setAttribute(a, t('In a terminal on this Mac: agent-dashboard lock reset — the lock password and the locked list are both deleted'));
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
 function lockShut(key) {
   window.dispatchEvent(new CustomEvent('session-shut', { detail: key })); // 터미널 창은 그 칸만(29-term-split.js)

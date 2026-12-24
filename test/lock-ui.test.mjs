@@ -10,7 +10,7 @@ const el = (sel) => (els[sel] ??= { sel, hidden: false, innerHTML: '', textConte
 const calls = [];
 const { run } = loadFront(['00-md.js', '01-core.js', '06-history.js', '23-lock.js'], { window: {}, document: { querySelector: el, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} }, body: { classList: { contains: () => false } }, hidden: true }, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 1600, setInterval() {}, setTimeout() {}, clearTimeout() {}, fetch: (u) => { calls.push(u); return new Promise(() => {}); } });
 // 뒤 번호 파일 몫은 적어 두기만: 읽기 창 닫기 · 세션 열기(28-term.js 가 받아 잠겼으면 다시 askUnlock)
-const STUBS = `var did = []; render = () => {}; openModal = (d) => { d.open = true; }; closeRead = () => { did.push('reader closed'); selected = null; };
+const STUBS = `var did = [], tips = 0; tipHide = () => { tips += 1; }; render = () => {}; openModal = (d) => { d.open = true; }; closeRead = () => { did.push('reader closed'); selected = null; };
   window.dispatchEvent = (e) => did.push(e.detail); CustomEvent = function (n, o) { this.detail = n === 'open-session' ? o.detail : n + ' ' + o.detail; };`;
 run(STUBS);
 const LOCKED = { key: 'claude:s', title: 'Secret', status: 'waiting', locked: true };
@@ -154,7 +154,7 @@ test('잠긴 판을 받으면(보안 검토 9): 이미 받아 둔 그 세션의 
   assert.equal(env.run('hist.items.length'), 0);
 });
 
-test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊었나요?」 펼침 · Enter 로 풀기(form submit)', () => {
+test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓은 화면만 자동 초점(열 때 한 번) · 「비밀번호를 잊었나요?」는 말풍선(창 높이 그대로) · Enter 로 풀기(form submit)', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const form = html.slice(html.indexOf('<form id="lock-screen"'), html.indexOf('</form>', html.indexOf('<form id="lock-screen"')));
   assert.match(form, /<input id="lock-pw" type="password"[^>]*aria-labelledby="lock-h" aria-describedby="lock-msg"/);
@@ -162,8 +162,10 @@ test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓
   assert.match(form, /<div class="row"><button type="button" class="lock-forgot"/); // 단추 줄 왼쪽 끝
   assert.match(form, /<p class="lock-msg" id="lock-msg" role="alert" hidden><\/p>/);
   assert.match(form, /<button type="submit" class="primary" id="lock-go">/); // 입력 칸에서 Enter = 이 form 의 submit(풀기)
-  assert.match(form, /id="lock-forgot" aria-expanded="false" aria-controls="lock-reset"/);
-  assert.match(form, /id="lock-reset" hidden>[^<]*<code>agent-dashboard lock reset<\/code>/);
+  assert.doesNotMatch(form, /lock reset/); // 창 안에 펼치는 문단 없음
+  const { 'data-tip': tipText, 'aria-description': desc } = els['#lock-forgot'].attrs;
+  assert.match(tipText, /agent-dashboard lock reset — .*모두 지워져요/);
+  assert.equal(desc, tipText); // 화면 낭독기에도 같은 글
   const open = (w) => run(`innerWidth = ${w}; askUnlock(null); state = { sessions: [${JSON.stringify(LOCKED)}] }; lockOpen.until.clear(); lockOpen.full.clear(); lockInfo = { hasPassword: true, blockedFor: 0 }; askUnlock(state.sessions[0]);`);
   const f0 = els['#lock-pw'].focused;
   run("lockMsg('앞 세션의 문구')");
@@ -173,10 +175,9 @@ test('비밀번호 창 다듬기: 문구는 있을 때만(빈 줄 없음) · 넓
   assert.equal(els['#lock-pw'].focused, f0 + 1); // 1초마다 다시 그려도 한 번만
   open(390);
   assert.equal(els['#lock-pw'].focused, f0 + 1); // 휴대폰은 키보드가 저절로 뜨지 않게
-  els['#lock-forgot'].on.click();
-  assert.deepEqual([els['#lock-reset'].hidden, els['#lock-forgot'].attrs['aria-expanded']], [false, 'true']);
-  els['#lock-forgot'].on.click();
-  assert.deepEqual([els['#lock-reset'].hidden, els['#lock-forgot'].attrs['aria-expanded']], [true, 'false']);
+  run('tips = 0');
+  open(1600);
+  assert.equal(run('tips'), 1); // 앞에 떠 있던 말풍선은 다시 열 때 닫는다
   run('askUnlock(null)');
 });
 

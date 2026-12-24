@@ -97,8 +97,6 @@ const KO_PAGE = {
   "Unlock for 20 minutes": "20분 동안 풀기",
   "Lock all now": "모두 다시 잠그기",
   "Forgot the password?": "비밀번호를 잊었나요?",
-  "In this Mac's terminal:": "이 Mac 의 터미널에서",
-  "— the lock password and the locked list are both deleted": "— 잠금 비밀번호와 잠긴 목록이 모두 지워져요",
   "Locked sessions": "잠긴 세션",
   "Removing one needs the lock password. Forgot it? Reset from this Mac's terminal:": "빼려면 잠금 비밀번호가 필요해요. 잊었다면 이 Mac 의 터미널에서 초기화:",
   "Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal:": "잠금 비밀번호를 정해 주세요(8자 이상). 초기화는 이 Mac 의 터미널에서만 돼요:",

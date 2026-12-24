@@ -8,7 +8,7 @@
 .lock-btns { display: flex; flex: 1 0 auto; justify-content: flex-end; gap: var(--sp-2); }
 .lock-forgot, .lock-forgot:hover:not(:disabled) { margin-inline: auto; padding: 0; background: none; border: 0; color: var(--dim); font-size: var(--fs-sm); }
 .lock-forgot:hover:not(:disabled) { color: var(--text); }
-:is(.lock-reset, .lock-list small, #lock-first) code { font: var(--fs-sm) var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
+:is(.lock-list small, #lock-first) code { font: var(--fs-sm) var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
 .lock-wait { margin: 0 0 var(--sp-2); color: var(--waiting-text); font-size: var(--fs-md); font-weight: 600; }
 .lock-msg { margin: var(--sp-2) 0 0; color: var(--waiting-text); font-size: var(--fs-md); text-align: left; } /* 오류 · 남은 시도 · 막힘이 있을 때만(빈 줄을 미리 두지 않음) */
 .lock-msg[hidden], .lock-msg:empty { display: none; } /* 빈 줄이 창 본문 끝 여백을 늘리지 않게(06-dialog.css .modal-b) */

@@ -109,6 +109,7 @@ function tipShow(el, pin) {
   (el.closest('dialog') ?? document.body).append(box); // 모달(맨 위 층) 안이면 그 안에 띄워야 보인다
   box.textContent = el.dataset.tip;
   box.classList.add('show');
+  box.style.left = '0'; // 폭은 화면 왼쪽 끝에서 잰다 — 앞서 뜬 자리에서 재면 좁게 나와 오른쪽 끝에 붙었다(390 영어)
   const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
   box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`;
   box.style.top = `${r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6}px`; // 아래가 모자라면 위로

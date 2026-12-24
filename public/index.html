@@ -155,7 +155,7 @@
     <div id="view-note" class="view-note" hidden></div>
   </div>
 </dialog>
-<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊었나요?」를 누르면 입력 칸 아래에 안내 -->
+<!-- 비밀번호 창(23-lock.js): 잠긴 세션을 열면 먼저 이것 — 맞으면 닫히고 그 세션이 열린다. 오류는 있을 때만 · 「비밀번호를 잊었나요?」의 안내는 말풍선(data-tip) -->
 <dialog id="unlock-dlg" class="modal" aria-labelledby="lock-h">
   <div class="modal-h"><h3 id="lock-h">Lock password</h3><button type="button" class="ghost icon-btn modal-x" data-close-modal title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form id="lock-screen">
@@ -163,9 +163,8 @@
       <p class="lock-wait" id="lock-wait" hidden>Approval needed — unlock to see it</p>
       <input id="lock-pw" type="password" autocomplete="current-password" maxlength="200" aria-labelledby="lock-h" aria-describedby="lock-msg">
       <p class="lock-msg" id="lock-msg" role="alert" hidden></p>
-      <p class="note lock-reset" id="lock-reset" hidden>In this Mac's terminal: <code>agent-dashboard lock reset</code> — the lock password and the locked list are both deleted</p>
     </div>
-    <div class="row"><button type="button" class="lock-forgot" id="lock-forgot" aria-expanded="false" aria-controls="lock-reset">Forgot the password?</button><span class="lock-btns"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary" id="lock-go">Unlock for 20 minutes</button></span></div>
+    <div class="row"><button type="button" class="lock-forgot" id="lock-forgot">Forgot the password?</button><span class="lock-btns"><button type="button" data-close-modal>Cancel</button><button type="submit" class="primary" id="lock-go">Unlock for 20 minutes</button></span></div>
   </form>
 </dialog>
 <!-- 이 세션 잠그기(23-lock.js): 비밀번호가 없으면 이번에 정한다(두 번 · 8자 이상) -->
