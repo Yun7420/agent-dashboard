@@ -63,7 +63,7 @@ lib/                  구역별 일(모듈은 createXxx(deps) 로 필요한 것�
   respond · validate · paging · paths · perms · filecache · lru · serial · lock   응답 모양 · 입력 검사 · 나눠 보내기 · 경로 · 파일 권한 정리 · 캐시 · 차례 · 한 번에 하나만(복구 다시 띄우기 — 세션 잠금과 다름)
   tmux · dialog · spawn · demo · util   tmux 조작 · 선택창 감지(「승인 필요」 표시용) · 새 세션 인자 · 데모 · 기록 읽기
   rules · rules-api · secret-mask   「이 세션이 읽는 규칙」(기록의 instructions · nested_memory 가 주 출처, 없으면 문서 규칙 어림) · 그 입구(/api/rules 목록 · 조직도 꼬리표 묶음 /api/rules/map — 잠긴 세션은 isLocked 로 빼고 계산 · 에디터로 열기 /api/rules/open · 앞부분 보기 /api/rules/peek 는 {key, 번호}만 — 목록 · 홈 안 realpath · lock gate · 앞 64KB · 40줄, 비밀 꼴은 secret-mask 가 가림)
-  session-lock · lock-api   세션 잠금(비밀번호 scrypt · 브라우저 × 잠금 항목마다 10분 풀림) · 그 입구(/api/lock · key 로 세션에 닿는 경로를 막는 gate)
+  session-lock · lock-api   세션 잠금(비밀번호 scrypt · 브라우저 × 잠금 항목마다 20분 풀림) · 그 입구(/api/lock · key 로 세션에 닿는 경로를 막는 gate)
   old-share            예전 공유 터널 표식을 켤 때 한 번 정리(0.1.22 에서 공유를 뺌 — 몇 버전 뒤 지움)
   i18n · i18n-en · i18n-en-lock · i18n-en-term · lang-pref · demo-en   서버 문구 언어(한국어 원문 → 내보낼 때 영어 사전, 잠금 몫은 i18n-en-lock) · 브라우저 밖 문구 언어 저장(/api/lang) · 영어 데모 글
   atomic-write         파일 한 번에 바꾸기(난수 임시 파일 → fsync → rename, 링크를 따라가지 않음)
@@ -71,7 +71,7 @@ lib/                  구역별 일(모듈은 createXxx(deps) 로 필요한 것�
   proc-load · sysload · update-check   세션별 CPU · 메모리(자손 포함) · 컴퓨터 전체 CPU · 메모리 · 새 버전 알림(하루 한 번)
   models               새 작업 창의 모델 별칭(claude --help 에서 읽기 · 못 읽으면 기본 목록)
 bin/                  agent-dashboard.mjs(실행 명령 하나: start · run · restore · open — 실행 방법은 이것과 `npm start` 만) · statusline.mjs(상태줄 다리 원본)
-public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 29-term-split.js(02-lock 의 openSession 이 세션을 여는 유일한 길: tmux → 터미널 창 · 잠김 → 비밀번호 창 · 그 밖 → 읽기 창 · 23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(조직도 「기억」 꼬리표 → 창 — 파일마다 한 줄 · 앞 40줄 펼치기) · 27-term-esc 작업 중 Esc 두 번 · 28-term 터미널 하나 · 29-term-split 터미널 창의 칸 1 · 2 · 4(칸 수와 세션 열쇠만 브라우저에 기억), 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전) · vendor/xterm(고정 버전, 터미널 창을 처음 열 때만)
+public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 30-term-drag.js(02-lock 의 openSession 이 세션을 여는 유일한 길: tmux → 터미널 창 · 잠김 → 비밀번호 창 · 그 밖 → 읽기 창 · 04-list 왼쪽 세션 목록(활성 · 종료 탭 — 종료는 24시간 + 더 오래된 것 30일까지) · 14-collapse 목록 접기 · 좁은 화면의 띠와 서랍 · 터미널 창이 열리면 목록을 그 안으로 옮기기 · 23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(조직도 「기억」 꼬리표 → 창 — 파일마다 한 줄 · 앞 40줄 펼치기) · 27-term-esc 작업 중 Esc 두 번 · 28-term 터미널 하나 · 29-term-split 터미널 창의 칸 1~4(세션 열쇠만 브라우저에 기억) · 30-term-drag 창 머리를 끌어 자리 맞바꾸기, 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전) · vendor/xterm(고정 버전, 터미널 창을 처음 열 때만)
 test/                 node --test (lib 단위 + 데모 서버로 보안 · 응답 모양 + 시험 서버(가짜 tmux · 임시 홈)로 실제 모드)
 docs/ROADMAP.md       할 일 · 끝난 일(커밋 해시) · 나중 구상
 ```
