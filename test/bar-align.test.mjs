@@ -26,11 +26,11 @@ test('머리줄 묶음의 단추 사이는 토큰 하나 — 좁은 화면에서
   for (const sel of ['.h-right', '.h-side']) assert.equal(prop(rule(narrow, sel), 'gap'), undefined, sel);
 });
 
-test('터미널 창 옆 목록은 창과 같은 높이 · 자리(--win-h) — 위아래 끝이 나란하다', () => {
-  const side = rule(all, '#term-view #aside'), pane = read('06-dialog.css');
+test('읽기 · 터미널 창 옆 목록은 창과 같은 높이 · 자리(--win-h) — 위아래 끝이 나란하다', () => {
+  const side = rule(all, 'dialog #aside'), pane = read('06-dialog.css');
   assert.equal(prop(rule(pane, 'dialog.modal.full'), 'height'), 'var(--win-h)');
   assert.equal(prop(side, 'height'), 'var(--win-h)');
   assert.equal(prop(side, 'top'), 'calc((100dvh - var(--win-h)) / 2)'); // 창은 화면 한가운데
   assert.equal(prop(side, 'border'), prop(rule(pane, '.pane'), 'border')); // 테두리가 같아야 머리 줄 가운데도 같다
-  assert.equal(prop(rule(all, 'body:not(.aside-folded) #term-view .sort-bar'), 'height'), `calc(var(--ctl-h) + 2 * ${prop(rule(pane, '.pane'), 'padding')})`);
+  assert.equal(prop(rule(all, 'body:not(.aside-folded) dialog .sort-bar'), 'height'), `calc(var(--ctl-h) + 2 * ${prop(rule(pane, '.pane'), 'padding')})`);
 });

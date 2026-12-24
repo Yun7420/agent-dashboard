@@ -230,7 +230,7 @@
 | `11-usage.js` | 계정 사용 한도: 범례 Claude Code 항목 안 「5시간 68% 남음 · 주간 79% 남음」(`usageHtml`, 짧은 꼴 같이) · 남은 양 팝업(`limitsHtml` · `showLimits`) · 사용 한도 보기 스위치(`setUsage` · `toggleUsage`) |
 | `12-panel.js` | ⋯ 메뉴 · 세션 종료 확인(`askClose`) · 읽기 창 기록 그리기(`renderHistory`) · 닫기(`closeRead`) · 넣지 못한 첫 프롬프트 돌려놓기(`restoreFirstPrompts`) · 폴더 열기 메뉴(`openDirMenu`) |
 | `13-controls.js` | 전체 다시 그리기(`render`) · 조직도 위 두 무리(왼쪽 위 상태 칩 · 왼쪽 아래 범례 `renderKinds`)가 보이는 칸에 맞게 짧은 꼴(`floatSync` · `fitShort`) · 목록 탭(`setListTab`) · 「더 볼 게 있는 곳」 말풍선(`data-tip` → `tipShow` · `tipHide`, 올림 · 누르기 · Enter · Esc) |
-| `14-collapse.js` | 넓은 화면 목록 접기 · 기억(`setFold`) · 터미널 창이 열린 동안 목록을 그 창 안으로 옮기기(`panelPlace` — 모달 밖은 누를 수 없어서) · 열린 세션 표시(`panelMark`) · 좁은 화면의 목록 서랍(`setPeek`) |
+| `14-collapse.js` | 넓은 화면 목록 접기 · 기억(`setFold`) · 읽기 · 터미널 창이 열린 동안 목록을 맨 위 창 안으로 옮기기(`02-lock.js` 의 `panelPlace` — 모달 밖은 누를 수 없어서) · 열린 세션 표시(`panelMark`) · 좁은 화면의 목록 서랍(`setPeek`) |
 | `15-notify.js` | 알림 판단 · 설정(`notifyChanges` · `saveNotifyCfg`) |
 | `16-restore.js` | 재시동 배너(`renderRestore`) · 「다시 열기」 뒤 살아났는지(`checkLaunched`) |
 | `17-live.js` | 서버와 실시간 연결(`connect`) · 바뀐 세션만 온 조각 합치기(`applyPatch`) |

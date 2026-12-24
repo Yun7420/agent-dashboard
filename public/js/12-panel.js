@@ -105,9 +105,10 @@ function closeRead() {
   if (!selected) return;
   selected = null; $('#view-note').hidden = true;
   if ($('#read-view').open) $('#read-view').close();
+  panelPlace();
   menuHide(); renderList(); renderGraph();
 }
-$('#read-view').addEventListener('close', () => { if (!$('#read-view').open) closeRead(); }); // 늦게 온 닫힘 — 그 사이 다른 세션을 열었으면 그대로
+$('#read-view').addEventListener('close', () => { if (!$('#read-view').open) closeRead(); }, true); // 늦게 온 닫힘 — 그 사이 다른 세션을 열었으면 그대로. 잡기 단계: 목록이 제자리로 온 뒤에 초점이 간다(01-core.js modalClosed)
 document.addEventListener('click', (e) => {
   const tg = e.target.closest('[data-toggle]');
   if (tg) { const k = tg.dataset.toggle; pref.expandSubs[k] = !pref.expandSubs[k]; savePref(); renderGraph(); return; }

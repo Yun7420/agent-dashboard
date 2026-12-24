@@ -49,7 +49,7 @@ async function select(key, q = '') {
   if (hist.q !== q) { hist.key = null; hist.q = q; } // 앞서 찾던 결과를 보여 주지 않게
   renderRead(s);
   renderHistory();
-  openModal($('#read-view'), { isConnected: true, focus: () => focusCard(key) }); // 닫으면 그 세션 카드로
+  openModal($('#read-view'), { isConnected: true, focus: () => focusCard(key) }); panelPlace(); // 닫으면 그 세션 카드로
   if (s.orphan) { Object.assign(hist, { key, q: '', items: [], total: 0, next: null }); $('#log-list').innerHTML = `<div class="commit"><span class="m">${t('This session has no log file yet')}</span></div>`; return; }
   await reloadLog(key);
 }

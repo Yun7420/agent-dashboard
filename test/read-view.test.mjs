@@ -8,13 +8,13 @@ const read = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 function load(sessions) {
-  const els = {}, did = [];
-  const el = (q) => (els[q] ??= { q, hidden: true, open: false, value: '', innerHTML: '', textContent: '', dataset: {}, style: {}, on: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener(ev, f) { this.on[ev] = f; }, close() { this.open = false; did.push('close'); }, focus() {}, setAttribute() {}, append() {}, parentElement: null });
-  const document = { querySelector: (q) => (q.startsWith('.card') || q.includes('.show') || q.includes('data-key') ? null : el(q)), querySelectorAll: () => [], addEventListener() {}, hidden: true };
+  const els = {}, did = [], body = {};
+  const el = (q) => (els[q] ??= { q, hidden: true, open: false, value: '', innerHTML: '', textContent: '', dataset: {}, style: {}, on: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener(ev, f) { this.on[ev] = f; }, close() { this.open = false; did.push('close'); }, focus() {}, setAttribute() {}, append() {}, prepend(...v) { for (const c of v) c.parentElement = this; }, before(...v) { for (const c of v) c.parentElement = body; }, parentElement: null });
+  const document = { querySelector: (q) => (q.startsWith('.card') || q.includes('.show') || q.includes('data-key') ? null : el(q)), querySelectorAll: () => [], addEventListener() {}, hidden: true, body };
   const front = loadFront(['00-md.js', '01-core.js', '02-lock.js', '04-list.js', '06-history.js', '12-panel.js'], { window: { addEventListener() {}, dispatchEvent: (e) => did.push(['open-session', e.detail]) }, CustomEvent: class { constructor(n, o) { this.detail = o.detail; } }, document, asideW: () => 0, setInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} } });
   Object.assign(front.ctx, { __s: sessions });
   front.run(`state = { sessions: __s }; renderList = renderGraph = renderInfo = renderHistory = () => {}; asked = []; fetch = async (u) => { asked.push(String(u)); const r = { items: [], total: 0, nextOffset: null }; return { ok: true, status: 200, json: async () => r, text: async () => JSON.stringify(r) }; }; openModal = (d) => { d.open = true; };`);
-  return { ...front, els, did };
+  return { ...front, els, did, body };
 }
 
 test('창 안에는 글을 쓰는 칸이 이름 바꾸기뿐 — 채팅 입력 · 첨부 · 승인 단추 없음, ⋯ 메뉴는 문서에 하나', () => {
@@ -54,4 +54,22 @@ test('읽던 끝난 세션이 tmux 로 다시 열리면 터미널로 바꾼다 �
   const live = load([{ key: 'c:b', id: 'b', tool: 'claude', title: 'B', status: 'idle', tmux: { target: '%2' } }]);
   await live.run("select('c:b', '말')"); live.run('renderRead(state.sessions[0])');
   assert.deepEqual(plain(live.did), []);
+});
+
+test('왼쪽 목록: 읽기 창이 열리면(카드 · 검색 결과 모두 select) 그 안으로, 닫으면 초점이 가기 전에 제자리로 — 좁은 화면은 그대로', async () => {
+  const { run, els, body } = load([{ key: 'c:a', id: 'a', tool: 'claude', title: 'A', status: 'ended', tmux: null }, { key: 'c:b', id: 'b', tool: 'claude', title: 'B', status: 'idle', tmux: null }]);
+  const at = () => [els['#aside'].parentElement, els['#aside-fold'].parentElement], inside = () => at().every((p) => p === els['#read-view']), home = () => at().every((p) => p === body);
+  await run("select('c:a')");
+  assert.ok(inside());
+  await run("select('c:b', '말')");
+  assert.ok(inside());
+  run('closeRead()');
+  assert.ok(home());
+  await run("select('c:a')");
+  els['#read-view'].open = false; els['#read-view'].on.close(); // ✕ · Esc · 바깥 누름
+  assert.ok(home());
+  assert.match(read('js/12-panel.js'), /\$\('#read-view'\)\.addEventListener\('close', .*, true\);/); // 잡기 단계 — 01-core.js 가 초점을 옮기기 전
+  run('narrowScreen.matches = true');
+  await run("select('c:a')");
+  assert.ok(home());
 });

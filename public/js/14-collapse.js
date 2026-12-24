@@ -51,15 +51,9 @@ $('#status-chips').addEventListener('click', (e) => { if (!e.target.closest('[da
 applyAsideFold();
 narrowScreen.addEventListener('change', () => { if (!narrowScreen.matches) setPeek(false); applyAsideFold(); view.init = false; setTimeout(render, 0); });
 
-// ---------- 터미널 창이 열린 동안의 목록(넓은 화면, 29-term-split.js 가 부른다) ----------
-// 창은 showModal 이라 밖은 누를 수 없다 — 목록과 접기 단추를 창 안으로 옮겨 두고, 닫거나 좁아지면 제자리로
-function panelPlace() {
-  const dlg = $('#term-view'), side = $('#aside'), into = dlg.open && !narrowScreen.matches;
-  if (side.parentElement === (into ? dlg : document.body)) return;
-  const top = side.scrollTop; // 옮기면 맨 위로 돌아간다
-  if (into) dlg.prepend(side, $('#aside-fold')); else $('main').before(side, $('#aside-fold'));
-  side.scrollTop = top;
-}
+// ---------- 세션을 보는 창과 목록(넓은 화면) ----------
+// 창 안으로 옮기는 일은 02-lock.js 의 panelPlace
+$('#aside').addEventListener('scroll', () => { if ($('#aside').clientHeight) asideTop = $('#aside').scrollTop; }); // 숨은 동안(닫힌 창 안)의 0 은 적지 않는다
 narrowScreen.addEventListener?.('change', panelPlace);
 // 카드 표시: 누른 칸은 밝게, 같이 열린 칸은 흐리게(04-list.js). 바뀔 때만 다시 그린다
 function panelMark(keys, at) {

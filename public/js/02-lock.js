@@ -42,6 +42,16 @@ const tmuxLive = (s) => Boolean(s?.tmux && s.status !== 'ended'); // 잠긴 판�
 const termable = (s) => tmuxLive(s) && !sealed(s);
 // 세션을 여는 한 길: 카드 · 목록 · 단축키 · 알림 · 승인 필요 · 오늘 한 일이 모두 이것(검색 결과만 기록을 보는 것이라 바로 읽기 창 — select). 받는 쪽은 29-term-split.js
 const openSession = (key) => window.dispatchEvent(new CustomEvent('open-session', { detail: key }));
+// 넓은 화면에서 세션을 보는 두 창(읽기 · 터미널)은 showModal 이라 밖은 누를 수 없다 — 목록과 접기 단추를 맨 위 창 안으로 옮겨 두고, 다 닫거나 좁아지면 제자리로.
+// 창을 열고 닫는 쪽이 부른다(06 select · 12 closeRead · 29 openTermView · closeTermView). 자리 · 모양은 02-list.css 의 dialog #aside
+let asideTop = 0; // 목록의 스크롤 자리(14-collapse.js 가 적는다) — 옮기면 맨 위로 돌아가고, 창이 닫힌 뒤에는 0 으로만 읽혀 미리 적어 둔다
+function panelPlace() {
+  const side = $('#aside'), dlg = narrowScreen.matches ? null : [$('#read-view'), $('#term-view')].find((d) => d.open); // 읽기 창이 늘 위에 뜬다
+  if (side.parentElement === (dlg ?? document.body)) return;
+  if (side.clientHeight) asideTop = side.scrollTop;
+  if (dlg) dlg.prepend(side, $('#aside-fold')); else $('main').before(side, $('#aside-fold'));
+  side.scrollTop = asideTop;
+}
 // ⋯ 메뉴(세션 정보 · 이름 바꾸기 · 잠그기 · 종료)는 하나다: 터미널 창이 열려 있으면 누른 칸의 머리로 옮겨 와(29-term-split.js) 그 세션 것, 아니면 읽기 창의 세션 것
 let termKey = null; // 터미널 창에서 누른 칸의 세션
 const termSeen = { keys: [], at: null }; // 터미널 창에 열린 세션 · 그중 누른 칸(잠긴 칸도) — 왼쪽 목록의 표시(14-collapse.js 의 panelMark)

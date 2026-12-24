@@ -66,7 +66,7 @@ function layout(node, x0 = 0) {
 
 const focusNode = (key) => document.querySelector(`#graph .node[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true });
 // 세션 창(터미널 · 읽기 · 비밀번호)을 닫으면 그 세션 카드로 — 조직도 · 목록 중 보이는 쪽만 받는다
-const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus(); };
+const focusCard = (key) => { focusNode(key); document.querySelector(`#list .card[data-key="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true }); };
 function renderGraph() {
   if (!state) return; const tree = buildTree(); // 첫 상태 전(0 키 · 창 크기 바꿈 · 더블클릭)엔 그릴 것이 없다
   $('#empty').hidden = tree.children.length > 0;

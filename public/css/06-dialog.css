@@ -61,7 +61,7 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .modal-h h3 { margin: 0; font-size: var(--fs-2xl); }
 .modal-x { flex: none; margin-right: calc(-1 * var(--sp-2)); }
-/* :not(…#aside *): 터미널 창 안으로 옮겨 온 왼쪽 목록(14-collapse.js)은 창의 입력 · 단추 모양을 받지 않는다 */
+/* :not(…#aside *): 읽기 · 터미널 창 안으로 옮겨 온 왼쪽 목록(02-lock.js panelPlace)은 창의 입력 · 단추 모양을 받지 않는다 */
 dialog label:not(:where(#aside *)) { display: block; color: var(--dim); font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-2); }
 dialog input, dialog textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: var(--sp-2) var(--sp-3); outline: none; }
 dialog input { height: var(--ctl-h); padding-block: 0; } /* 한 줄 입력은 단추 · select 와 같은 높이(예전 40) — 여러 줄(textarea)은 그대로 */

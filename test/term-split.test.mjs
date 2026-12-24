@@ -354,6 +354,30 @@ test('왼쪽 목록: 창이 열리면 창 안으로, 닫거나 좁아지면 제�
   assert.deepEqual(mark(), { keys: [], at: null });
 });
 
+test('읽기 창과 목록: 터미널 창 위에 뜨면 목록도 맨 위로 갔다가 돌아온다 · 읽는 세션끼리는 창을 닫지 않고, 터미널로는 준비된 뒤 한 번에', async () => {
+  const v = await screen({ sessions: { a: {}, b: {}, x: { status: 'ended', tmux: null }, y: { tmux: null } } }), at = () => v.$('#aside').parentElement, rv = v.$('#read-view');
+  Object.assign(v.ctx, { shut: 0 });
+  v.run("select = (k) => { selected = k; openModal($('#read-view')); panelPlace(); }; closeRead = () => { if (!selected) return; shut += 1; selected = null; $('#read-view').open = false; panelPlace(); };");
+  await v.open('x');
+  assert.equal(at(), rv);
+  await v.open('y'); // 읽던 창 그대로 내용만
+  assert.deepEqual([v.ctx.shut, v.run('selected'), rv.open], [0, 'y', true]);
+  v.tell('open-session', 'a');
+  assert.deepEqual([v.ctx.shut, rv.open], [0, true]); // 터미널이 준비될 때까지 빈 화면을 보이지 않는다
+  await settle();
+  assert.deepEqual([v.ctx.shut, rv.open, v.dlg.open, at() === v.dlg, v.run("modalOpener.has($('#read-view'))")], [1, false, true, true, false]);
+  await v.open('x');
+  assert.equal(at(), rv);
+  v.run('closeRead()');
+  assert.equal(at(), v.dlg);
+  const side = v.$('#aside'); // 스크롤 자리: 닫힌 창 안에서는 0 으로 읽혀도 앞서 적어 둔 자리로
+  side.scrollTop = 60; side.fire('scroll'); Object.assign(side, { clientHeight: 0, scrollTop: 0 }); side.fire('scroll');
+  await v.open('x');
+  assert.equal(side.scrollTop, 60);
+  await v.open('a'); // 이미 열린 칸으로
+  assert.deepEqual([rv.open, at() === v.dlg, v.keys()], [false, true, ['a']]);
+});
+
 test('목록 접기: 고른 대로 기억하고, 터미널 크기는 다 미끄러진 뒤 칸마다 한 번 — 그 사이 또 누르면 마지막 것만', async () => {
   const v = await screen({ split: ['a', 'b'] }), fold = v.$('#aside-fold');
   await v.open('a'); for (const k of ['a', 'b']) v.tell('live-term', { key: k, t: 'snap', cols: 80, rows: 24, d: '' });

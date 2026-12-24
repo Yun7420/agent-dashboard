@@ -146,7 +146,7 @@ $('#close-all').addEventListener('click', () => closeTermView());
 // openSession(02-lock.js)이 부른다: 카드 · 알림 · 고르는 창 · 잠긴 단추가 모두 이 길
 window.addEventListener('open-session', ({ detail: key }) => {
   const s = sessionOf(key), held = panes.find((p) => p.key === key && p.term), add = paneNew === key;
-  if (selected !== key || termable(s)) closeRead();
+  if (!s || sealed(s) || held) closeRead(); // 읽을 세션이면 읽기 창은 그대로 두고 내용만, 터미널로 열 세션이면 준비된 뒤 한 번에(openTermView) — 깜빡이지 않게
   askUnlock(sealed(s) ? s : null); // 잠겼으면 비밀번호부터(23-lock.js) — 풀리면 이리로 다시 온다
   if (held) paneOn(held, true);
   else if (termable(s)) openTermView(key, add);
@@ -155,6 +155,7 @@ window.addEventListener('open-session', ({ detail: key }) => {
 async function openTermView(key, add) {
   try { await Promise.all([loadXterm(), termFonts()]); } catch (err) { toast(err.message); return; }
   if (!termable(sessionOf(key))) return;
+  closeRead(); modalOpener.delete($('#read-view')); // 늦게 온 닫힘이 초점을 목록 카드로 가져가지 않게
   if (!panes.length) openModal(termDlg, { isConnected: true, focus: () => focusCard(panes[paneAt]?.key ?? paneBack) }); panelPlace(); // 여는 동안 다시 그려져도 닫으면 그 카드로
   paneLay(paneWith(panes.length ? panes.map((p) => p.key) : paneSaved(), paneAt, key, add));
   const p = panes.find((v) => v.key === key);
