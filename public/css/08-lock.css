@@ -8,17 +8,24 @@
 .lock-btns { display: flex; flex: 1 0 auto; justify-content: flex-end; gap: var(--sp-2); }
 .lock-forgot, .lock-forgot:hover:not(:disabled) { margin-inline: auto; padding: 0; background: none; border: 0; color: var(--dim); font-size: var(--fs-sm); }
 .lock-forgot:hover:not(:disabled) { color: var(--text); }
-:is(.lock-list small, #lock-first) code { font: var(--fs-sm) var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
+#lock-first code { font: var(--fs-sm) var(--mono); color: var(--text); } /* 터미널 명령은 어디서나 같은 코드 꼴 */
 .lock-wait { margin: 0 0 var(--sp-2); color: var(--waiting-text); font-size: var(--fs-md); font-weight: 600; }
 .lock-msg { margin: var(--sp-2) 0 0; color: var(--waiting-text); font-size: var(--fs-md); text-align: left; } /* 오류 · 남은 시도 · 막힘이 있을 때만(빈 줄을 미리 두지 않음) */
 .lock-msg[hidden], .lock-msg:empty { display: none; } /* 빈 줄이 창 본문 끝 여백을 늘리지 않게(06-dialog.css .modal-b) */
 .lock-sess { margin: 0 0 var(--sp-2); font-weight: 600; color: var(--title); }
 :is(#lock-dlg, #unlock-dlg) [hidden] { display: none; }
 .lock-list { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--border); font-size: var(--fs-md); }
-.lock-list small { display: block; margin-top: 2px; color: var(--dim); font-size: var(--fs-sm); line-height: 1.5; }
-.lock-list ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
-.lock-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; }
-.lock-list li.empty { color: var(--faint); }
+.lock-list [hidden] { display: none; }
+#lock-none:not([hidden]) { display: flex; justify-content: space-between; }
+#lock-none span { color: var(--faint); }
+.lock-list summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--ctl-h); font-weight: 600; cursor: pointer; }
+.lock-list summary:focus-visible { outline: none; box-shadow: inset 0 -2px var(--accent); } /* 창 본문이 스크롤 칸이라 둘레 테두리는 양옆이 잘린다 — 밑줄로 */
+.lock-list summary::-webkit-details-marker { display: none; }
+.lock-list summary::after { content: ''; width: 10px; height: 6px; background: var(--chevron) no-repeat; }
+.lock-list details[open] > summary::after { transform: rotate(180deg); }
+.lock-list small { display: block; color: var(--dim); font-size: var(--fs-sm); line-height: 1.5; }
+.lock-list ul { list-style: none; margin: var(--sp-2) -2px 0; padding: 2px; max-height: calc(6 * (var(--ctl-h) + 2px) + 4px); overflow-y: auto; overscroll-behavior: contain; } /* 여섯 줄까지 — 더 많으면 목록 안에서만 스크롤 */
+.lock-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-2); padding: 1px 0; }
 .lock-list .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock-rm { display: flex; gap: var(--sp-2); flex: 1 1 100%; }
 .lock-rm input { flex: 1; }

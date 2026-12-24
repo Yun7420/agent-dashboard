@@ -103,8 +103,8 @@ $('#lock-screen').addEventListener('submit', async (e) => {
     loadLock();
   }
 });
-// 「비밀번호를 잊었나요?」의 안내: 말풍선(13-controls.js)과 화면 낭독기 설명에 같은 글
-for (const a of ['data-tip', 'aria-description']) $('#lock-forgot').setAttribute(a, t('In a terminal on this Mac: agent-dashboard lock reset — the lock password and the locked list are both deleted'));
+// 「비밀번호를 잊었나요?」의 안내(비밀번호 창 · 설정의 목록): 말풍선(13-controls.js)과 화면 낭독기 설명에 같은 글
+for (const b of document.querySelectorAll('.lock-forgot')) for (const a of ['data-tip', 'aria-description']) b.setAttribute(a, t('In a terminal on this Mac: agent-dashboard lock reset — the lock password and the locked list are both deleted'));
 // 잠근 세션을 보던 창을 닫는다(내가 잠갔으니 다시 묻지 않는다)
 function lockShut(key) {
   window.dispatchEvent(new CustomEvent('session-shut', { detail: key })); // 터미널 창은 그 칸만(29-term-split.js)
@@ -157,9 +157,11 @@ $('#lock-form').addEventListener('submit', async (e) => {
 
 // 설정의 「잠긴 세션」: 빼기는 그 자리에서 비밀번호를 받아 확인
 function renderLockList() {
-  const ul = $('#lock-list');
   const names = lockInfo?.locked ?? [];
-  ul.innerHTML = names.length ? names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" class="ghost" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('') : `<li class="empty">${t('None')}</li>`;
+  $('#lock-none').hidden = names.length > 0;
+  $('#lock-some').hidden = !names.length;
+  $('#lock-n').textContent = t('Locked sessions · {n}', { n: names.length });
+  setHtml($('#lock-list'), names.map((n) => `<li><span class="ln">${esc(n)}</span><button type="button" class="ghost" data-lock-rm="${esc(n)}">${t('Remove')}</button></li>`).join('')); // 목록이 그대로면 치던 비밀번호 칸도 그대로
   $('#lock-all').hidden = !lockOpen.until.size; // 이 브라우저가 푼 세션이 있을 때만
 }
 // 모두 잠그기: 이 브라우저가 푼 세션을 한 번에 다시 잠근다
@@ -173,22 +175,25 @@ $('#lock-all').addEventListener('click', async () => {
 $('#lock-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lock-rm]');
   if (!b) return;
-  const li = b.closest('li');
-  li.innerHTML = `<span class="ln">${esc(b.dataset.lockRm)}</span><form class="lock-rm"><input type="password" maxlength="200" autocomplete="current-password" aria-label="${t('Lock password')}" placeholder="${t('Lock password')}"><button type="submit" class="primary">${t('Remove')}</button></form><span class="lock-msg"></span>`;
+  const li = b.closest('li'); li.innerHTML = `<span class="ln">${esc(b.dataset.lockRm)}</span><form class="lock-rm"><input type="password" maxlength="200" autocomplete="current-password" aria-label="${t('Lock password')}" placeholder="${t('Lock password')}"><button type="submit" class="primary">${t('Remove')}</button></form><span class="lock-msg"></span>`;
   li.querySelector('form').dataset.title = b.dataset.lockRm;
   li.querySelector('input').focus();
+  li.scrollIntoView({ block: 'nearest' }); // 목록 안에서 스크롤 — 칸이 아래로 가려지지 않게
 });
 $('#lock-list').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const f = e.target.closest('form.lock-rm');
+  const f = e.target.closest('form.lock-rm'), at = [...$('#lock-list').children].indexOf(f.parentElement);
   const pw = f.querySelector('input').value;
   try {
     await api('/api/lock/remove', { title: f.dataset.title, password: pw });
     toast(t('Lock removed'));
     await loadLock();
+    const rest = $('#lock-list').querySelectorAll('[data-lock-rm]'); // 초점은 그 자리의 다음 세션으로, 없으면 창으로
+    (rest[at] ?? rest[rest.length - 1] ?? $('#settings-dlg [data-close-modal]')).focus();
   } catch (err) {
     f.querySelector('input').value = '';
     f.parentElement.querySelector('.lock-msg').textContent = lockWhy(err);
+    f.parentElement.scrollIntoView({ block: 'nearest' });
   }
 });
 

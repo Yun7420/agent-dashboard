@@ -32,6 +32,7 @@ const KO_UI = {
   "The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read": "마지막 요청이 기록 끝에서 8MB 넘게 앞이라 이번 턴은 끝 8MB 만 읽었어요",
   "Start of this turn skipped": "이번 턴 앞부분 생략",
   "None": "없음",
+  "Locked sessions · {n}": "잠긴 세션 {n}개",
   "tokens": "토큰",
   "reply": "응답",
   "Remove": "빼기",

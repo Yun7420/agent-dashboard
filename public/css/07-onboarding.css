@@ -25,7 +25,7 @@
 .notice ul { margin: 0; padding-left: var(--sp-4); color: var(--dim); font-size: var(--fs-sm); line-height: 1.75; }
 .notice b { color: var(--text); }
 .notice.key { border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.notice.key h4 { display: flex; align-items: center; gap: var(--sp-2); color: var(--accent-text); }
+.notice.key h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--accent-text); }
 .token-status { font-size: var(--fs-sm); color: var(--dim); margin: 2px 0 var(--sp-2); }
 .token-status .new { color: var(--ok); font-weight: 600; }
 #welcome .row > .note { margin: 0 auto 0 0; } /* 「다시 열기」 안내는 단추 줄 왼쪽 끝에 */

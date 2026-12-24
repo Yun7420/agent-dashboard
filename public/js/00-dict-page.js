@@ -96,7 +96,7 @@ const KO_PAGE = {
   "Lock all now": "모두 다시 잠그기",
   "Forgot the password?": "비밀번호를 잊었나요?",
   "Locked sessions": "잠긴 세션",
-  "Removing one needs the lock password. Forgot it? Reset from this Mac's terminal:": "빼려면 잠금 비밀번호가 필요해요. 잊었다면 이 Mac 의 터미널에서 초기화:",
+  "Removing one needs the lock password.": "빼려면 잠금 비밀번호가 필요해요.",
   "Set a lock password (at least 8 characters). It can only be reset from this Mac's terminal:": "잠금 비밀번호를 정해 주세요(8자 이상). 초기화는 이 Mac 의 터미널에서만 돼요:",
   "Lock password again": "잠금 비밀번호 다시",
   "The dashboard won't show or touch this session until you unlock it (20 minutes per browser). Anyone at this Mac can still read it in the terminal or files — lock your Mac too.": "풀기 전까지 대시보드는 이 세션을 보여 주거나 건드리지 않아요(브라우저마다 20분 풀림). Mac 앞에 있는 사람은 터미널 · 파일로 볼 수 있으니 Mac 도 잠가 주세요.",
