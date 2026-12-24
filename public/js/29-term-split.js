@@ -1,7 +1,7 @@
 // 터미널 창: 세션 1 ~ 4개. 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. 칸 수는 세션 수다: ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 준다.
 // 같이 열어 둔 세션 열쇠만 브라우저에 기억한다(pref.termSplit — 이름 · 화면 글은 넣지 않는다). 칸을 닫아도 보기만 끊고 tmux 세션은 끄지 않는다
 const termDlg = $('#term-view');
-const panes = []; // 지금 있는 칸 { el, title, state, load, note, more, x, body, key: 세션, term: 켜 둔 터미널(없으면 잠긴 단추), move: 자리를 옮기는 움직임 }
+const panes = []; // 지금 있는 칸 { el, title, state, load, note, more, body, key: 세션, term: 켜 둔 터미널(없으면 잠긴 단추), move: 자리를 옮기는 움직임 }
 let paneAt = 0; // 누른 칸 — 창을 닫아도 남아, 다시 열 때 「마지막에 누른 칸」이 된다
 let paneBack = null; // 창을 닫으면 초점이 돌아갈 카드
 let paneNew = null; // ＋ 로 고른 세션 — 잠겼으면 비밀번호를 넣을 때까지 기다린다
@@ -16,19 +16,18 @@ function paneWith(keys, at, key, add = false) {
 const paneSaved = () => (narrowScreen.matches ? [] : pref.termSplit ?? []).filter((key) => tmuxLive(sessionOf(key)));
 
 // ---------- 칸 ----------
-const PANE_X = $('#read-view [data-close-modal]').innerHTML, PANE_MORE = $('#more-btn').innerHTML;
+const PANE_MORE = $('#more-btn').innerHTML;
 // 칸 안의 단추에는 title 을 두지 않는다: 브라우저가 띄운 말풍선은 칸이 지워지거나 옮겨져도 남을 수 있고 우리가 닫을 수 없다
 function paneMake(key) {
   const el = document.createElement('section');
   el.className = 'pane'; el.tabIndex = -1;
-  el.innerHTML = `<div class="modal-h"><h3></h3><span class="pane-st"></span><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" aria-label="${t('More')}">${PANE_MORE}</button><button type="button" class="ghost icon-btn pane-x" aria-label="${t('Close')}">${PANE_X}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
-  const q = (s) => el.querySelector(s), p = { el, title: q('h3'), state: q('.pane-st'), load: q('.win-load'), note: q('.pane-note'), more: q('.pane-more'), x: q('.pane-x'), body: q('.pane-b'), key, term: null };
+  el.innerHTML = `<div class="modal-h"><h3></h3><span class="pane-st"></span><span class="win-load" tabindex="0" data-tip="" hidden></span><small class="pane-note" role="status"></small><button type="button" class="ghost icon-btn pane-more" aria-label="${t('More')}" aria-haspopup="menu">${PANE_MORE}</button></div><div class="modal-b"><div class="pane-b"></div></div>`;
+  const q = (s) => el.querySelector(s), p = { el, title: q('h3'), state: q('.pane-st'), load: q('.win-load'), note: q('.pane-note'), more: q('.pane-more'), body: q('.pane-b'), key, term: null };
   const on = (e) => { if (!p.more.contains(e.target)) paneOn(p); };
   el.addEventListener('pointerdown', on); el.addEventListener('focusin', on);
   el.addEventListener('click', (e) => { if (!p.body.contains(e.target) && !e.target.closest('button, .info-wrap')) p.term?.x.focus(); }); // 머리를 눌러도 바로 칠 수 있게
   // 다른 칸의 ⋯: 메뉴는 하나라 이 칸으로 옮겨 온 뒤 펼친다
   p.more.addEventListener('click', (e) => { e.stopPropagation(); paneOn(p); $('#more-btn').click(); });
-  p.x.addEventListener('click', () => paneDrop(p));
   p.body.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openSession(b.dataset.open); });
   return p;
 }
@@ -108,7 +107,6 @@ function panePaint() {
     setHtml(p.title, s ? `${p.term ? '' : lockMark(s)}${esc(s.title)}` : '');
     setHtml(p.state, s ? paneState(s) : '');
     renderLoad(p.load, (p.term && s) || {});
-    p.more.hidden = !p.term;
     if (!p.term) setHtml(p.body, `<div class="empty-line"><button type="button" data-open="${esc(p.key)}">${LOCK_ICON} ${t('Locked session')}</button></div>`);
   }
   if (pickDlg.open) pickPaint();
@@ -132,18 +130,19 @@ pickList.addEventListener('click', (e) => { const b = e.target.closest('.pick');
 $('#tv-add').addEventListener('click', (e) => { pickPaint(); openModal(pickDlg, e.currentTarget); });
 $('#unlock-dlg').addEventListener('close', () => { paneNew = null; }); // 비밀번호를 그만두면 더하기도 그만
 
-// ⋯ 메뉴는 읽기 창의 것을 그대로 옮겨 쓴다(두 벌 두지 않게) — 터미널이 없는 칸이나 창을 닫으면 제자리로
+// ⋯ 메뉴는 읽기 창의 것을 그대로 옮겨 쓴다(두 벌 두지 않게) — 창을 닫으면 제자리로. 잠긴 칸에선 가리키는 세션이 없어(termKey 가 빔) 닫기만 남는다
 const menuWrap = $('#more-btn').parentElement;
 let menuAt = null; // 메뉴가 가 있는 칸
 function termMenu(p) {
-  const to = p?.term && !$('#read-view').open ? p : null, key = to?.key ?? null;
+  const to = p && !$('#read-view').open ? p : null, key = to?.term ? to.key : null;
   if (menuAt === to && termKey === key) return; // 누를 때마다 펼친 메뉴가 닫히지 않게
   menuAt = to; termKey = key;
   menuHide(); renderInfo();
   (to?.note ?? $('#rv-note')).after(menuWrap);
 }
-$('#more-btn').addEventListener('click', () => { renderLock(); $('#close-all').hidden = panes.length < 2; }); // 잠그기 · 종료를 보일지(23-lock.js) — 펼칠 때 그 세션 것으로
+$('#more-btn').addEventListener('click', () => { renderLock(); $('#d-info-btn').hidden = !menuSel(); $('#close-one').hidden = !menuAt; $('#close-all').hidden = !menuAt || panes.length < 2; }); // 펼칠 때 그 세션 것으로 — 잠그기 · 종료는 renderLock(23-lock.js)이 정한다
 $('#more-menu').addEventListener('click', (e) => { if (!e.target.closest('#d-info-btn')) panes[paneAt]?.term?.x.focus(); }, true); // 여는 창이 닫히면 터미널로 돌아온다
+$('#close-one').addEventListener('click', () => paneDrop(menuAt));
 $('#close-all').addEventListener('click', () => closeTermView());
 // ---------- 창 열기 · 닫기 ----------
 // openSession(02-lock.js)이 부른다: 카드 · 알림 · 고르는 창 · 잠긴 단추가 모두 이 길
@@ -185,7 +184,7 @@ window.addEventListener('live-lost', () => { if (loginShown) closeTermView(); })
 termDlg.addEventListener('close', () => { if (!termDlg.open) closeTermView(); }); // 바로 다시 연 뒤 늦게 온 닫힘이면 그대로
 termDlg.addEventListener('cancel', (e) => {
   if (e.defaultPrevented) { panes[paneAt]?.term?.x.focus(); return; } // 메뉴를 닫은 Esc(12-panel.js)
-  if (panes.length > 1 || panes[0]?.body.contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ✕
+  if (panes.length > 1 || panes[0]?.body.contains(document.activeElement)) e.preventDefault(); // Esc 는 세션으로 — 닫기는 ⋯ 메뉴
 });
 termDlg.addEventListener('click', (e) => { if (e.target === termDlg) e.stopPropagation(); }); // 글자를 끌어 고르다 창 밖에서 놓아도 닫히지 않게
 // 터미널로 열 수 없는 세션(종료 · 「보기만」): 읽기 창을 위에 띄우고 칸은 그대로. 닫으면 누른 칸으로 — ⋯ 메뉴도 그때 돌아온다(termMenu)

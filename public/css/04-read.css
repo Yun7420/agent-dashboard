@@ -14,6 +14,8 @@
 #more-menu .mi:hover { background: var(--surface-2); }
 #more-menu .mi svg { color: var(--dim); flex: none; }
 #more-menu .mi.danger, #more-menu .mi.danger svg { color: var(--waiting-text); }
+#more-menu .mi.danger { position: relative; margin-top: var(--sp-4); } /* 종료는 닫기와 떨어뜨리고 줄로 가른다 */
+#more-menu .mi.danger::before { content: ''; position: absolute; inset: calc(-1 * var(--sp-2)) 0 auto; border-top: 1px solid var(--border-strong); }
 #more-menu .mi[hidden] { display: none; }
 #d-meta { left: auto; right: 0; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); color: var(--faint); font-size: var(--fs-sm); }
 #d-meta-info { display: contents; } /* 칩들은 예전처럼 정보 창의 줄바꿈 흐름에(이름 칸만 따로 한 줄) */

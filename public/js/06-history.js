@@ -69,7 +69,7 @@ function fillModels(sel, first) {
 // ⋯ → 세션 정보와 창 머리의 CPU · 메모리(메뉴가 가리키는 세션 — 읽기 창이든 터미널 창이든)
 function renderInfo() {
   const s = menuSel();
-  if (!s) return;
+  if (!s) { setHtml($('#d-meta-info'), ''); $('#d-name').value = ''; delete $('#d-name').dataset.dirty; return; } // 잠긴 칸 — 앞 세션 · 잠기기 전의 정보를 남기지 않는다
   if (!termKey) renderLoad($('#rv-load'), s); // 터미널 창은 칸마다 스스로(29-term-split.js)
   // 조직도 · 목록 · 창 머리에 이미 나오는 것(도구 · 모델 · 상태 · CPU · 대화 창)은 넣지 않는다
   setHtml($('#d-meta-info'), `<span class="path">${esc(s.cwd || '')}</span><span class="mono">${t('Session')} ${esc(s.id.slice(0, 8))}</span>${s.pid ? `<span>PID ${s.pid}</span>${s.startedAt ? `<span tabindex="0" data-tip="${esc(new Date(s.startedAt).toLocaleString())}">${t('Up')} ${upFor(s.startedAt)}</span>` : ''}` : ''}<span>${t('Log')} ${s.sizeMB ?? 0}MB</span>${s.turnClipped ? `<span tabindex="0" data-tip="${t('The last request is more than 8MB before the end of the log, so only the last 8MB of this turn was read')}">${t('Start of this turn skipped')}</span>` : ''}`);

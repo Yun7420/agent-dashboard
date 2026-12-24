@@ -54,5 +54,5 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (drag?.on || (escEaten && e.repeat))) { e.preventDefault(); e.stopImmediatePropagation(); escEaten = true; dragEnd(false); } else escEaten = false;
 }, true);
 
-$('#more-btn').addEventListener('click', () => { $('#make-tall').hidden = panes.length !== 3 || paneAt === 0; });
+$('#more-btn').addEventListener('click', () => { $('#make-tall').hidden = !menuAt?.term || panes.length !== 3 || paneAt === 0; });
 $('#make-tall').addEventListener('click', () => paneSwap(panes[paneAt], panes[0]));
