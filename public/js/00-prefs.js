@@ -1,8 +1,8 @@
 // 브라우저 저장값(agent-deck): 읽기 · 모양 검사 · 저장. 모든 화면 파일이 pref · savePref 를 쓰므로 01-core 보다 먼저 불러온다
 // 읽을 때 한 곳에서 키마다 모양을 거른다 — 깨진 · 손댄 값 하나(null · 글 · 숫자 · 배열 아닌 order …)로 화면 전체가 빈 채 멈췄다(회귀 점검 G1).
 // 틀린 키는 지운다(쓰는 파일의 ??= 가 기본값을 넣는다). 고쳤으면 바로 저장해 다음에 다시 걸리지 않게
-const TERM_MAX = 6; // 터미널 창 한 페이지의 칸 수(29-term-split.js) — 서버의 MAX_TERMS(lib/term-api.mjs)와 같다
-const TERM_COLS = { 2: [1, 1], 3: [1, 1], 4: [1, 1], 5: [1, 1, 1], 6: [1, 2, 2, 1] }; // 칸 수마다 열의 처음 너비 비율 — 6칸은 양옆이 좁고 길다
+const TERM_MAX = 5; // 터미널 창 한 페이지의 칸 수(29-term-split.js) — 서버의 MAX_TERMS(lib/term-api.mjs)와 같다
+const TERM_COLS = { 2: [1, 1], 3: [1, 1], 4: [1, 1], 5: [1, 1, 1] }; // 칸 수마다 열의 처음 너비 비율
 const PREF_SHAPE = { array: ['order', 'hidden', 'termSplit'], object: ['seen', 'expandSubs', 'termWidth'], string: ['ruleApp', 'listTab', 'lang', 'restoreDismissed', 'seenProblems'], boolean: ['welcomed', 'notify', 'usageLinked', 'asideFolded'], number: ['termPage'] };
 // 순수 판정(test/prefs.test.mjs): 읽은 값 → 쓸 수 있는 객체(같은 객체를 고쳐 돌려준다, 객체가 아니면 새 {})
 function cleanPrefs(raw) {

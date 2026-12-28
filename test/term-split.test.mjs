@@ -18,7 +18,7 @@ function makeEl(doc, up = null) {
     fire(ev, e = {}) { const v = { target: el, defaultPrevented: false, preventDefault() { v.defaultPrevented = true; }, stopPropagation() {}, stopImmediatePropagation() {}, ...e }; for (const f of hear[ev] ?? []) f(v); return v; },
     querySelector(s) { if (!kids.has(s)) kids.set(s, makeEl(doc, el)); return kids.get(s); }, querySelectorAll: () => [],
     contains(o) { for (let v = o; v; v = v.up) if (v === el) return true; return false; },
-    closest: () => null, setPointerCapture() {}, get offsetWidth() { const box = el.up, i = box?.children.indexOf(el); return box?.dataset.n ? colsOf(doc, box)[{ 3: [0, 1, 1], 4: [0, 1, 1, 0] }[box.dataset.n]?.[i] ?? [0, 1, 2, 2, 1, 3][i]] : 0; }, setAttribute(k, v) { el.attrs[k] = v; }, append(...v) { for (const c of v) el.insertBefore(c, null); },
+    closest: () => null, setPointerCapture() {}, get offsetWidth() { const box = el.up, i = box?.children.indexOf(el); return box?.dataset.n ? colsOf(doc, box)[{ 3: [0, 1, 1], 4: [0, 1, 1, 0] }[box.dataset.n]?.[i] ?? [0, 1, 2, 2, 1][i]] : 0; }, setAttribute(k, v) { el.attrs[k] = v; }, append(...v) { for (const c of v) el.insertBefore(c, null); },
     insertBefore(c, at) { if (c.up) c.up.children.splice(c.up.children.indexOf(c), 1); c.up = el; c.isConnected = true; el.children.splice(at ? el.children.indexOf(at) : el.children.length, 0, c); },
     getBoundingClientRect: () => { const i = el.up?.children.indexOf(el) ?? 0, n = el.up?.dataset.n ?? 1, [dx, dy] = (el.style.transform?.match(/-?\d+/g) ?? [0, 0]).map(Number), width = n > 1 ? 50 : 100, height = Number(n) === 4 || (n > 2 && i) ? 50 : 100, left = (Number(n) === 5 ? [0, 50, 100, 100, 50][i] : i === 1 || i === 2 ? 50 : 0) + dx, top = (i > (Number(n) === 5 ? 2 : 1) ? 50 : 0) + dy; return { left, top, width, height, right: left + width, bottom: top + height }; },
     animate(frames) { const a = { from: frames[0].transform, to: frames[1].transform, cancel() { a.no(); }, finish() { a.end(); } }; a.finished = new Promise((ok, no) => { a.end = ok; a.no = no; }); a.finished.catch(() => {}); el.moves = [...(el.moves ?? []), a]; if (doc.quick) a.end(); return a; },
@@ -439,9 +439,9 @@ test('막 켠 터미널에는 연결되기 전에 크기를 보내지 않는다 
   assert.deepEqual([v.keys(), v.ctx.fits], [['a', 'b'], 2]); // 연결된 뒤 칸마다 한 번
 });
 
-test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 5칸은 세 열에 다시 첫 칸이 왼쪽 두 줄, 6번째는 오른쪽 끝 두 줄(1 2 3 6 / 1 5 4 6) · ＋ 자리는 늘 있다', () => {
+test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 5칸은 세 열에 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4) · ＋ 자리는 늘 있다', () => {
   const css = readFront('../css/06-dialog.css');
-  for (const rule of ['.pane:first-child { grid-area: 1 / 1; }', ':is([data-n="3"], [data-n="5"], [data-n="6"]) .pane:first-child { grid-row: 1 / span 2; }', '.pane:nth-child(2) { grid-area: 1 / 2; }', '.pane:nth-child(3) { grid-area: 2 / 2; }', '.pane:nth-child(4) { grid-area: 2 / 1; }', ':is([data-n="5"], [data-n="6"]) .pane:nth-child(3) { grid-area: 1 / 3; }', ':is([data-n="5"], [data-n="6"]) .pane:nth-child(4) { grid-area: 2 / 3; }', '.pane:nth-child(5) { grid-area: 2 / 2; }', '.pane:nth-child(6) { grid-area: 1 / 4 / span 2; }', '\n#tv-panes { margin-right']) assert.ok(css.includes(rule), rule);
+  for (const rule of ['.pane:first-child { grid-area: 1 / 1; }', ':is([data-n="3"], [data-n="5"]) .pane:first-child { grid-row: 1 / span 2; }', '.pane:nth-child(2) { grid-area: 1 / 2; }', '.pane:nth-child(3) { grid-area: 2 / 2; }', '.pane:nth-child(4) { grid-area: 2 / 1; }', '[data-n="5"] .pane:nth-child(3) { grid-area: 1 / 3; }', '[data-n="5"] .pane:nth-child(4) { grid-area: 2 / 3; }', '.pane:nth-child(5) { grid-area: 2 / 2; }', '\n#tv-panes { margin-right']) assert.ok(css.includes(rule), rule);
 });
 
 test('말풍선: 칸이 빠지거나 옮겨지거나 잠기거나 창이 닫히면 눌러 둔 것도 닫는다 · 칸 단추에는 브라우저 말풍선(title)이 없고 이름만', async () => {
@@ -514,131 +514,131 @@ test('5칸에서 터미널 안 claude 가 켜지고 꺼져도 그 칸 자리 그
 });
 
 // ---------- 페이지 넘기기(32-term-pages.js) ----------
-const MANY = 'abcdefghijklm'.split(''), all = Object.fromEntries(MANY.map((k) => [k, {}]));
-const book = async (n, o = {}) => { const v = await screen({ sessions: all, split: MANY.slice(0, n), ...o }); await v.open(o.at ?? 'a'); return v; };
+const ELEVEN = 'abcdefghijk'.split(''), all = Object.fromEntries(ELEVEN.map((k) => [k, {}]));
+const book = async (n, o = {}) => { const v = await screen({ sessions: all, split: ELEVEN.slice(0, n), ...o }); await v.open(o.at ?? 'a'); return v; };
 const deckOf = (v) => plain(v.run('keysOf(deck)')).join(''), shown = (v) => [v.keys().join(''), v.$('#tv-page').textContent];
 const arrows = (v) => (v.$('#tv-prev').hidden ? '' : '⌃') + (v.$('#tv-next').hidden ? '' : '⌄');
 const turn = async (v, q) => { v.$(q).focus(); v.$(q).fire('click'); await settle(); };
 // 보낸 열기 · 닫기를 서버처럼 센다: 지금 열린 것과 한때 가장 많았던 수
 const count = (sent) => { const on = new Set(); let most = 0; for (const [kind, key] of sent) { if (kind === 'open') on.add(key); if (kind === 'close') on.delete(key); most = Math.max(most, on.size); } return [[...on].sort().join(''), most]; };
 
-test('페이지: 6칸이 차고 ＋ 로 더하면 다음 페이지가 생겨 그리로 — 앞 페이지는 보기만 끊는다 · 한 페이지면 화살표 · 숫자가 없다', async () => {
-  const v = await book(6);
-  assert.deepEqual([arrows(v), ...shown(v)], ['', 'abcdef', '']);
-  await v.take(); await v.add('g');
-  assert.deepEqual([...shown(v), deckOf(v), v.live(), v.n(), v.saved().join(''), v.doc.activeElement === v.term('g').x.area], ['g', '2/2', 'abcdefg', ['g'], 1, 'abcdefg', true]);
+test('페이지: 5칸이 차고 ＋ 로 더하면 다음 페이지가 생겨 그리로 — 앞 페이지는 보기만 끊는다 · 한 페이지면 화살표 · 숫자가 없다', async () => {
+  const v = await book(5);
+  assert.deepEqual([arrows(v), ...shown(v)], ['', 'abcde', '']);
+  await v.take(); await v.add('f');
+  assert.deepEqual([...shown(v), deckOf(v), v.live(), v.n(), v.saved().join(''), v.doc.activeElement === v.term('f').x.area], ['f', '2/2', 'abcdef', ['f'], 1, 'abcdef', true]);
   const sent = await v.take();
-  assert.deepEqual([sent.filter(([k]) => k === 'close').map(([, k]) => k).join(''), sent.at(-1), sent.length], ['abcdef', ['open', 'g'], 7]); // 닫기가 먼저 — 탭 하나에 6개를 넘지 않는다
+  assert.deepEqual([sent.filter(([k]) => k === 'close').map(([, k]) => k).join(''), sent.at(-1), sent.length], ['abcde', ['open', 'f'], 6]); // 닫기가 먼저 — 탭 하나에 5개를 넘지 않는다
   assert.equal(arrows(v), '⌃');
-  await turn(v, '#tv-prev'); await v.add('h'); // 앞 페이지에서 더해도 맨 뒤로
-  assert.deepEqual([...shown(v), deckOf(v)], ['gh', '2/2', 'abcdefgh']);
+  await turn(v, '#tv-prev'); await v.add('g'); // 앞 페이지에서 더해도 맨 뒤로
+  assert.deepEqual([...shown(v), deckOf(v)], ['fg', '2/2', 'abcdefg']);
 });
 
-test('화살표: 갈 수 있는 쪽만 보이고, 끝에 오면 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 6개를 넘지 않고 보는 페이지 것만 남는다', async () => {
-  const v = await book(13);
-  assert.deepEqual([...shown(v), arrows(v)], ['abcdef', '1/3', '⌄']);
+test('화살표: 갈 수 있는 쪽만 보이고, 끝에 오면 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 5개를 넘지 않고 보는 페이지 것만 남는다', async () => {
+  const v = await book(11);
+  assert.deepEqual([...shown(v), arrows(v)], ['abcde', '1/3', '⌄']);
   await turn(v, '#tv-next');
-  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-next')], ['ghijkl', '2/3', '⌃⌄', true]);
+  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-next')], ['fghij', '2/3', '⌃⌄', true]);
   await turn(v, '#tv-next');
-  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-prev')], ['m', '3/3', '⌃', true]);
+  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-prev')], ['k', '3/3', '⌃', true]);
   for (const q of ['#tv-prev', '#tv-prev', '#tv-next', '#tv-next', '#tv-prev', '#tv-prev', '#tv-next']) v.$(q).fire('click'); // 기다리지 않고
   await settle();
-  assert.deepEqual([...shown(v), v.live().join(''), count(await v.take())], ['ghijkl', '2/3', 'ghijkl', ['ghijkl', 6]]);
-  assert.equal(v.run('terms.size'), 6);
+  assert.deepEqual([...shown(v), v.live().join(''), count(await v.take())], ['fghij', '2/3', 'fghij', ['fghij', 5]]);
+  assert.equal(v.run('terms.size'), 5);
 });
 
 test('넘기는 움직임: ⌄ 는 앞 페이지가 위로 물러나고 새 페이지가 아래에서, ⌃ 는 반대 · 목록에서 가도 같다 · 빨리 넘겨도 앞 페이지의 모양은 하나까지, 끝나면 없다', async () => {
-  const v = await book(13);
+  const v = await book(11);
   const old = () => v.dlg.children.filter((e) => e.className === 'tv-old'), way = () => [old().length, old()[0]?.children.length, old()[0]?.moves[0].to.match(/-?\d+%/)[0], v.pane(0).el.moves.at(-1).from];
   v.doc.quick = false;
   await turn(v, '#tv-next');
-  assert.deepEqual([way(), old()[0].inert, v.dlg.children[0] === old()[0], v.live().join('')], [[1, 6, '-12%', 'translateY(320px)'], true, true, 'ghijkl']);
-  await turn(v, '#tv-prev'); assert.deepEqual(way(), [1, 6, '12%', 'translateY(-320px)']);
-  await v.open('m'); assert.deepEqual(way(), [1, 6, '-12%', 'translateY(320px)']);
+  assert.deepEqual([way(), old()[0].inert, v.dlg.children[0] === old()[0], v.live().join('')], [[1, 5, '-12%', 'translateY(320px)'], true, true, 'fghij']);
+  await turn(v, '#tv-prev'); assert.deepEqual(way(), [1, 5, '12%', 'translateY(-320px)']);
+  await v.open('k'); assert.deepEqual(way(), [1, 5, '-12%', 'translateY(320px)']);
   for (const q of ['#tv-prev', '#tv-prev', '#tv-next', '#tv-next', '#tv-prev']) { v.$(q).fire('click'); assert.equal(old().length, 1); }
   old()[0].moves[0].finish(); await settle();
   assert.equal(old().length, 0);
   v.shut(1); assert.equal(old().length, 0); // 같은 페이지 안의 일
   // 넘기는 중에 창을 닫거나 어느 세션을 잠그면 앞 페이지의 글자가 남지 않는다
-  await turn(v, '#tv-prev'); v.ctx.lock('h'); v.tell('session-shut', 'h'); assert.equal(old().length, 0);
+  await turn(v, '#tv-prev'); v.ctx.lock('g'); v.tell('session-shut', 'g'); assert.equal(old().length, 0);
   await turn(v, '#tv-next'); assert.equal(old().length, 1); v.dlg.close(); assert.equal(old().length, 0);
   // 좁은 화면이 넓어져 보던 칸이 남으면 페이지째 넘기는 것이 아니다
-  const n = await book(8, { at: 'h', narrow: true }); n.doc.quick = false; n.media.matches = false; n.media.change();
-  assert.deepEqual([...shown(n), n.dlg.children.some((e) => e.className === 'tv-old')], ['gh', '2/2', false]);
-  const w = await book(7); w.calm.matches = true; await turn(w, '#tv-next'); // 움직임 줄이기
-  assert.deepEqual([shown(w), w.dlg.children.some((e) => e.className === 'tv-old'), w.pane(0).el.moves], [['g', '2/2'], false, undefined]);
+  const n = await book(7, { at: 'g', narrow: true }); n.doc.quick = false; n.media.matches = false; n.media.change();
+  assert.deepEqual([...shown(n), n.dlg.children.some((e) => e.className === 'tv-old')], ['fg', '2/2', false]);
+  const w = await book(6); w.calm.matches = true; await turn(w, '#tv-next'); // 움직임 줄이기
+  assert.deepEqual([shown(w), w.dlg.children.some((e) => e.className === 'tv-old'), w.pane(0).el.moves], [['f', '2/2'], false, undefined]);
 });
 
 test('마우스로 넘기면 키보드는 새 페이지의 누른 칸으로 — 이어 친 글자가 앞 페이지로 가지 않는다', async () => {
-  const v = await book(8);
+  const v = await book(7);
   const a = v.term('a'); await v.take();
   v.$('#tv-next').focus(); v.$('#tv-next').fire('click', { detail: 1 });
-  assert.equal(v.doc.activeElement, v.term('g').x.area);
-  a.x.type('x'); v.term('g').x.type('y'); await settle();
-  assert.deepEqual((await v.take()).filter(([k]) => k === 'input'), [['input', 'g', 'y']]);
+  assert.equal(v.doc.activeElement, v.term('f').x.area);
+  a.x.type('x'); v.term('f').x.type('y'); await settle();
+  assert.deepEqual((await v.take()).filter(([k]) => k === 'input'), [['input', 'f', 'y']]);
 });
 
 test('목록 · 알림에서 다른 페이지의 세션을 누르면 그 페이지로 가서 그 칸을 고른다 · 고르는 창엔 다른 페이지 것도 빠진다 · 목록은 모두 열린 것으로', async () => {
-  const v = await book(8);
-  await v.open('h');
-  assert.deepEqual([...shown(v), v.at(), v.doc.activeElement === v.term('h').x.area, deckOf(v)], ['gh', '2/2', 1, true, 'abcdefgh']);
+  const v = await book(7);
+  await v.open('g');
+  assert.deepEqual([...shown(v), v.at(), v.doc.activeElement === v.term('g').x.area, deckOf(v)], ['fg', '2/2', 1, true, 'abcdefg']);
   await v.open('c');
-  assert.deepEqual([...shown(v), v.at()], ['abcdef', '1/2', 2]);
+  assert.deepEqual([...shown(v), v.at()], ['abcde', '1/2', 2]);
   v.plus();
-  assert.deepEqual([v.list().join(''), plain(v.run('termSeen.keys')).join('')], ['ijklm', 'abcdefgh']);
+  assert.deepEqual([v.list().join(''), plain(v.run('termSeen.keys')).join('')], ['hijk', 'abcdefg']);
 });
 
 test('닫거나 끝나면 뒤 페이지 것이 당겨 온다 — 다른 페이지에서 끝나도 · 빈 페이지는 없어진다', async () => {
-  const v = await book(8);
+  const v = await book(7);
   await v.take(); v.shut(1);
-  assert.deepEqual([...shown(v), v.n(), await v.take()], ['acdefg', '1/2', 6, [['close', 'b'], ['open', 'g']]]);
-  v.run("state.sessions.find((s) => s.key === 'h').status = 'ended'"); v.tell('live-state');
-  assert.deepEqual([...shown(v), deckOf(v), v.saved().join(''), await v.take()], ['acdefg', '', 'acdefg', 'acdefg', []]);
-  const w = await book(7, { at: 'g' });
+  assert.deepEqual([...shown(v), v.n(), await v.take()], ['acdef', '1/2', 5, [['close', 'b'], ['open', 'f']]]);
+  v.run("state.sessions.find((s) => s.key === 'g').status = 'ended'"); v.tell('live-state');
+  assert.deepEqual([...shown(v), deckOf(v), v.saved().join(''), await v.take()], ['acdef', '', 'acdef', 'acdef', []]);
+  const w = await book(6, { at: 'f' });
   w.shut(0);
-  assert.deepEqual([...shown(w), w.n(), w.dlg.open], ['abcdef', '', 6, true]);
+  assert.deepEqual([...shown(w), w.n(), w.dlg.open], ['abcde', '', 5, true]);
 });
 
 test('다시 열기: 차례와 보던 페이지 — 기억에 없는 세션은 보던 페이지의 누른 칸 자리로 · 사라진 페이지면 마지막으로', async () => {
-  const v = await book(13, { at: 'h' });
-  assert.deepEqual([v.saved().join(''), v.run('pref.termPage')], ['abcdefghijklm', 1]);
-  for (const [n, page, want] of [[12, 1, ['mhijkl', '2/2']], [3, 4, ['abm', '']]]) assert.deepEqual(shown(await book(n, { page, at: 'm' })), want);
+  const v = await book(11, { at: 'h' });
+  assert.deepEqual([v.saved().join(''), v.run('pref.termPage')], ['abcdefghijk', 1]);
+  for (const [n, page, want] of [[10, 1, ['kghij', '2/2']], [3, 4, ['abk', '']]]) assert.deepEqual(shown(await book(n, { page, at: 'k' })), want);
 });
 
 test('다른 페이지의 터미널에서 claude 가 켜지고 꺼져도 자리 그대로, 보는 페이지는 다시 연결하지 않는다 · 그 터미널이 끝나면 뺀다', async () => {
-  const v = await book(8, { sessions: { ...all, h: { tool: 'term', term: { id: 'x' } } } });
+  const v = await book(7, { sessions: { ...all, g: { tool: 'term', term: { id: 'x' } } } });
   await v.take();
-  for (const [from, to] of [['h', 'n'], ['n', 'h']]) {
+  for (const [from, to] of [['g', 'n'], ['n', 'g']]) {
     v.run(`state.sessions.find((x) => x.key === '${from}').key = '${to}'`); v.tell('live-state');
-    assert.deepEqual([deckOf(v), v.saved().join(''), await v.take()], [`abcdefg${to}`, `abcdefg${to}`, []]);
+    assert.deepEqual([deckOf(v), v.saved().join(''), await v.take()], [`abcdef${to}`, `abcdef${to}`, []]);
   }
-  v.run("state.sessions = state.sessions.filter((s) => s.key !== 'h')"); v.tell('live-state');
-  assert.deepEqual([deckOf(v), await v.take()], ['abcdefg', []]);
+  v.run("state.sessions = state.sessions.filter((s) => s.key !== 'g')"); v.tell('live-state');
+  assert.deepEqual([deckOf(v), await v.take()], ['abcdef', []]);
 });
 
 test('잠긴 세션은 다른 페이지에서도 같다: 누르면 비밀번호부터, 풀리면 그 페이지로 · 2쪽에 하나뿐인 칸이 잠겨도 창은 닫지 않는다 · 「모두 닫기」가 있다', async () => {
-  const v = await book(7, { sessions: { ...all, g: LOCKED } });
-  await v.open('g');
-  assert.deepEqual([v.did.at(-1), ...shown(v)], [['password', 'g'], 'abcdef', '1/2']);
-  v.run("Object.assign(state.sessions.find((s) => s.key === 'g'), { locked: false, tmux: { target: '%1' } })"); await v.open('g');
-  assert.deepEqual([...shown(v), v.live()], ['g', '2/2', ['g']]);
+  const v = await book(6, { sessions: { ...all, f: LOCKED } });
+  await v.open('f');
+  assert.deepEqual([v.did.at(-1), ...shown(v)], [['password', 'f'], 'abcde', '1/2']);
+  v.run("Object.assign(state.sessions.find((s) => s.key === 'f'), { locked: false, tmux: { target: '%1' } })"); await v.open('f');
+  assert.deepEqual([...shown(v), v.live()], ['f', '2/2', ['f']]);
   v.more(0); assert.equal(v.$('#close-all').hidden, false);
-  v.ctx.lock('g'); v.tell('session-shut', 'g');
-  assert.deepEqual([v.dlg.open, v.keys(), v.live()], [true, ['g'], [null]]);
+  v.ctx.lock('f'); v.tell('session-shut', 'f');
+  assert.deepEqual([v.dlg.open, v.keys(), v.live()], [true, ['f'], [null]]);
   // 다른 탭에서 잠가 서버가 끊은 때도
-  const w = await book(7, { at: 'g' });
-  w.ctx.lock('g'); w.tell('live-term', { key: 'g', t: 'end', why: 'locked' }); await settle();
-  assert.deepEqual([w.dlg.open, w.keys(), w.live()], [true, ['g'], [null]]);
+  const w = await book(6, { at: 'f' });
+  w.ctx.lock('f'); w.tell('live-term', { key: 'f', t: 'end', why: 'locked' }); await settle();
+  assert.deepEqual([w.dlg.open, w.keys(), w.live()], [true, ['f'], [null]]);
 });
 
 test('끌기 · 길게 보기는 그 페이지 안에서만 맞바꾼다 · 좁은 화면은 한 칸에 화살표 없음, 넓어지면 그 세션의 페이지로', async () => {
-  const v = await book(12, { at: 'h' });
+  const v = await book(10, { at: 'g' });
   v.more(2); v.$('#make-tall').fire('click');
-  assert.deepEqual([...shown(v), deckOf(v)], ['ihgjkl', '2/2', 'abcdefihgjkl']);
+  assert.deepEqual([...shown(v), deckOf(v)], ['hgfij', '2/2', 'abcdehgfij']);
   v.media.matches = true; v.media.change();
-  assert.deepEqual([...shown(v), arrows(v), v.saved().join('')], ['i', '', '', 'abcdefihgjkl']);
+  assert.deepEqual([...shown(v), arrows(v), v.saved().join('')], ['h', '', '', 'abcdehgfij']);
   v.media.matches = false; v.media.change();
-  assert.deepEqual([...shown(v), v.at()], ['ihgjkl', '2/2', 0]);
+  assert.deepEqual([...shown(v), v.at()], ['hgfij', '2/2', 0]);
 });
 
 test('화면의 칸 수와 서버가 탭 하나에 허락하는 터미널 수는 같다', async () => {
@@ -684,7 +684,7 @@ test('끄는 중에 칸이 빠지거나 잠기거나 창이 닫히면 끌기를 
   assert.deepEqual([v.keys(), v.run('drag'), v.saved()], [[], null, ['b', 'a', 'd']]);
 });
 
-test('길게 보기: 3 · 5 · 6칸일 때 긴 자리가 아닌 칸의 ⋯ 에만 — 첫 칸과 맞바꾼다', async () => {
+test('길게 보기: 3 · 5칸일 때 긴 자리가 아닌 칸의 ⋯ 에만 — 첫 칸과 맞바꾼다', async () => {
   const [v] = await four(['a', 'b', 'c']);
   const shown = (i) => { v.pane(i).el.fire('pointerdown'); v.$('#more-btn').fire('click'); return !v.$('#make-tall').hidden; };
   assert.deepEqual([shown(0), shown(1), shown(2)], [false, true, true]);
@@ -696,8 +696,6 @@ test('길게 보기: 3 · 5 · 6칸일 때 긴 자리가 아닌 칸의 ⋯ 에�
   assert.deepEqual([0, 1, 2, 3, 4].map(shown), [false, true, true, true, true]);
   v.$('#make-tall').fire('click');
   assert.deepEqual([v.keys(), v.at(), v.saved(), await v.take()], [['e', 'b', 'a', 'd', 'c'], 0, ['e', 'b', 'a', 'd', 'c'], []]);
-  await v.add('f');
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(shown), [false, true, true, true, true, false]); // 6칸은 양 끝이 모두 길다
 });
 
 test('Shift + Enter 는 Option + Enter 처럼 ESC CR 한 번 — 조합하던 글이 먼저 가고, Enter · 다른 조합 · 붙여넣은 글은 그대로', async () => {
@@ -755,53 +753,51 @@ test('터미널에서 claude 를 켜면 그 칸이 claude 세션으로, 끝나�
 });
 
 // ---------- 칸 너비(33-term-width.js) ----------
-const six = async (width, o = {}) => { const v = await screen({ sessions: all, split: MANY.slice(0, o.n ?? 6) }); v.run(`pref.termWidth = ${JSON.stringify(width)}`); v.doc.wide = o.wide ?? 1836; await v.open('a'); await v.take(); v.ctx.fits = 0; return v; };
+const wide = async (width, o = {}) => { const v = await screen({ sessions: all, split: ELEVEN.slice(0, o.n ?? 5) }); v.run(`pref.termWidth = ${JSON.stringify(width)}`); v.doc.wide = o.wide ?? 1836; await v.open('a'); await v.take(); v.ctx.fits = 0; return v; };
 const cols = (v) => plain(v.run('colsNow()')).map(Math.round), gapOf = (v, i) => v.run(`tvGaps[${i}]`);
 const pullBy = (v, i, ...xs) => { const g = gapOf(v, i); g.fire('pointerdown', { button: 0, isPrimary: true, pointerId: 1, clientX: 500 }); for (const x of xs) g.fire('pointermove', { pointerId: 1, clientX: 500 + x }); return () => g.fire('pointerup', { pointerId: 1 }); };
 
-test('처음 너비: 6칸은 양옆이 좁고 가운데 둘이 넓다(가운데는 5칸의 칸과 비슷) · 최소 너비 밑으로는 줄지 않고, 그럴 자리도 없으면 똑같이 — 어느 폭에서도 넘치지 않는다', async () => {
-  const v = await six();
-  assert.deepEqual(cols(v), [300, 600, 600, 300]);
-  const five = await six(undefined, { n: 5 }); assert.deepEqual(cols(five), [604, 604, 604]);
-  for (const [wide, want] of [[1236, [240, 360, 360, 240]], [996, [240, 240, 240, 240]], [636, [150, 150, 150, 150]]]) { v.doc.wide = wide; assert.deepEqual(cols(v), want); }
-  const pulled = await six({ 6: [0.6, 0.1, 0.2, 0.1] });
-  for (const wide of [1836, 1100, 700]) { pulled.doc.wide = wide; const c = pulled.run('colsNow()'); assert.ok(Math.abs(c.reduce((a, b) => a + b) + 36 - wide) < 1 && Math.min(...c) >= Math.min(240, (wide - 36) / 4) - 1e-6, String(c)); }
+test('처음 너비: 열마다 같다 · 바꾼 너비도 최소 너비 밑으로는 줄지 않고, 그럴 자리도 없으면 똑같이 — 어느 폭에서도 넘치지 않는다', async () => {
+  const v = await wide(); assert.deepEqual(cols(v), [604, 604, 604]);
+  const pulled = await wide({ 5: [0.7, 0.1, 0.2] });
+  for (const [w, want] of [[1836, [1223, 240, 349]], [924, [420, 240, 240]], [636, [204, 204, 204]]]) { pulled.doc.wide = w; assert.deepEqual(cols(pulled), want); assert.equal(want.reduce((a, b) => a + b) + 24, w); }
 });
 
 test('틈: 두 열 이상이면 열 사이마다 하나 — 1칸이면 없고, 페이지가 바뀌면 그 페이지의 칸 수대로', async () => {
   const on = (v) => plain(v.run('tvGaps.filter((g) => !g.hidden).length'));
-  for (const [n, want] of [[1, 0], [2, 1], [3, 1], [4, 1], [5, 2], [6, 3]]) assert.equal(on(await six(undefined, { n })), want, String(n));
-  const v = await book(7); await turn(v, '#tv-next'); assert.equal(on(v), 0);
+  for (const [n, want] of [[1, 0], [2, 1], [3, 1], [4, 1], [5, 2]]) assert.equal(on(await wide(undefined, { n })), want, String(n));
+  const v = await book(6); await turn(v, '#tv-next'); assert.equal(on(v), 0);
 });
 
 test('끌기: 그 틈의 두 열만 주고받고, tmux 크기는 손을 뗄 때 너비가 바뀐 칸만 한 번 · 기억은 그 칸 수에만', async () => {
-  const v = await six();
+  const v = await wide();
   const drop = pullBy(v, 0, 20, 60, 100);
-  assert.deepEqual([cols(v), v.ctx.fits, v.run('pref.termWidth')], [[400, 500, 600, 300], 0, undefined]);
+  assert.deepEqual([cols(v), v.ctx.fits, v.run('pref.termWidth')], [[704, 504, 604], 0, undefined]);
   drop(); gapOf(v, 0).fire('lostpointercapture', { pointerId: 1 });
-  assert.deepEqual([cols(v), v.ctx.fits, plain(v.run('pref.termWidth'))], [[400, 500, 600, 300], 3, { 6: [0.2222, 0.2778, 0.3333, 0.1667] }]); // a · b · e
+  assert.deepEqual([cols(v), v.ctx.fits, plain(v.run('pref.termWidth'))], [[704, 504, 604], 3, { 5: [0.3885, 0.2781, 0.3333] }]); // a · b · e
   v.ctx.fits = 0; pullBy(v, 0, 0)(); assert.equal(v.ctx.fits, 0); // 누르기만
-  v.shut(5); assert.deepEqual(cols(v), [604, 604, 604]);
-  await v.add('f'); assert.deepEqual(cols(v), [400, 500, 600, 300]);
-  pullBy(v, 1, -900)(); assert.deepEqual(cols(v), [400, 240, 860, 300]); // 최소 너비에서 멈춘다
-  const tight = await six(undefined, { wide: 636 }); pullBy(tight, 0, 80)(); assert.deepEqual([cols(tight), tight.ctx.fits, tight.run('pref.termWidth')], [[150, 150, 150, 150], 0, undefined]);
+  v.shut(4); assert.deepEqual(cols(v), [912, 912]);
+  await v.add('e'); assert.deepEqual(cols(v), [704, 504, 604]);
+  pullBy(v, 1, -900)(); assert.deepEqual(cols(v), [704, 240, 868]); // 최소 너비에서 멈춘다
+  for (const n of [2, 3, 4]) { const w = await wide(undefined, { n }); pullBy(w, 0, 88)(); assert.deepEqual([cols(w), Object.keys(w.run('pref.termWidth'))], [[1000, 824], [String(n)]]); }
+  const tight = await wide(undefined, { wide: 636 }); pullBy(tight, 0, 80)(); assert.deepEqual([cols(tight), tight.ctx.fits, tight.run('pref.termWidth')], [[204, 204, 204], 0, undefined]);
 });
 
 test('두 번 누르면 처음 너비로 · 끄는 중의 Esc 는 되돌리고 터미널로 가지 않는다 · 칸이 바뀌면 거기까지', async () => {
-  const v = await six({ 6: [0.25, 0.25, 0.25, 0.25], 2: [0.3, 0.7] }), key = (e = {}) => { let eaten = false; v.tell2('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() { eaten = true; }, ...e }); return eaten; };
-  assert.deepEqual(cols(v), [450, 450, 450, 450]);
+  const v = await wide({ 5: [0.5, 0.25, 0.25], 2: [0.3, 0.7] }), key = (e = {}) => { let eaten = false; v.tell2('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() { eaten = true; }, ...e }); return eaten; };
+  assert.deepEqual(cols(v), [906, 453, 453]);
   pullBy(v, 0, 50); assert.equal(key(), true);
-  assert.deepEqual([cols(v), v.ctx.fits, key({ repeat: true }), key()], [[450, 450, 450, 450], 0, true, false]);
+  assert.deepEqual([cols(v), v.ctx.fits, key({ repeat: true }), key()], [[906, 453, 453], 0, true, false]);
   gapOf(v, 1).fire('dblclick');
-  assert.deepEqual([cols(v), v.ctx.fits, plain(v.run('pref.termWidth'))], [[300, 600, 600, 300], 6, { 2: [0.3, 0.7] }]);
-  pullBy(v, 0, 60); v.shut(5); assert.deepEqual([v.run('pull'), cols(v), plain(v.run('pref.termWidth[6]')).length], [null, [604, 604, 604], 4]);
+  assert.deepEqual([cols(v), v.ctx.fits, plain(v.run('pref.termWidth'))], [[604, 604, 604], 5, { 2: [0.3, 0.7] }]);
+  pullBy(v, 0, 60); v.shut(4); assert.deepEqual([v.run('pull'), cols(v), plain(v.run('pref.termWidth[5]')).length], [null, [912, 912], 3]);
 });
 
 test('키보드: 틈에 초점을 두고 ← → 로 — 꾹 눌러도 크기는 뗄 때 한 번 · 왼쪽 열의 몫을 읽어 준다', async () => {
-  const v = await six(), g = gapOf(v, 0);
-  assert.deepEqual([g.tabIndex, g.attrs.role, g.attrs['aria-orientation'], g.attrs['aria-valuenow']], [0, 'separator', 'vertical', 33]);
+  const v = await wide(), g = gapOf(v, 0);
+  assert.deepEqual([g.tabIndex, g.attrs.role, g.attrs['aria-orientation'], g.attrs['aria-valuenow']], [0, 'separator', 'vertical', 50]);
   for (let i = 0; i < 3; i += 1) g.fire('keydown', { key: 'ArrowRight' });
-  assert.deepEqual([cols(v), v.ctx.fits], [[348, 552, 600, 300], 0]);
-  g.fire('keyup'); assert.deepEqual([v.ctx.fits, g.attrs['aria-valuenow']], [3, 39]);
-  g.fire('keydown', { key: 'ArrowLeft' }); g.fire('blur'); assert.deepEqual([cols(v), v.ctx.fits], [[332, 568, 600, 300], 6]);
+  assert.deepEqual([cols(v), v.ctx.fits], [[652, 556, 604], 0]);
+  g.fire('keyup'); assert.deepEqual([v.ctx.fits, g.attrs['aria-valuenow']], [3, 54]);
+  g.fire('keydown', { key: 'ArrowLeft' }); g.fire('blur'); assert.deepEqual([cols(v), v.ctx.fits], [[636, 572, 604], 6]);
 });

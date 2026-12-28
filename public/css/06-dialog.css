@@ -24,10 +24,10 @@ dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2
 /* 터미널 창의 칸(29-term-split.js): 창 틀은 비워 두고 칸 하나하나가 창 모양 — 사이 틈으로는 뒤의 흐린 바탕(::backdrop)이 보인다. ＋ 자리만큼 오른쪽을 비운다 */
 #term-view { padding: 0; border: none; background: none; box-shadow: none; overflow: visible; }
 #tv-panes { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--sp-3); }
-/* 시계 방향: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래로(1 2 / 4 3), 5칸은 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4), 6번째는 오른쪽 끝 두 줄(1 2 3 6 / 1 5 4 6). 열 너비는 paneGrid */
-.pane:first-child { grid-area: 1 / 1; } :is([data-n="3"], [data-n="5"], [data-n="6"]) .pane:first-child { grid-row: 1 / span 2; }
+/* 시계 방향: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래로(1 2 / 4 3), 5칸은 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4). 열 너비는 paneGrid */
+.pane:first-child { grid-area: 1 / 1; } :is([data-n="3"], [data-n="5"]) .pane:first-child { grid-row: 1 / span 2; }
 .pane:nth-child(2) { grid-area: 1 / 2; } .pane:nth-child(3) { grid-area: 2 / 2; } .pane:nth-child(4) { grid-area: 2 / 1; }
-:is([data-n="5"], [data-n="6"]) .pane:nth-child(3) { grid-area: 1 / 3; } :is([data-n="5"], [data-n="6"]) .pane:nth-child(4) { grid-area: 2 / 3; } .pane:nth-child(5) { grid-area: 2 / 2; } .pane:nth-child(6) { grid-area: 1 / 4 / span 2; }
+[data-n="5"] .pane:nth-child(3) { grid-area: 1 / 3; } [data-n="5"] .pane:nth-child(4) { grid-area: 2 / 3; } .pane:nth-child(5) { grid-area: 2 / 2; }
 /* 칸 사이의 세로 틈(33-term-width.js): 끌어서 너비 조정 — 올리거나 끌거나 초점이 오면 가운데 줄이 보인다 */
 .tv-gap { grid-row: 1 / span 2; width: var(--sp-3); margin-left: calc(-1 * var(--sp-3)); cursor: col-resize; touch-action: none; outline: none; background: linear-gradient(var(--accent-2), var(--accent-2)) center / 2px 100% no-repeat; opacity: 0; }
 [data-n="2"] .tv-gap { grid-row: 1; } .tv-gap:is(:hover, :focus-visible, .on) { opacity: 1; }
