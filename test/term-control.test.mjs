@@ -33,7 +33,7 @@ const servers = []; // 시험이 중간에 실패해도 닫는다 — 안 그러
 afterEach(async () => { for (const v of servers.splice(0)) { v.closeAllConnections(); v.close(); } if (!skip && !await until(() => !clients().length, 2000)) for (const pid of clients()) process.kill(Number(pid)); });
 after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
 // 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
-const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
+const { openControl, createParser, unescape, snapshot, dropNames } = await import('../lib/term-control.mjs');
 const { inLine } = await import('../lib/tmux.mjs');
 const { createTermApi, MAX_SESSIONS, MAX_TERMS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
 
@@ -70,6 +70,27 @@ test('지난 줄의 색: 지금 켜진 것만 다음 줄로 잇는다 — 줄이
   assert.ok(big < 2000 * 40, `${big}`);
 });
 
+test('창 이름 바꾸기(ESC k 이름 ESC \\)만 걷어낸다: 어디서 잘려 와도 · 잇달아 와도 · 한글 이름도, 다른 신호와 한글은 그대로', () => {
+  const run = (...parts) => { const f = dropNames(); return Buffer.concat(parts.map((p) => f(Buffer.from(p)))).toString(); };
+  const name = (s) => `\x1bk${s}\x1b\\`;
+  for (const [src, want] of [
+    [`${name('cd')}DONE`, 'DONE'],
+    [`가${name('ls')}${name('한글 이름')}나`, '가나'],
+    [`\x1b]2;제목\x1b\\${name('')}\x1b[31mk빨강\x1b[0m\x1b(Bk`, '\x1b]2;제목\x1b\\\x1b[31mk빨강\x1b[0m\x1b(Bk'],
+    ['\x1bkcd\x1b[1m굵게', '\x1b[1m굵게'], // 끝 표시 없이 다른 신호가 오면 그 신호부터 살린다
+    ['\x1b\x1bkcd\x1b\\끝', '\x1b끝'],
+    ['\x1bkcd\r\n다음 줄', '\r\n다음 줄'],
+    ['\x1bkcd\x18다음', '다음'],
+  ]) {
+    const b = Buffer.from(src);
+    assert.equal(run(b), want);
+    for (let i = 0; i <= b.length; i += 1) assert.equal(run(b.subarray(0, i), b.subarray(i)), want, `${JSON.stringify(src)} 를 ${i} 에서 자름`);
+    assert.equal(run(...[...b].map((x) => [x])), want, '한 바이트씩');
+  }
+  const long = run(`\x1bk${'가'.repeat(5000)}끝`); // 끝이 없으면 한도에서 그만둔다
+  assert.ok(long.endsWith('가끝') && long.length > 4600 && !long.includes('\ufffd'));
+});
+
 const textOf = (msgs) => Buffer.concat(msgs.filter((m) => m.d).map((m) => Buffer.from(m.d, 'base64'))).toString();
 
 test('붙는 순간 쏟아지는 출력: 처음 화면과 그 뒤 출력 사이에 빠진 줄도 겹친 줄도 없다', { skip }, async () => {
@@ -86,6 +107,20 @@ test('붙는 순간 쏟아지는 출력: 처음 화면과 그 뒤 출력 사이�
     await ctl.close();
     assert.ok(alive(pane));
   }
+});
+
+test('zsh 꾸밈의 창 이름이 화면에 찍히지 않는다 · 이름을 보내는 도중에 열어도', { skip }, async () => {
+  const pane = session(`stty -echo; printf 'A\\033k이름'; read x; printf '중간\\033\\\\B\\033kcd\\033\\\\C'; exec cat`);
+  await until(() => T('capture-pane', '-p', '-t', pane).startsWith('A'));
+  const c = await openControl({ target: target(pane), env });
+  const got = [];
+  c.add((m) => got.push(m));
+  await until(() => got.length);
+  c.keys('\r');
+  await until(() => textOf(got).includes('C'));
+  assert.doesNotMatch(textOf(got), /이름|중간|cd|\x1bk/);
+  assert.match(textOf(got), /A[^]*B[^]*C/);
+  await c.close();
 });
 
 test('입력은 글자 그대로: 따옴표 · 세미콜론 · 줄바꿈 · 한글 · tmux 명령처럼 생긴 글 — 명령으로 새지 않는다', { skip }, async () => {
