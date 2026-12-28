@@ -511,24 +511,24 @@ const count = (sent) => { const on = new Set(); let most = 0; for (const [kind, 
 
 test('페이지: 5칸이 차고 ＋ 로 더하면 다음 페이지가 생겨 그리로 — 앞 페이지는 보기만 끊는다 · 한 페이지면 화살표 · 숫자가 없다', async () => {
   const v = await book(5);
-  assert.deepEqual([v.$('#tv-up').hidden, v.$('#tv-down').hidden, ...shown(v)], [true, true, 'abcde', '']);
+  assert.deepEqual([v.$('#tv-nav').hidden, ...shown(v)], [true, 'abcde', '']);
   await v.take(); await v.add('f');
   assert.deepEqual([...shown(v), deckOf(v), v.live(), v.n(), v.saved().join(''), v.doc.activeElement === v.term('f').x.area], ['f', '2/2', 'abcdef', ['f'], 1, 'abcdef', true]);
   const sent = await v.take();
   assert.deepEqual([sent.filter(([k]) => k === 'close').map(([, k]) => k).join(''), sent.at(-1), sent.length], ['abcde', ['open', 'f'], 6]); // 닫기가 먼저 — 탭 하나에 5개를 넘지 않는다
-  assert.deepEqual([v.$('#tv-up').hidden, v.$('#tv-up').disabled, v.$('#tv-down').hidden, v.$('#tv-down').disabled], [false, false, false, true]);
-  await turn(v, '#tv-up'); await v.add('g'); // 앞 페이지에서 더해도 맨 뒤로
+  assert.deepEqual([v.$('#tv-nav').hidden, v.$('#tv-prev').disabled, v.$('#tv-next').disabled], [false, false, true]);
+  await turn(v, '#tv-prev'); await v.add('g'); // 앞 페이지에서 더해도 맨 뒤로
   assert.deepEqual([...shown(v), deckOf(v)], ['fg', '2/2', 'abcdefg']);
 });
 
 test('화살표: 끝에서는 꺼지고 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 5개를 넘지 않고 보는 페이지 것만 남는다', async () => {
   const v = await book(11);
-  assert.deepEqual([...shown(v), v.$('#tv-up').disabled, v.$('#tv-down').disabled], ['abcde', '1/3', true, false]);
-  await turn(v, '#tv-down');
-  assert.deepEqual([...shown(v), v.doc.activeElement === v.$('#tv-down')], ['fghij', '2/3', true]);
-  await turn(v, '#tv-down');
-  assert.deepEqual([...shown(v), v.$('#tv-down').disabled, v.doc.activeElement === v.$('#tv-up')], ['k', '3/3', true, true]);
-  for (const q of ['#tv-up', '#tv-up', '#tv-down', '#tv-down', '#tv-up', '#tv-up', '#tv-down']) v.$(q).fire('click'); // 기다리지 않고
+  assert.deepEqual([...shown(v), v.$('#tv-prev').disabled, v.$('#tv-next').disabled], ['abcde', '1/3', true, false]);
+  await turn(v, '#tv-next');
+  assert.deepEqual([...shown(v), v.doc.activeElement === v.$('#tv-next')], ['fghij', '2/3', true]);
+  await turn(v, '#tv-next');
+  assert.deepEqual([...shown(v), v.$('#tv-next').disabled, v.doc.activeElement === v.$('#tv-prev')], ['k', '3/3', true, true]);
+  for (const q of ['#tv-prev', '#tv-prev', '#tv-next', '#tv-next', '#tv-prev', '#tv-prev', '#tv-next']) v.$(q).fire('click'); // 기다리지 않고
   await settle();
   assert.deepEqual([...shown(v), v.live().join(''), count(await v.take())], ['fghij', '2/3', 'fghij', ['fghij', 5]]);
   assert.equal(v.run('terms.size'), 5);
@@ -592,7 +592,7 @@ test('끌기 · 길게 보기는 그 페이지 안에서만 맞바꾼다 · 좁�
   v.more(2); v.$('#make-tall').fire('click');
   assert.deepEqual([...shown(v), deckOf(v)], ['hgfij', '2/2', 'abcdehgfij']);
   v.media.matches = true; v.media.change();
-  assert.deepEqual([...shown(v), v.$('#tv-down').hidden, v.saved().join('')], ['h', '', true, 'abcdehgfij']);
+  assert.deepEqual([...shown(v), v.$('#tv-nav').hidden, v.saved().join('')], ['h', '', true, 'abcdehgfij']);
   v.media.matches = false; v.media.change();
   assert.deepEqual([...shown(v), v.at()], ['hgfij', '2/2', 0]);
 });

@@ -60,11 +60,14 @@ test('바깥 누름이 아닌 것: 안에서 끌어 밖에서 놓기 · 밖에�
   assert.equal(d.open, false);
 });
 
-test('터미널 창의 바깥은 칸들의 네모로 본다: ＋ 둘레의 빈 곳은 바깥, 칸 사이 틈은 아니다', () => {
+test('터미널 창의 바깥은 칸들의 네모로 본다: ＋ 둘레 · 아래 띠의 빈 곳은 바깥, 칸 사이 틈 · 페이지 화살표는 아니다', () => {
   const box = { closest: (sel) => (sel === 'dialog.modal' ? d : null), getBoundingClientRect: () => ({ left: 100, right: 460, top: 100, bottom: 400 }) }, d = opened(box);
   press(at(box, 280, 200)); // 틈은 #tv-panes 를 누른 것
+  press(at(inside(d), 280, 415)); // 아래 띠의 화살표(꺼진 것도) · 숫자는 창이 아니라 그것을 누른 것
   assert.equal(d.open, true);
   press(at(d, 480, 150));
+  assert.equal(d.open, false);
+  d.open = true; press(at(d, 200, 415));
   assert.equal(d.open, false);
 });
 
