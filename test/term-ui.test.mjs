@@ -115,6 +115,17 @@ test('붙여넣기: 파일은 올린 뒤 경로로 · 뒤에 친 키는 기다�
   paste('', a); await settle();
   assert.deepEqual(finish, []);
 });
+test('열리기 전에 친 글자: 버리지 않고 열린 뒤에 한 번에 보내고, 그 사이 닫으면 버린다', async () => {
+  const sent = [], settle = () => new Promise((r) => setTimeout(r, 5));
+  Object.assign(ctx, { apiFetch: async (p, { body }) => { sent.push(JSON.parse(body).d); return { ok: true }; } });
+  const start = () => { run('terms.clear()'); put('k'); ctx.opened = new Promise((r) => { ctx.done = r; }); run("terms.get('k').opened = opened"); for (const d of 'abc') run(`termSend(terms.get('k'), '${d}')`); };
+  start(); await settle();
+  assert.deepEqual(sent, []);
+  ctx.done(); await settle();
+  assert.deepEqual(sent.splice(0), ['abc']);
+  start(); run("terms.delete('k')"); ctx.done(); await settle();
+  assert.deepEqual(sent, []);
+});
 test('한글 글꼴: 깔린 것만(받아 오지 않음) · 한글 범위만 112% 로 · 글꼴이 준비된 뒤에 터미널을 연다', () => {
   const css = readFileSync(new URL('../public/css/06-dialog.css', import.meta.url), 'utf8');
   const faces = css.match(/@font-face \{[^}]*'Term Hangul'[^}]*\}/g) ?? [];

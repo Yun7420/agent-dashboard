@@ -61,7 +61,7 @@ function termStart(key, { body, note, over }) {
   x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; me.newline = e.key === 'Enter' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey; return true; });
   // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다) · 작업 중의 Esc 는 두 번(27-term-esc.js)
   x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d === '\r' && me.newline ? '\x1b\r' : d); });
-  termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
+  me.opened = termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
   return me;
 }
 // 보기만 끊는다(tmux 세션은 그대로). 그린 글자 · 지난 줄 · 못 보낸 입력까지 버린다
@@ -132,6 +132,7 @@ async function termSend(me, d, paste) {
   if (me.sending) return;
   me.sending = true;
   try {
+    await me.opened; // 열리기 전에 친 글자는 서버가 받지 않는다 — 넘기거나 연 뒤 바로 친 것을 잃지 않게
     while (termOn(me) && me.queue.length) {
       const next = me.queue.shift(), d = await next.d; // 올리는 중인 파일이면 경로가 올 때까지 — 뒤에 친 Enter 가 앞지르지 않게
       if (!termOn(me)) break; // 그 사이 닫거나 다른 세션으로 바꿨으면 버린다
