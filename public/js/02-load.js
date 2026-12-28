@@ -8,7 +8,8 @@ function renderLoad(el, s) {
   const n = nodeLoad(s);
   el.hidden = !n;
   if (!n) return;
-  setHtml(el, ['cpu', 'mem'].map((k) => `<span class="${n.hot === k ? 'hot' : ''}">${k === 'mem' ? t('Memory') : 'CPU'} ${n[k]}</span>`).join(' · '));
+  const part = (k, name) => `<span class="${n.hot === k ? 'hot' : ''}">${name} ${n[k]}</span>`;
+  setHtml(el, `${part('cpu', 'CPU')} <span>· ${part('mem', t('Memory'))}</span>`); // 가운뎃점은 메모리와 한 덩어리 — 좁아서 메모리가 가려지면 같이 가려진다
   const l = s.load, top = l.top ? ` · ${t('heaviest child')} ${l.top.name}${l.top.cpu != null ? `(${l.top.cpu}%)` : ''}` : '';
   el.dataset.tip = `${t('{n} child processes', { n: l.kids })}${top}\n${t('One core = 100% (same as Activity Monitor). Includes child processes such as tests, builds and dev servers')}`;
 }

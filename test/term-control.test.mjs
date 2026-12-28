@@ -306,19 +306,20 @@ test('첫 화면이 밀림 한도(1MB)보다 커도 보낸다 — 끊으면 다�
 const fake = () => { const f = { sends: new Set(), closed: 0, adds: 0 }; f.open = async () => ({ add: (send) => { f.adds += 1; f.sends.add(send); send({ t: 'snap', cols: 1, rows: 1, d: '' }); return () => f.sends.delete(send); }, keys() {}, size() {}, close: async () => { f.closed += 1; } }); return f; };
 const S = { status: 'idle', tmux: { target: 'x' } };
 
-test('연결 하나에 터미널 4개 · 서버 전체 8개까지: 넘친 것만 429, 이미 열린 칸은 그대로 받고 친다', async () => {
-  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k${i}`, S])), { open: f.open });
+test('연결 하나에 터미널 5개 · 서버 전체 10개까지(탭 둘이 서로 다른 세션을 5개씩): 넘친 것만 429, 이미 열린 칸은 그대로 받고 친다', async () => {
+  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`k${i}`, S])), { open: f.open });
   const one = await w.link(), two = await w.link('B'), three = await w.link();
   const heard = async (v, n) => { const from = v.msgs.length; for (const send of f.sends) send({ t: 'out', d: 'eA==' }); await until(() => v.msgs.length === from + n); return v.msgs.slice(from).map((m) => m.key); };
+  assert.deepEqual([MAX_TERMS, MAX_SESSIONS], [5, 10]);
   for (let i = 0; i < MAX_TERMS; i += 1) assert.equal(await w.post(one, 'open', `k${i}`), 200);
-  assert.equal(await w.post(one, 'open', 'k4'), 429); // 다섯째
-  assert.deepEqual(await heard(one, 4), ['k0', 'k1', 'k2', 'k3']);
-  for (let i = 4; i < MAX_SESSIONS; i += 1) assert.equal(await w.post(two, 'open', `k${i}`), 200);
-  assert.equal(await w.post(three, 'open', 'k8'), 429); // 아홉째
-  assert.deepEqual([await heard(one, 4), await heard(two, 4), w.api.count(), one.closed, two.closed], [['k0', 'k1', 'k2', 'k3'], ['k4', 'k5', 'k6', 'k7'], 8, false, false]);
-  for (const [v, k] of [[one, 'k0'], [one, 'k3'], [two, 'k4'], [two, 'k7']]) assert.equal(await w.post(v, 'input', k, { d: 'x' }), 200);
+  assert.equal(await w.post(one, 'open', 'k5'), 429); // 여섯째
+  assert.deepEqual(await heard(one, 5), ['k0', 'k1', 'k2', 'k3', 'k4']);
+  for (let i = MAX_TERMS; i < MAX_SESSIONS; i += 1) assert.equal(await w.post(two, 'open', `k${i}`), 200);
+  assert.equal(await w.post(three, 'open', 'k10'), 429); // 열한째
+  assert.deepEqual([await heard(one, 5), await heard(two, 5), w.api.count(), one.closed, two.closed], [['k0', 'k1', 'k2', 'k3', 'k4'], ['k5', 'k6', 'k7', 'k8', 'k9'], 10, false, false]);
+  for (const [v, k] of [[one, 'k0'], [one, 'k4'], [two, 'k5'], [two, 'k9']]) assert.equal(await w.post(v, 'input', k, { d: 'x' }), 200);
   assert.equal(await w.post(one, 'close', 'k3'), 200); // 하나 닫으면 그 자리에 연다
-  assert.equal(await w.post(one, 'open', 'k8'), 200);
+  assert.equal(await w.post(one, 'open', 'k10'), 200);
   w.stop();
 });
 

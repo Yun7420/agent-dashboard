@@ -1,4 +1,4 @@
-// 터미널 창: 세션 1 ~ 4개. 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. 칸 수는 세션 수다: ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 준다.
+// 터미널 창: 세션 1 ~ 5개. 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. 칸 수는 세션 수다: ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 준다.
 // 같이 열어 둔 세션 열쇠만 브라우저에 기억한다(pref.termSplit — 이름 · 화면 글은 넣지 않는다). 칸을 닫아도 보기만 끊고 tmux 세션은 끄지 않는다
 const termDlg = $('#term-view');
 const panes = []; // 지금 있는 칸 { el, title, load, note, more, body, key: 세션, term: 켜 둔 터미널(없으면 잠긴 단추), shell: 이 칸이 보는 일반 터미널(31-term-shell.js), move: 자리를 옮기는 움직임 }
@@ -10,7 +10,7 @@ const sessionOf = (key) => state?.sessions.find((s) => s.key === key);
 // 이 세션까지 넣은 칸 차례(순수 — test/term-split.test.mjs): 이미 있으면 그대로. 칸은 ＋ 로만 는다(add) — 카드 · 알림으로 연 것은 누른 칸을 바꾼다
 function paneWith(keys, at, key, add = false) {
   if (keys.includes(key)) return keys;
-  return !keys.length || (add && keys.length < 4) ? [...keys, key] : keys.map((k, i) => (i === Math.min(at, keys.length - 1) ? key : k));
+  return !keys.length || (add && keys.length < TERM_MAX) ? [...keys, key] : keys.map((k, i) => (i === Math.min(at, keys.length - 1) ? key : k));
 }
 // 기억한 세션 중 아직 살아 있는 것. 좁은 화면은 늘 1칸이고 기억을 건드리지 않는다
 const paneSaved = () => (narrowScreen.matches ? [] : pref.termSplit ?? []).filter((key) => tmuxLive(sessionOf(key)));

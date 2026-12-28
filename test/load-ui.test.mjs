@@ -29,7 +29,7 @@ test('세션 CPU · 메모리: 조직도 카드 한 줄(떠 있고 첫 측정 �
 test('창 머리 「CPU 6% · 메모리 317MB」: 노드와 같은 값 · 같은 강조, 바뀔 때만 고침 · 값이 없으면 숨김 · 말풍선에 자식 · 읽어 주는 자리(role=status)가 아님', () => {
   const { run } = front();
   run(`box = { dataset: {}, hidden: true, set innerHTML(v) { this.n = (this.n ?? 0) + 1; this.v = v; }, get innerHTML() { return this.v; } }; renderLoad(box, { status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} });`);
-  assert.equal(run('box.v'), '<span class="hot">CPU 184%</span> · <span class="">메모리 500MB</span>');
+  assert.equal(run('box.v'), '<span class="hot">CPU 184%</span> <span>· <span class="">메모리 500MB</span></span>');
   assert.match(run('box.dataset.tip'), /^자식 3개 · 가장 무거운 자식 node\(20%\)\n코어 하나 = 100%/);
   run(`renderLoad(box, { status: 'working', load: ${L({ hot: 'cpu', cpu: 184 })} });`);
   assert.deepEqual([run('box.n'), run('box.hidden')], [1, false]);
