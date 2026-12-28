@@ -74,11 +74,12 @@ function paneLay(keys, to = pageAt) {
   if (!keys.length) { closeTermView(); return; }
   paneStill();
   const all = keys.map((key) => deck.find((p) => p.key === key) ?? paneMake(key));
-  pageAt = Math.min(to, pageOf(all.length - 1));
+  const from = pageAt; pageAt = Math.min(to, pageOf(all.length - 1));
   const next = all.slice(pageAt * TERM_MAX, (pageAt + 1) * TERM_MAX);
   const box = $('#tv-panes'), on = panes[paneAt], was = panes.filter((p) => next.includes(p)).map((p) => [p, p.el.getBoundingClientRect()]);
   const gone = panes.filter((p) => !next.includes(p)), held = gone.some((p) => paneHeld(p));
   if (gone.includes(on)) termMenu(null);
+  if (panes.length && !was.length && pageAt !== from) window.dispatchEvent(new CustomEvent('pane-turn', { detail: Math.sign(pageAt - from) })); // 페이지가 통째로 바뀐다 — 움직임은 32-term-pages.js
   for (const p of gone) paneCut(p);
   const fresh = next.filter((p) => !panes.includes(p));
   deck.splice(0, deck.length, ...all); panes.splice(0, panes.length, ...next);
