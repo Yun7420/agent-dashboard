@@ -107,20 +107,19 @@ test('open-dir: 목록에 있어도 홈 밖 · 없는 폴더 · 홈 밖을 가�
   assert.deepEqual(opened().at(-1).args, [path.join(HOME, 'link-in')]);
 });
 
-test('일반 터미널: 표식 있는 창만 term:<번호> 로 보이고, 열기는 폴더만 받아 로그인 셸 + 표식, 닫기는 표식을 확인하고 그 창만', async () => {
+test('일반 터미널: 표식 있는 창만 term:<번호> 로 보이고, 열기는 늘 홈 폴더에서 로그인 셸 + 표식, 닫기는 표식을 확인하고 그 창만', async () => {
   const st = await firstState();
   assert.deepEqual(st.sessions.filter((s) => s.tool === 'term').map((s) => [s.id, s.status]).sort(), [[T1, 'idle'], [T2, 'working']]);
   assert.ok(st.tools.some((x) => x.id === 'term'));
   for (const s of st.sessions.filter((x) => x.tool === 'term')) assert.ok(s.load && 'cpu' in s.load && 'mem' in s.load, `${s.id} CPU · 메모리`);
   const n = tmuxCalls('new-session').length;
-  const r = await cmd('spawn', { kind: 'term', cwd: CWD, command: 'evil', shell: '/evil', name: 'evil' });
+  const r = await cmd('spawn', { kind: 'term', cwd: '/etc/evil', command: 'evil', shell: '/evil', name: 'evil' });
   assert.equal(r.status, 200);
   const args = tmuxCalls('new-session')[n].args;
   assert.ok(!args.join(' ').includes('evil'));
+  assert.equal(args[args.indexOf('-c') + 1], HOME);
   assert.ok(args.includes('@ad_term') && args.includes(JSON.parse(r.text).key.slice(5)));
-  assert.equal((await cmd('spawn', { kind: 'term', cwd: '/etc' })).status, 400);
-  assert.equal((await cmd('spawn', { kind: 'term', cwd: path.join(HOME, 'link-out') })).status, 400);
-  assert.equal((await req('/api/cmd/spawn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'term', cwd: CWD }) })).status, 403); // 로그인 없이
+  assert.equal((await req('/api/cmd/spawn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'term' }) })).status, 403); // 로그인 없이
   assert.equal(tmuxCalls('new-session').length, n + 1);
   assert.equal((await cmd('close', { key: `term:${T1}` })).status, 200);
   assert.deepEqual(tmuxCalls('if-shell').at(-1).args.slice(3), ['%11', `#{==:#{@ad_term},${T1}}`, 'kill-pane -t %11', 'display-message -p gone']);

@@ -34,6 +34,7 @@ afterEach(async () => { for (const v of servers.splice(0)) { v.closeAllConnectio
 after(() => { for (const v of servers) { v.closeAllConnections?.(); v.close(); } if (!skip) try { T('kill-server'); } catch {} }); // 이 파일이 띄운 임시 소켓의 서버만
 // 볼 소켓은 불러올 때 한 번 정해진다(lib/accounts.mjs) — 서버를 띄운 뒤에 부른다
 const { openControl, createParser, unescape, snapshot } = await import('../lib/term-control.mjs');
+const { inLine } = await import('../lib/tmux.mjs');
 const { createTermApi, MAX_SESSIONS, MAX_TERMS, MAX_VIEWERS } = await import('../lib/term-api.mjs');
 
 test('control mode 글 읽기: 8진수 풀기 · 조각난 줄 · 우리 답만 · 답 안의 가짜 %end 는 글', () => {
@@ -378,6 +379,54 @@ test('붙는 도중에 연결이 끊겨도 tmux 연결이 남지 않는다', asy
   assert.ok(await until(() => f.closed === 1));
   assert.equal(f.adds, 0);
   w.stop();
+});
+
+// tmux 3.6 까지는 붙는 도중에 다른 연결이 떨어지거나 창 크기가 바뀌면 서버가 통째로 죽는다(lib/tmux.mjs inLine)
+test('붙기 · 끊기 · 크기 바꾸기는 한 번에 하나씩: 다섯을 바꿔 열거나 새로고침해도 겹치지 않는다', async () => {
+  let now = 0, most = 0;
+  const did = [], step = async (what) => { did.push(what); now += 1; most = Math.max(most, now); await wait(5); now -= 1; };
+  const list = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`k${i}`, { status: 'idle', tmux: { target: `%${i}` } }]));
+  const w = await serve(list, { open: async ({ target }) => { await step(`+${target}`); return { add: () => () => {}, size: () => step(`=${target}`), close: () => step(`-${target}`) }; } });
+  const v = await w.link(), all = (kind, from, body) => Promise.all([0, 1, 2, 3, 4].map((i) => w.post(v, kind, `k${from + i}`, body)));
+  assert.deepEqual(await all('open', 0), Array(5).fill(200));
+  const sized = all('size', 0, { cols: 80, rows: 24 }), shut = all('close', 0), next = all('open', 5);
+  await Promise.all([sized, shut, next]);
+  v.cut();
+  const again = await w.link();
+  await Promise.all([5, 6, 7, 8, 9].map((i) => w.post(again, 'open', `k${i}`)));
+  again.cut();
+  assert.ok(await until(() => did.filter((x) => x[0] === '-').length === did.filter((x) => x[0] === '+').length));
+  assert.equal(most, 1);
+  assert.ok(did.some((x) => x[0] === '='));
+  w.stop();
+});
+
+test('줄 서기: 기다리는 사이 연결이 끊기면 붙지 않는다 · 답 없는 일은 줄을 막지 않는다 · 다른 tmux 서버끼리는 기다리지 않는다', async () => {
+  let free;
+  const held = inLine('%1', () => new Promise((r) => { free = r; }));
+  const f = fake(), w = await serve({ a: S }, { open: async () => { f.opened = true; return f.open(); } });
+  const v = await w.link(), asked = w.post(v, 'open', 'a');
+  await until(() => w.api.count() === 1);
+  v.cut();
+  await until(() => w.api.count() === 0);
+  assert.equal(await inLine('/다른/소켓\t%1', () => 'other'), 'other');
+  free();
+  await held;
+  assert.equal(await asked, 409);
+  assert.equal(f.opened, undefined);
+  w.stop();
+  inLine('%1', () => new Promise(() => {}), 30);
+  await assert.rejects(inLine('%2', () => { throw new Error('실패'); }), /실패/);
+  assert.equal(await inLine('%3', () => 'next'), 'next');
+});
+
+test('붙었다는 답이 없으면 그 프로세스만 끄고 오류로 끝난다', { skip }, async () => {
+  const dir = tmpDir('adt-'), pidFile = path.join(dir, 'pid');
+  fs.writeFileSync(path.join(dir, 'tmux'), `#!/bin/sh\necho $$ > ${pidFile}\nexec /bin/sleep 60\n`, { mode: 0o755 });
+  const pane = session('cat');
+  await assert.rejects(openControl({ target: target(pane), env: { ...env, PATH: dir } }), /붙지 못했/);
+  assert.throws(() => process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 0));
+  assert.ok(alive(pane));
 });
 
 test('탭이 못 따라오면 그 터미널만 쉬고 밀린 것이 빠지면 새 화면부터 — 상태 연결은 끊지 않는다', async () => {

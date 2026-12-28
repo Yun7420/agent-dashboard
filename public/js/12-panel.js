@@ -53,18 +53,19 @@ $('#close-dlg').addEventListener('close', async () => {
 
 // 새 세션
 document.addEventListener('click', (e) => { if (e.target.closest('[data-new-session]')) $('#new-session').click(); }); // 빈 상태의 「+ 새 세션」
-// kind: 'claude' · 'term'(내 셸 — 폴더만 고른다. 이름 · 셸은 서버가 정한다). cwd: 미리 채울 폴더 · made(key): 만들었을 때(터미널 창의 ＋, 31-term-shell.js)
+// 종류: 'claude' · 'term'(내 셸 — 고를 것이 없다. 늘 홈 폴더에서, 이름 · 셸은 서버가 정한다). cwd: 미리 채울 폴더 · made(key): 만들었을 때(터미널 창의 ＋, 31-term-shell.js)
 let spawning = {}; // 지금 연 「새 작업」 창 { kind, made }
 function spawnKind(kind) {
   spawning.kind = kind;
   const term = kind === 'term';
   for (const b of $('#sp-kind').querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
   $('#sp-agent').hidden = term;
+  $('#sp-cwd').required = !term; // 숨긴 칸이 비었다고 「실행」이 막히지 않게
   $('#sp-t').textContent = term ? t('New terminal') : t('New task');
 }
-function openSpawn({ kind = 'claude', cwd = '', made, opener } = {}) {
+function openSpawn({ cwd = '', made, opener } = {}) {
   spawning = { made };
-  spawnKind(kind);
+  spawnKind('claude');
   const dirs = [...new Set((state?.sessions || []).map((s) => s.cwd).filter(Boolean))];
   $('#cwd-list').innerHTML = dirs.map((d) => `<option value="${esc(d)}">`).join('');
   fillModels($('#sp-model'), `<option value="">${t('Use default')}</option>`); // 06-history.js
@@ -72,19 +73,26 @@ function openSpawn({ kind = 'claude', cwd = '', made, opener } = {}) {
   openModal($('#spawn-dlg'), opener);
   $('#sp-cwd').focus(); // 첫 자리가 종류 단추면 폴더를 바로 칠 수 없다
 }
+// 만들기: 답이 올 때까지 또 누른 것은 버린다(둘이 열리지 않게)
+let spawnBusy = false;
+async function spawnNow(body, made) {
+  if (spawnBusy) return;
+  spawnBusy = true;
+  try {
+    const { key } = JSON.parse(await api('/api/cmd/spawn', body));
+    $('#spawn-dlg').close(); // 칸 비우기는 아래 close 에서
+    toast(body.kind === 'term' ? t('Terminal started. It opens in a few seconds') : t('Agent started. It shows up in the list in a few seconds'));
+    made?.(key);
+    pendingSelect = key;
+  } catch (err) { toast(err.message); } finally { spawnBusy = false; }
+}
 $('#new-session').addEventListener('click', () => openSpawn());
 $('#sp-kind').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) spawnKind(b.dataset.kind); });
 $('#spawn-form').addEventListener('submit', async (e) => {
   if (e.submitter?.value !== 'ok') return;
   e.preventDefault();
-  const { kind, made } = spawning, cwd = $('#sp-cwd').value;
-  try {
-    const r = JSON.parse(await api('/api/cmd/spawn', kind === 'term' ? { kind, cwd } : { cwd, name: $('#sp-name').value, model: $('#sp-model').value, prompt: $('#sp-prompt').value }));
-    $('#spawn-dlg').close(); // 칸 비우기는 아래 close 에서
-    toast(kind === 'term' ? t('Terminal started. It opens in a few seconds') : t('Agent started. It shows up in the list in a few seconds'));
-    made?.(r.key);
-    pendingSelect = r.key;
-  } catch (err) { toast(err.message); }
+  const { kind, made } = spawning;
+  await spawnNow(kind === 'term' ? { kind } : { cwd: $('#sp-cwd').value, name: $('#sp-name').value, model: $('#sp-model').value, prompt: $('#sp-prompt').value }, made);
 });
 $('#spawn-dlg').addEventListener('close', () => $('#spawn-form').reset()); // 닫히면(취소 · × · Esc · 실행 뒤) 다 비움 — 취소 뒤 다시 열면 값이 남았다(12-11). 첫 프롬프트 돌려놓기는 닫힌 동안 넣어 그대로 보임
 let pendingSelect = null;

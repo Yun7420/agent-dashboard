@@ -2,6 +2,7 @@
 // 닫힌 뒤엔 연 단추로 포커스를 돌려주고, 그 단추가 사라졌으면(⋯ 메뉴 항목) 대신할 단추로
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { loadFront, browserStub } from './_helpers/vm.mjs';
 
 const { run } = loadFront(['00-md.js', '01-core.js'], browserStub());
@@ -84,4 +85,23 @@ test('창(dialog)은 모두 openModal 로 연다 — showModal 을 직접 부르
   const calls = fs.readdirSync(dir).flatMap((f) => fs.readFileSync(new URL(f, dir), 'utf8').split('\n').map((l, i) => [f, i + 1, l]))
     .filter(([, , l]) => /\.showModal\(/.test(l) && !/^\s*\/\//.test(l));
   assert.deepEqual(calls.map(([f, , l]) => [f, l.trim()]), [['01-core.js', 'if (!dlg.open) dlg.showModal();']]);
+});
+
+test('index.html 의 닫기 단추(data-close-modal)는 모두 자기가 든 창을 닫는다 · 「새 작업」 창은 바깥을 눌러도 그대로', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  let seen = 0;
+  for (const [, attrs, body] of html.matchAll(/<dialog\b([^>]*)>([\s\S]*?)<\/dialog>/g)) {
+    const isModal = /class="[^"]*\bmodal\b/.test(attrs), id = attrs.match(/id="([^"]+)"/)[1];
+    const d = opened();
+    d.closest = (sel) => (sel === 'dialog' || (sel === 'dialog.modal' && isModal) ? d : null);
+    for (const _ of body.matchAll(/<button\b[^>]*\bdata-close-modal\b/g)) {
+      seen++; d.open = true;
+      const b = { closest: (sel) => (sel === '[data-close-modal]' ? b : d.closest(sel)) };
+      press(at(b, 300, 200));
+      assert.deepEqual([d.open, d.closedWith], [false, 'cancel'], id);
+    }
+    if (id === 'spawn-dlg') { d.open = true; press(at(d, 50, 50)); assert.equal(d.open, true); }
+  }
+  assert.equal(seen, html.split('data-close-modal').length - 1);
+  assert.ok(seen > 5);
 });

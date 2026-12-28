@@ -182,10 +182,10 @@
     <h3 id="sp-t">New task</h3>
     <div class="modal-b">
       <div class="seg" id="sp-kind" role="group" aria-label="What to run"><button type="button" class="tab" data-kind="claude" aria-pressed="true">Claude Code</button><button type="button" class="tab" data-kind="term" aria-pressed="false">Terminal</button></div>
+      <div id="sp-agent">
       <label for="sp-cwd">Working folder</label>
       <input id="sp-cwd" list="cwd-list" placeholder="~/Documents/..." required />
       <datalist id="cwd-list"></datalist>
-      <div id="sp-agent">
       <label for="sp-name">Session name (optional)</label>
       <input id="sp-name" placeholder="e.g. Frontend Manager" />
       <label for="sp-model">Model</label>

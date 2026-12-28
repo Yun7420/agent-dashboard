@@ -36,16 +36,31 @@ test('실행 뒤에도 폴더 · 모델까지 다 빈다(보낸 값은 그대로
   assert.deepEqual(values(), ['', '', '', '']);
 });
 
-test('터미널을 고르면 폴더만 보낸다 — 앞서 쓴 이름 · 모델 · 첫 프롬프트는 숨기고 보내지 않는다 · 만든 key 를 알려 준다', async () => {
+test('터미널을 고르면 종류만 보낸다 — 앞서 쓴 폴더 · 이름 · 모델 · 첫 프롬프트는 숨기고 보내지 않는다(숨긴 폴더 칸이 실행을 막지도 않는다) · 만든 key 를 알려 준다', async () => {
   const { el, run, fill, sent } = load();
-  run("var got = []; openSpawn({ kind: 'term', cwd: '/w/a', made: (k) => got.push(k) })");
-  assert.deepEqual([el('#sp-cwd').value, el('#sp-agent').hidden, el('#sp-t').textContent], ['/w/a', true, '새 터미널']);
+  run("var got = []; openSpawn({ cwd: '/w/a', made: (k) => got.push(k) })");
+  assert.deepEqual([el('#sp-cwd').value, el('#sp-cwd').required], ['/w/a', true]);
+  run("spawnKind('term')");
+  assert.deepEqual([el('#sp-cwd').required, el('#sp-agent').hidden, el('#sp-t').textContent], [false, true, '새 터미널']);
   fill();
   await el('#spawn-form').on.submit({ submitter: { value: 'ok' }, preventDefault() {} });
-  assert.deepEqual(sent[0], ['/api/cmd/spawn', { kind: 'term', cwd: '값 #sp-cwd' }]);
+  assert.deepEqual(sent[0], ['/api/cmd/spawn', { kind: 'term' }]);
   assert.deepEqual([run('got.join()'), run('pendingSelect')], ['claude:new', 'claude:new']);
   run('openSpawn()'); // 다시 열면 늘 Claude Code 부터
   assert.deepEqual([el('#sp-cwd').value, el('#sp-agent').hidden, el('#sp-t').textContent], ['', false, '새 작업']);
+});
+
+test('만들기: 답이 오기 전에 또 누른 것은 버리고, 실패하면 알린 뒤 다시 만들 수 있다', async () => {
+  const { run, sent } = load();
+  run("var told = [], got = []; toast = (m) => told.push(m); var go = () => spawnNow({ kind: 'term' }, (k) => got.push(k))");
+  await Promise.all([run('go()'), run('go()')]);
+  assert.deepEqual([sent.length, run('got.join()')], [1, 'claude:new']);
+  run("var ok = api; api = async () => { throw new Error('안 돼요'); }; told.length = 0");
+  await run('go()');
+  assert.deepEqual([run('told.join()'), run('got.length')], ['안 돼요', 1]);
+  run('api = ok');
+  await run('go()');
+  assert.equal(sent.length, 2);
 });
 
 test('종료 확인: 터미널은 돌던 명령도 꺼진다고, 터미널 안의 claude 는 claude 만 끝난다고 알린다', () => {

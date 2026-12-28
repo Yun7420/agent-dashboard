@@ -37,11 +37,13 @@ test('로그인 셸: 절대 경로 · 실행할 수 있는 파일만, 아니면 
   for (const bad of ['zsh', file('bash', 0o644), dir, '/no/such/zsh', null, '']) assert.deepEqual(loginShell(bad).command, ['/bin/zsh', '-l'], String(bad));
 });
 
-test('새 터미널 이름: 폴더 이름, 이미 있으면 「이름 2」 · 「이름 3」', () => {
-  const cwd = path.join(HOME, 'api'), shell = { command: ['/bin/zsh', '-l'], sh: 'zsh' };
-  assert.equal(newTerm({ cwd, panes: [], shell }).info.name, 'api');
-  assert.equal(newTerm({ cwd, panes: [pane()], shell }).info.name, 'api 2');
-  assert.equal(newTerm({ cwd, panes: [pane(), pane({ termId: ID2 }, info({ name: 'api 2' }))], shell }).info.name, 'api 3');
+test('새 터미널: 늘 홈 폴더, 이름은 terminal — 이미 있으면 「terminal 2」 · 「terminal 3」(예전 이름과는 안 겹친다)', () => {
+  const shell = { command: ['/bin/zsh', '-l'], sh: 'zsh' };
+  const named = (name, termId = ID) => pane({ termId }, info({ name }));
+  assert.deepEqual([newTerm({ panes: [], shell }).info.name, newTerm({ panes: [], shell }).info.cwd], ['terminal', HOME]);
+  assert.equal(newTerm({ panes: [pane()], shell }).info.name, 'terminal');
+  assert.equal(newTerm({ panes: [named('terminal')], shell }).info.name, 'terminal 2');
+  assert.equal(newTerm({ panes: [named('terminal'), named('terminal 2', ID2)], shell }).info.name, 'terminal 3');
 });
 
 test('카드: 셸이 앞이면 대기 · 명령이 앞이면 작업 중 · 안에서 에이전트가 돌면 카드를 접고, 끝나면 다시', () => {
@@ -81,23 +83,21 @@ function setup({ panes = [], sessions = [], gone = false } = {}) {
   return { run, calls };
 }
 
-test('새 터미널: 폴더만 받는다 — 브라우저가 보낸 명령 · 셸 · 이름 · 표식은 무시, claude 가 없어도 열린다', async () => {
+test('새 터미널: 늘 홈 폴더 — 브라우저가 보낸 폴더 · 명령 · 셸 · 이름 · 표식은 무시, claude 가 없어도 열린다', async () => {
   const { run, calls } = setup();
-  const [code, body] = await run('spawn', { kind: 'term', cwd: '~', command: ['rm', '-rf'], shell: '/tmp/evil', sh: 'evil', name: 'evil', model: 'opus', prompt: 'evil', mark: { id: 'evil' }, id: 'evil' });
+  const [code, body] = await run('spawn', { kind: 'term', cwd: '/etc/evil', command: ['rm', '-rf'], shell: '/tmp/evil', sh: 'evil', name: 'evil', model: 'opus', prompt: 'evil', mark: { id: 'evil' }, id: 'evil' });
   assert.equal(code, 200);
   const o = calls[0][1];
   assert.deepEqual(o.command, loginShell().command);
   assert.equal(JSON.parse(body).key, `term:${o.mark.id}`);
   assert.equal(o.cwd, HOME);
+  assert.match(o.name, /^dash-terminal-/);
   assert.ok(!JSON.stringify(o).includes('evil') && !Buffer.from(o.mark.info, 'base64url').toString().includes('evil'));
 });
 
-test('새 터미널: 없는 폴더 · 홈 밖 · 모르는 종류는 새 세션과 같게 거절하고 tmux 를 부르지 않는다', async () => {
+test('새 세션: 홈 밖 · 모르는 종류는 거절하고 tmux 를 부르지 않는다', async () => {
   const { run, calls } = setup();
-  for (const cwd of ['/etc', '~/no-such-folder-x']) {
-    const r = await run('spawn', { kind: 'term', cwd });
-    assert.ok(r[0] >= 400, String(cwd));
-  }
+  assert.equal((await run('spawn', { kind: 'claude', cwd: '/etc' }))[0], 400);
   assert.equal((await run('spawn', { kind: 'shell', cwd: '~' }))[0], 400);
   assert.deepEqual(calls, []);
 });
