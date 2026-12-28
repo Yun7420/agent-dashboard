@@ -1,4 +1,4 @@
-// 터미널 창: 한 페이지에 세션 1 ~ 5개, 더 열면 다음 페이지(넘기기는 32-term-pages.js). 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 뒤의 것이 당겨 온다. 보는 페이지의 칸만 서버에 연결한다.
+// 터미널 창: 한 페이지에 세션 1 ~ 6개, 더 열면 다음 페이지(넘기기는 32-term-pages.js). 칸 하나하나가 창이다 — 터미널 하나(28-term.js)이거나, 잠긴 세션 단추. ＋(세션 추가)로 하나씩 늘고, 닫거나 끝나면 뒤의 것이 당겨 온다. 보는 페이지의 칸만 서버에 연결한다.
 // 같이 열어 둔 세션 열쇠만 브라우저에 기억한다(pref.termSplit — 이름 · 화면 글은 넣지 않는다). 칸을 닫아도 보기만 끊고 tmux 세션은 끄지 않는다
 const termDlg = $('#term-view');
 const deck = []; // 연 세션의 칸 모두 — 차례대로 TERM_MAX 개씩 한 페이지
@@ -18,6 +18,9 @@ function paneWith(keys, at, key, add = false) {
 // 기억한 세션 중 아직 살아 있는 것. 좁은 화면은 늘 1칸이고 기억을 건드리지 않는다
 const paneSaved = () => (narrowScreen.matches ? [] : pref.termSplit ?? []).filter((key) => tmuxLive(sessionOf(key)));
 
+// 열 너비(격자 값): 비율대로 나누되 TERM_COL_MIN 밑으로는 줄이지 않고, 그럴 자리도 없으면 똑같이 나눈다 — 창 크기 · 목록 접기에는 브라우저가 맞춘다
+const TERM_COL_MIN = 240;
+const paneGrid = (cols = pref.termWidth?.[panes.length] ?? TERM_COLS[panes.length] ?? [1]) => cols.map((w) => `minmax(min(${TERM_COL_MIN}px, (100% - ${cols.length - 1} * var(--sp-3)) / ${cols.length}), ${w * 100}fr)`).join(' ');
 // ---------- 칸 ----------
 const PANE_MORE = $('#more-btn').innerHTML;
 // 칸 안의 단추에는 title 을 두지 않는다: 브라우저가 띄운 말풍선은 칸이 지워지거나 옮겨져도 남을 수 있고 우리가 닫을 수 없다
@@ -84,7 +87,7 @@ function paneLay(keys, to = pageAt) {
   const fresh = next.filter((p) => !panes.includes(p));
   deck.splice(0, deck.length, ...all); panes.splice(0, panes.length, ...next);
   panes.forEach((p, i) => { if (box.children[i] !== p.el) box.insertBefore(p.el, box.children[i] ?? null); }); // ＋ 는 늘 맨 뒤
-  box.dataset.n = panes.length;
+  box.dataset.n = panes.length; box.style.gridTemplateColumns = paneGrid();
   paneAt = panes.includes(on) ? panes.indexOf(on) : Math.min(paneAt, panes.length - 1); // 누른 칸이 빠졌으면 그 자리로 온 칸
   for (const p of fresh) paneSet(p);
   panePaint(); paneOn(panes[paneAt]);

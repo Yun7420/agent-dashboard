@@ -91,3 +91,11 @@ test('터미널 창의 기억(termSplit): 세션 열쇠 목록 — 글만 · 겹
   const page = (termPage) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termPage }), setItem() {} } })); return run('pref').termPage; };
   assert.deepEqual([0, 2, -1, 1.5, '1', null, 1e999].map(page), [0, 2, undefined, undefined, undefined, undefined, undefined]);
 });
+
+test('끌어서 바꾼 칸 너비(termWidth): 칸 수마다 열 수만큼의 비율(더하면 1)만 — 이상하면 그 칸 수만 지워 처음 너비로, 다른 칸 수는 그대로', () => {
+  const clean = (termWidth) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termWidth }), setItem() {} } })); return plain(run('pref')).termWidth; };
+  const good = { 2: [0.3, 0.7], 6: [0.2, 0.3, 0.3, 0.2] };
+  assert.deepEqual(clean(good), good);
+  for (const bad of [[0.5, 0.5], [0.2, 0.3, 0.3, '0.2'], [-0.2, 0.7, 0.3, 0.2], [0, 0.4, 0.4, 0.2], [1, 2, 2, 1], [0.2, 0.3, 0.3, null], 'x', null, {}]) assert.deepEqual(clean({ ...good, 6: bad }), { 2: [0.3, 0.7] }, JSON.stringify(bad));
+  assert.deepEqual([clean({ 1: [1], 7: [0.5, 0.5], __proto__x: [1] }), clean([0.5, 0.5]), clean('x')], [{}, undefined, undefined]);
+});

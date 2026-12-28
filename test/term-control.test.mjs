@@ -342,20 +342,33 @@ test('첫 화면이 밀림 한도(1MB)보다 커도 보낸다 — 끊으면 다�
 const fake = () => { const f = { sends: new Set(), closed: 0, adds: 0 }; f.open = async () => ({ add: (send) => { f.adds += 1; f.sends.add(send); send({ t: 'snap', cols: 1, rows: 1, d: '' }); return () => f.sends.delete(send); }, keys() {}, size() {}, close: async () => { f.closed += 1; } }); return f; };
 const S = { status: 'idle', tmux: { target: 'x' } };
 
-test('연결 하나에 터미널 5개 · 서버 전체 10개까지(탭 둘이 서로 다른 세션을 5개씩): 넘친 것만 429, 이미 열린 칸은 그대로 받고 친다', async () => {
-  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`k${i}`, S])), { open: f.open });
+test('연결 하나에 터미널 6개 · 서버 전체 12개까지(탭 둘이 서로 다른 세션을 6개씩): 넘친 것만 429, 이미 열린 칸은 그대로 받고 친다', async () => {
+  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`k${i}`, S])), { open: f.open });
   const one = await w.link(), two = await w.link('B'), three = await w.link();
   const heard = async (v, n) => { const from = v.msgs.length; for (const send of f.sends) send({ t: 'out', d: 'eA==' }); await until(() => v.msgs.length === from + n); return v.msgs.slice(from).map((m) => m.key); };
-  assert.deepEqual([MAX_TERMS, MAX_SESSIONS], [5, 10]);
+  assert.deepEqual([MAX_TERMS, MAX_SESSIONS], [6, 12]);
   for (let i = 0; i < MAX_TERMS; i += 1) assert.equal(await w.post(one, 'open', `k${i}`), 200);
-  assert.equal(await w.post(one, 'open', 'k5'), 429); // 여섯째
-  assert.deepEqual(await heard(one, 5), ['k0', 'k1', 'k2', 'k3', 'k4']);
+  assert.equal(await w.post(one, 'open', 'k6'), 429); // 일곱째
+  assert.deepEqual(await heard(one, 6), ['k0', 'k1', 'k2', 'k3', 'k4', 'k5']);
   for (let i = MAX_TERMS; i < MAX_SESSIONS; i += 1) assert.equal(await w.post(two, 'open', `k${i}`), 200);
-  assert.equal(await w.post(three, 'open', 'k10'), 429); // 열한째
-  assert.deepEqual([await heard(one, 5), await heard(two, 5), w.api.count(), one.closed, two.closed], [['k0', 'k1', 'k2', 'k3', 'k4'], ['k5', 'k6', 'k7', 'k8', 'k9'], 10, false, false]);
-  for (const [v, k] of [[one, 'k0'], [one, 'k4'], [two, 'k5'], [two, 'k9']]) assert.equal(await w.post(v, 'input', k, { d: 'x' }), 200);
+  assert.equal(await w.post(three, 'open', 'k12'), 429); // 열셋째
+  assert.deepEqual([await heard(one, 6), await heard(two, 6), w.api.count(), one.closed, two.closed], [['k0', 'k1', 'k2', 'k3', 'k4', 'k5'], ['k6', 'k7', 'k8', 'k9', 'k10', 'k11'], 12, false, false]);
+  for (const [v, k] of [[one, 'k0'], [one, 'k5'], [two, 'k6'], [two, 'k11']]) assert.equal(await w.post(v, 'input', k, { d: 'x' }), 200);
   assert.equal(await w.post(one, 'close', 'k3'), 200); // 하나 닫으면 그 자리에 연다
-  assert.equal(await w.post(one, 'open', 'k10'), 200);
+  assert.equal(await w.post(one, 'open', 'k12'), 200);
+  w.stop();
+});
+
+test('6칸이 찬 두 페이지를 기다리지 않고 오가도 429 가 없다 — 닫기가 먼저 나가면 자리가 바로 난다(다른 탭도 6개를 보는 중)', async () => {
+  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`k${i}`, S])), { open: f.open });
+  const one = await w.link(), two = await w.link('B'), page = (n) => Array.from({ length: MAX_TERMS }, (_, i) => `k${n * MAX_TERMS + i}`);
+  for (const [v, n] of [[one, 0], [two, 2]]) for (const k of page(n)) assert.equal(await w.post(v, 'open', k), 200);
+  const sent = [];
+  for (let from = 0, n = 0; n < 6; n += 1, from = 1 - from) {
+    for (const k of page(from)) sent.push(await w.post(one, 'close', k));
+    sent.push(...await Promise.all(page(1 - from).map((k) => w.post(one, 'open', k))));
+  }
+  assert.deepEqual([sent.length, sent.filter((c) => c !== 200), w.api.count()], [72, [], MAX_SESSIONS]);
   w.stop();
 });
 

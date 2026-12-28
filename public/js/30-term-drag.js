@@ -1,4 +1,4 @@
-// 칸 자리 바꾸기(29-term-split.js 의 칸): 머리를 끌어 다른 칸 위에 놓으면 둘이 맞바꾼다. ⋯ 의 「길게 보기」(3 · 5칸)도 같은 길 — 끌지 못해도 키보드로 된다.
+// 칸 자리 바꾸기(29-term-split.js 의 칸): 머리를 끌어 다른 칸 위에 놓으면 둘이 맞바꾼다. ⋯ 의 「길게 보기」(3 · 5 · 6칸 — 6칸의 길게는 양 끝 둘, 바꾸는 것은 늘 왼쪽 끝과)도 같은 길 — 끌지 못해도 키보드로 된다.
 // 칸 차례만 바꾸므로 다시 연결하지 않고, 미끄러짐 · 크기 맞춤 · 기억은 paneLay 가 한다
 function paneSwap(a, b) {
   paneLay(deck.map((p) => (p === a ? b : p === b ? a : p).key));
@@ -54,5 +54,5 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (drag?.on || (escEaten && e.repeat))) { e.preventDefault(); e.stopImmediatePropagation(); escEaten = true; dragEnd(false); } else escEaten = false;
 }, true);
 
-$('#more-btn').addEventListener('click', () => { $('#make-tall').hidden = !menuAt?.term || ![3, 5].includes(panes.length) || paneAt === 0; });
+$('#more-btn').addEventListener('click', () => { $('#make-tall').hidden = !menuAt?.term || ![3, 5, 6].includes(panes.length) || paneAt === 0 || paneAt === 5; });
 $('#make-tall').addEventListener('click', () => paneSwap(panes[paneAt], panes[0]));
