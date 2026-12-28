@@ -115,7 +115,8 @@ function modalClosed(dlg, fallback) {
   const o = modalOpener.get(dlg); modalOpener.delete(dlg);
   (o?.isConnected && o.offsetParent !== null ? o : fallback)?.focus?.();
 }
-// 바깥 누름: 누르기 시작한 곳과 뗀 곳이 모두 창 네모 밖(뒤 흐림)이면 닫기 — 글자를 끌어 고르다 밖에서 놓으면 그대로. ✕(data-close-modal)도 닫기
+// 바깥 누름: 누르기 시작한 곳과 뗀 곳이 모두 창 네모 밖(뒤 흐림)이면 닫기 — 글자를 끌어 고르다 밖에서 놓으면 그대로. ✕ · 취소(data-close-modal)는 자기가 든 창을 닫는다
+// 바깥 누름은 class="modal" 만 — 「새 작업」 · 「종료」 창은 쓰던 글이 잘못 눌러 사라지지 않게 빼 둔다
 // 터미널 창은 칸들의 네모로 본다(＋ 둘레도 바깥). ⋯ 메뉴가 펼쳐져 있으면 첫 누름은 메뉴만 닫는다
 const menuShown = () => Boolean(document.querySelector('#more-menu.show, #d-meta.show')); // 닫기는 12-panel.js
 let backDown = null; // 뒤 흐림에서 누르기 시작한 창
@@ -127,13 +128,13 @@ function backOf(e) {
 }
 const modalDown = (e) => { backDown = e.isPrimary && !e.button && !menuShown() ? backOf(e) : null; };
 function modalClick(e) {
-  const dlg = (backDown && backOf(e) === backDown && backDown) || e.target.closest?.('[data-close-modal]')?.closest('dialog.modal');
+  const dlg = (backDown && backOf(e) === backDown && backDown) || e.target.closest?.('[data-close-modal]')?.closest('dialog');
   dlg?.close('cancel');
 }
 if (typeof document !== 'undefined' && document.querySelectorAll) {
   document.addEventListener('pointerdown', modalDown, true);
   document.addEventListener('click', modalClick);
-  for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('close', () => { if (!d.open) modalClosed(d, $('#app-more')); }); // 닫힘 소식은 늦게 온다 — 그 사이 다시 열렸으면 앞 창의 것
+  for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => { if (!d.open) modalClosed(d, $('#app-more')); }); // 닫힘 소식은 늦게 온다 — 그 사이 다시 열렸으면 앞 창의 것
 }
 // 빈 · 오류 상태는 어디서나 같은 모양: 한 줄 안내 + 할 일 하나(없으면 안내만) — docs/CONVENTIONS.md 「화면 디자인 규칙」
 const emptyLine = (text, action = '') => `<div class="empty-line"><span>${text}</span>${action}</div>`;
