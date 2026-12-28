@@ -15,7 +15,9 @@ window.addEventListener('live-state', () => {
 pickDlg.addEventListener('click', (e) => {
   const b = e.target.closest('[data-new-pane]');
   if (!b) return;
-  const s = sessionOf(panes[paneAt]?.key); // 직전에 누른 칸
   modalOpener.delete(pickDlg); pickDlg.close(); // 늦게 온 닫힘이 새 창의 초점을 ＋ 로 가져가지 않게
-  openSpawn({ kind: b.dataset.newPane, cwd: s && !sealed(s) ? s.cwd : '', opener: $('#tv-add'), made: (key) => { paneNew = key; } });
+  const opener = $('#tv-add'), made = (key) => { paneNew = key; };
+  if (b.dataset.newPane === 'term') { opener.focus(); spawnNow({ kind: 'term' }, made); return; } // 고를 것이 없다
+  const s = sessionOf(panes[paneAt]?.key); // 직전에 누른 칸의 폴더를 채운다
+  openSpawn({ cwd: s && !sealed(s) ? s.cwd : '', opener, made });
 });

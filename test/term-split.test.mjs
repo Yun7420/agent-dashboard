@@ -55,7 +55,7 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} },
   ctx.lock = (k) => { Object.assign(run('state').sessions.find((s) => s.key === k), { locked: true, unlockedView: false }); };
   run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
   doc.body = $('body'); $('#aside').parentElement = $('#aside-fold').parentElement = doc.body;
-  run(readFront('14-collapse.js')); run(readFront('29-term-split.js')); run(readFront('30-term-drag.js')); ctx.asked = []; run('var openSpawn = (o) => { asked.push(o); }'); run(readFront('31-term-shell.js'));
+  run(readFront('14-collapse.js')); run(readFront('29-term-split.js')); run(readFront('30-term-drag.js')); ctx.asked = []; run('var openSpawn = (o) => { asked.push(o); }; var spawnNow = (body, made) => { asked.push({ body, made }); }'); run(readFront('31-term-shell.js'));
   const v = {
     run, ctx, sent, did, doc, $, xs, media, calm, dlg: $('#term-view'),
     tell: (ev, detail) => { for (const f of wins[ev] ?? []) f({ detail }); },
@@ -581,23 +581,24 @@ test('Shift + Enter 는 Option + Enter 처럼 ESC CR 한 번 — 조합하던 �
 // ---------- 일반 터미널(31-term-shell.js) ----------
 const newPane = (v, kind) => { v.plus(); v.$('#pick-dlg').fire('click', { target: { closest: () => ({ dataset: { newPane: kind } }) } }); v.run("modalClosed($('#pick-dlg'))"); return v.ctx.asked.at(-1); };
 
-test('고르는 창의 「+ 새 터미널」: 누른 칸의 폴더로 묻고, 만든 세션은 고르던 자리에 더한다 · 그만두면 칸은 그대로', async () => {
+test('고르는 창의 「+ 새 터미널」: 묻지 않고 바로 만들고, 만든 세션은 고르던 자리에 더한다', async () => {
   const v = await screen({ sessions: { a: { cwd: '/w/a' }, b: { cwd: '/w/b' } }, split: ['a', 'b'] });
   await v.open('b'); await v.take();
   const o = newPane(v, 'term');
-  assert.deepEqual([o.kind, o.cwd, o.opener === v.$('#tv-add'), v.$('#pick-dlg').open, v.keys(), await v.take()], ['term', '/w/b', true, false, ['a', 'b'], []]); // 창만 뜬 채 그만둬도 칸은 그대로
-  assert.equal(v.run('paneNew'), null);
+  assert.deepEqual([{ ...o.body }, v.ctx.asked.length, v.$('#pick-dlg').open, v.doc.activeElement === v.$('#tv-add'), v.keys(), v.run('paneNew')], [{ kind: 'term' }, 1, false, true, ['a', 'b'], null]);
   o.made('term:x');
   v.run("state.sessions.push({ key: 'term:x', tool: 'term', title: 'x', status: 'idle', tmux: { target: '%9' }, term: { id: 'x' } })");
   await v.open('term:x'); // 상태에 보이면 17-live.js 가 연다
   assert.deepEqual([v.keys(), v.at(), await v.take()], [['a', 'b', 'term:x'], 2, [['open', 'term%3Ax']]]);
-  assert.equal(newPane(v, 'claude').kind, 'claude');
 });
 
-test('고르는 창의 새 작업 · 새 터미널: 누른 칸이 잠겨 있으면 폴더를 채우지 않는다', async () => {
+test('고르는 창의 「+ 새 작업」: 누른 칸의 폴더로 묻고(잠겨 있으면 비움), 그만두면 칸은 그대로', async () => {
   const v = await screen({ sessions: { a: { cwd: '/w/a' }, lock: { ...LOCKED, cwd: '/w/secret' } }, split: ['a', 'lock'] });
-  await v.open('a'); v.pane(1).el.fire('pointerdown');
-  assert.deepEqual([newPane(v, 'term').cwd, newPane(v, 'claude').cwd], ['', '']);
+  await v.open('a'); await v.take();
+  const o = newPane(v, 'claude');
+  assert.deepEqual([o.cwd, o.opener === v.$('#tv-add'), v.keys(), v.run('paneNew'), await v.take()], ['/w/a', true, ['a', 'lock'], null, []]);
+  v.pane(1).el.fire('pointerdown');
+  assert.equal(newPane(v, 'claude').cwd, '');
 });
 
 test('터미널에서 claude 를 켜면 그 칸이 claude 세션으로, 끝나면 터미널로 — 칸 자리 · 키보드는 그대로, 다른 칸은 다시 연결하지 않는다', async () => {

@@ -245,7 +245,7 @@
 | `28-term.js` | 터미널 하나(`termStart` · `termStop`): xterm.js 로 그리기 · 친 키를 차례대로 보내기 · 붙여넣기 · 크기 맞추기 · 끊기면 다시 붙기. 상태를 터미널마다 따로 들어(`terms`) 키 · 글이 다른 칸으로 가지 않음 |
 | `29-term-split.js` | 터미널 창(`openTermView` · `closeTermView`)과 칸 1 ~ 5개(`TERM_MAX`, 00-prefs.js) — 칸 수는 세션 수: ＋(`#tv-add`) → 「세션 고르기」로 하나씩 늘고, 닫거나 끝나면 당겨서 준다(`paneLay` 하나가 맞춤 — 남는 칸은 다시 연결하지 않고, 크기는 움직임이 끝난 뒤 한 번). 카드 · 알림으로 연 세션은 누른 칸을 바꾼다. 자리는 시계 방향(3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래, 5칸은 같은 폭 세 줄에 다시 첫 칸이 왼쪽 두 줄 — `06-dialog.css`). 칸이 지워지거나 옮겨지면 말풍선을 닫고, 칸 단추에는 `title` 을 두지 않는다. 잠긴 칸은 글자까지 지우고 자리를 지킨다. 기억은 세션 열쇠만(`pref.termSplit`). tmux 밖 세션의 읽기 창은 칸을 둔 채 그 위에 뜬다(`readOver`). 좁은 화면은 한 칸 |
 | `30-term-drag.js` | 칸 자리 바꾸기(`paneSwap` 하나): 머리를 끌어 다른 칸에 놓기(Pointer Events · 5px 부터) · ⋯ 의 「길게 보기」(3 · 5칸). 칸 차례만 바꿔 `paneLay` 에 맡기므로 다시 연결하지 않고, 크기는 달라진 칸만 맞춘다. Esc · 창 초점 잃음 · 칸 구성이 바뀜(`pane-still`)이면 그만둔다 |
-| `31-term-shell.js` | 터미널 안에서 claude · codex 를 켜고 끌 때 그 칸이 같은 터미널의 새 세션을 따라가기(`paneHeir`) · 「세션 고르기」의 새 작업 · 새 터미널(누른 칸의 폴더를 채우고 — 잠긴 세션이면 비움 — 만든 세션을 고르던 자리에) |
+| `31-term-shell.js` | 터미널 안에서 claude · codex 를 켜고 끌 때 그 칸이 같은 터미널의 새 세션을 따라가기(`paneHeir`) · 「세션 고르기」의 새 작업(누른 칸의 폴더를 채운 창 — 잠긴 세션이면 비움) · 새 터미널(창 없이 바로, 12-panel 의 `spawnNow`) — 만든 세션은 고르던 자리에 |
 
 모양(`css/`)도 `index.html` 이 **번호 순서대로** 불러요(`<link>`). 뒤 파일이 앞 파일을 덮을 수 있어서, 좁은 창 · 동작 줄이기(`@media`)는 맨 뒤 `12-narrow.css` 하나에만 둬요.
 
@@ -399,7 +399,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 홈 아래 폴더(링크 풀기) | `lib/paths.mjs:isInsideReal` ← `spawn` · `open-dir` · `lib/restore.mjs:restoreSessions` | 글자로 홈 아래인지 + 링크를 푼 실제 폴더도 홈 아래인지. `~/x → /etc` 같은 링크로 홈 밖에서 세션을 띄우거나 폴더를 열지 못하게 |
 | 복구 | `lib/commands.mjs` 의 `recent-restore` | 화면은 세션 ID 만 보내고, 폴더 · 이름은 서버가 기억한 목록에서만 |
 | 본문 상한 | `lib/body.mjs:readBody` · `saveUpload` | 큰 요청은 413 한 번, 그 뒤 본문은 쌓지 않음. 끊기면 바로 정리(`.part` 안 남김) |
-| 셸을 거치지 않기 | `lib/tmux.mjs`(`execFile` · `spawn` 인자 배열) · `lib/spawn.mjs:newSessionArgs` | 글자가 명령으로 해석되지 않게. 첫 프롬프트는 인자가 아니라 입력칸에 붙여 넣어 `ps` 에 안 보이고 `--permission-mode …` 같은 글도 옵션이 아님. 새 터미널도 브라우저는 폴더만 보내고 셸은 서버가 정한다(`lib/term-sessions.mjs:loginShell`) |
+| 셸을 거치지 않기 | `lib/tmux.mjs`(`execFile` · `spawn` 인자 배열) · `lib/spawn.mjs:newSessionArgs` | 글자가 명령으로 해석되지 않게. 첫 프롬프트는 인자가 아니라 입력칸에 붙여 넣어 `ps` 에 안 보이고 `--permission-mode …` 같은 글도 옵션이 아님. 새 터미널은 늘 홈 폴더에서 열고 셸은 서버가 정한다 — 브라우저가 보낸 폴더 · 명령은 읽지 않음(`lib/term-sessions.mjs:newTerm` · `loginShell`) |
 | tmux 한 줄 | `lib/tmux.mjs:inLine` ← `term-api` 의 붙기 · 끊기 · 크기, `pasteText` · `newSession` · `closeTerm` | tmux 3.6 까지는 `tmux -C` 가 붙는 도중에 다른 알림이 나가면 서버가 세션째 죽어요(이슈 4980, 3.7 에서 고침). 그래서 우리가 알림을 만드는 일은 서버(소켓)마다 하나씩, 붙기는 첫 답까지 · 끊기는 프로세스가 끝날 때까지 기다려요. 답이 없으면 붙기 2초 · 줄 5초 뒤 다음으로. 다른 프로그램이 만드는 알림까지는 막지 못해요 |
 | 붙여넣기 버퍼 | `lib/tmux.mjs:pasteText` | 보낼 때마다 새 이름(`agent-deck-<무작위>`)으로 넣고 붙이면서 지움(`-d`), 붙이기가 실패해도 지움. 두 세션에 거의 동시에 보내도 글이 섞이지 않고 tmux 에 남지 않게 |
 | 슬래시 명령 한 줄 | `lib/tmux.mjs:sendText` · `isSlashLine` | `/rename 새 이름` 같은 한 줄은 붙여넣기 대신 `send-keys -l -t <창> -- <글>` 로 쳐 넣고 Enter(붙여 넣은 글은 Claude Code 가 명령으로 안 봐서). `-l` 이라 「Enter」 · 「C-c」 같은 글이 키 이름으로 읽히지 않고, `--` 라 글이 옵션으로 읽히지 않아요. 여러 줄은 붙여넣기 그대로(`test/tmux.test.mjs`) |
