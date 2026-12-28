@@ -10,7 +10,7 @@ const on = {}; // 화면이 건 듣기: 이름 → 함수
 const listen = { addEventListener: (ev, f) => { on[ev] = f; } };
 const box = { ...listen }; // 터미널 칸들(#tv-panes)
 const doc = { querySelector: () => null, hidden: false, ...listen };
-const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-panes' ? box : any()), window: listen, document: doc, setTimeout, clearTimeout }));
+const { run, ctx } = loadFront(['02-lock.js', '09-attach.js', '28-term.js'], browserStub({ $: (q) => (q === '#tv-panes' ? box : any()), window: listen, document: doc, setTimeout: (f, ms) => (ms >= 60_000 ? (ctx.hold = f, 'hold') : setTimeout(f, ms)), clearTimeout: (id) => { if (id === 'hold') ctx.hold = null; else clearTimeout(id); } }));
 // 켜 둔 터미널 하나(칸이 만들어 주는 것 대신). 저절로 끝나면 까닭을 ended 에 적는다
 const ended = [];
 ctx.fakeTerm = (key) => ({ key, body: { contains: (e) => e === key, replaceChildren() {}, clientWidth: 816, clientHeight: 320 }, note: { textContent: '' }, over: (why, text) => ended.push([key, why, text]), x: { options: {}, dispose() {} }, queue: [], cell: { w: 8, h: 16 }, live: false, line: Promise.resolve() });
@@ -45,7 +45,7 @@ test('막는 것: 저절로 답하기 · 클립보드(52) · 링크(8)', () => {
   assert.deepEqual(got.map((g) => g[1]), ['c', '>c', '=c', 'n', '?n', '>q', '$p', '?$p', 't', '$q', 4, 8, 10, 11, 12, 52]);
 });
 
-test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫기 · 다시 보이면 열기 · 번호가 거절되면 새로 연결 · 잠겼으면 지우고 칸에 알린다', async () => {
+test('열고 닫는 차례: 연결 번호가 오면 열기 · 가려지고 5분이 지나면 닫기 · 다시 보이면 열기 · 번호가 거절되면 새로 연결 · 잠겼으면 지우고 칸에 알린다', async () => {
   const sent = [], did = [];
   let status = 200;
   Object.assign(ctx, { state: { sessions: [] }, liveLink: null, loginShown: false, connect: () => { did.push('connect'); ctx.liveLink = null; }, toast: (m) => did.push(m),
@@ -58,13 +58,17 @@ test('열고 닫는 차례: 연결 번호가 오면 열기 · 안 보이면 닫�
   assert.deepEqual(await take(), []); // 아직 번호가 없다
   ctx.liveLink = 'n1'; on['live-hello']();
   assert.deepEqual(await take(), [['open', 'n1']]);
-  tab(true);
-  assert.deepEqual(await take(), [['close', 'n1']]);
+  tab(true); tab(false); // 5분 안에 돌아오면 그대로 이어 본다
+  assert.deepEqual([await take(), ctx.hold], [[['away', 'n1'], ['away', 'n1']], null]);
+  tab(true); ctx.hold();
+  assert.deepEqual(await take(), [['away', 'n1'], ['close', 'n1']]);
   assert.equal(run("terms.get('k').live"), false);
   ctx.liveLink = 'n2'; on['live-hello'](); // 안 보이는 동안 다시 연결됨
   assert.deepEqual(await take(), []);
-  tab(true); tab(false); // 닫기가 늦어도 열기가 마지막
-  assert.deepEqual(await take(), [['close', 'n2'], ['open', 'n2']]);
+  tab(true); ctx.hold(); tab(false); // 끊겨 있던 것은 돌아올 때 연다
+  assert.deepEqual(await take(), [['away', 'n2'], ['away', 'n2'], ['open', 'n2']]);
+  tab(true); ctx.hold(); tab(false); // 닫기가 늦어도 열기가 마지막
+  assert.deepEqual(await take(), [['away', 'n2'], ['close', 'n2'], ['away', 'n2'], ['open', 'n2']]);
   status = 410; on['live-hello']();
   assert.deepEqual([await take(), did.splice(0)], [[['open', 'n2']], ['connect']]);
   status = 423; ctx.liveLink = 'n3'; on['live-hello']();

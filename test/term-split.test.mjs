@@ -41,7 +41,7 @@ function colsOf(doc, box) {
 
 // sessions: key → 덧붙일 상태. 기억한 값은 split
 async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} }, split, page, narrow = false } = {}) {
-  const doc = { quick: true, wide: 1836, activeElement: null, hidden: false, addEventListener() {}, fonts: { load: async () => {} }, head: { append: (css, js) => js.onload() } }, wins = {}, els = {}, did = [], sent = [], xs = {};
+  const doc = { quick: true, wide: 1836, activeElement: null, hidden: false, heard: {}, addEventListener(ev, f) { (this.heard[ev] ??= []).push(f); }, fire(ev) { for (const f of this.heard[ev] ?? []) f({}); }, fonts: { load: async () => {} }, head: { append: (css, js) => js.onload() } }, wins = {}, els = {}, did = [], sent = [], xs = {};
   doc.createElement = () => Object.assign(makeEl(doc), { isConnected: false });
   const $ = (q) => (els[q] ??= makeEl(doc));
   doc.querySelector = $;
@@ -430,13 +430,13 @@ test('칸이 당겨질 때 있던 자리에서 미끄러지고, 터미널 크기
   c.moves.at(-1).end(); await settle();
   assert.equal(v.ctx.fits, 1);
   v.calm.matches = true; await v.add('b');
-  assert.deepEqual([c.moves.length, v.ctx.fits], [3, 3]); // 있던 칸 한 번 + 새 칸 한 번
+  assert.deepEqual([c.moves.length, v.ctx.fits], [3, 2]); // 있던 칸만 한 번 — 새 칸의 크기는 열 때 같이 간다
 });
 
-test('막 켠 터미널에는 연결되기 전에 크기를 보내지 않는다 — 처음 열 때는 옮길 칸이 없다', async () => {
+test('막 켠 터미널에는 크기를 따로 보내지 않는다 — 열 때 같이 가서 새 화면이 한 번만 온다', async () => {
   const v = await screen({ split: ['a', 'b'] });
   await v.open('a');
-  assert.deepEqual([v.keys(), v.ctx.fits], [['a', 'b'], 2]); // 연결된 뒤 칸마다 한 번
+  assert.deepEqual([v.keys(), v.ctx.fits], [['a', 'b'], 0]);
 });
 
 test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 5칸은 세 열에 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4) · ＋ 자리는 늘 있다', () => {
@@ -800,4 +800,109 @@ test('키보드: 틈에 초점을 두고 ← → 로 — 꾹 눌러도 크기는
   assert.deepEqual([cols(v), v.ctx.fits], [[652, 556, 604], 0]);
   g.fire('keyup'); assert.deepEqual([v.ctx.fits, g.attrs['aria-valuenow']], [3, 54]);
   g.fire('keydown', { key: 'ArrowLeft' }); g.fire('blur'); assert.deepEqual([cols(v), v.ctx.fits], [[636, 572, 604], 6]);
+});
+
+// ---------- 가려졌다 돌아오기(28-term.js) ----------
+async function hide(split = ['a', 'b'], sessions) {
+  const v = await screen({ split, ...(sessions && { sessions }) }), real = v.ctx.setTimeout;
+  v.ctx.setTimeout = (f, ms) => (ms >= 60_000 ? (v.hold = f, 0) : real(f, ms));
+  await v.open(split[0]);
+  v.snap = async (key, text) => { v.tell('live-term', { key, t: 'snap', cols: 80, rows: 24, d: btoa(text) }); await settle(); };
+  for (const k of split) await v.snap(k, `OLD-${k}`);
+  await v.take();
+  v.away = (on) => { v.doc.hidden = on; v.doc.fire('visibilitychange'); };
+  v.cut = async () => { v.away(true); v.hold(); await v.take(); };
+  return v;
+}
+
+test('가려졌다 돌아오기: 5분 안이면 그대로 · 끊긴 뒤면 새 화면이 올 때까지 전 화면을 두고 다시 연다 · 가려진 동안 다시 연결돼도 돌아올 때 연다', async () => {
+  const v = await hide(), text = () => ['a', 'b'].map((k) => v.term(k).x.text);
+  v.away(true); v.away(false);
+  assert.deepEqual((await v.take()).filter(([k]) => k !== 'away'), []);
+  await v.cut(); v.tell('live-hello');
+  assert.deepEqual([await v.take(), text()], [[], ['OLD-a', 'OLD-b']]);
+  v.away(false);
+  assert.deepEqual([(await v.take()).filter(([k]) => k !== 'away'), text()], [[['open', 'a'], ['open', 'b']], ['OLD-a', 'OLD-b']]);
+  await v.snap('a', 'NEW');
+  assert.deepEqual(text(), ['NEW', 'OLD-b']);
+});
+
+test('여는 사이 칸 크기가 바뀌면: 열리기 전에는 보내지 않고(409), 열린 뒤 바뀐 크기를 한 번', async () => {
+  const v = await hide(['a']), real = v.ctx.fakeFetch;
+  let go; const gate = new Promise((r) => { go = r; });
+  v.ctx.opening = async (p, o) => { if (p.includes('/open')) await gate; return real(p, o); };
+  await v.cut(); v.run('apiFetch = opening'); v.away(false); await settle();
+  v.ctx.fits = 0; v.term('a').body.clientWidth = 500; v.run("termFit(terms.get('a'))");
+  assert.equal(v.ctx.fits, 0);
+  go(); await settle();
+  assert.equal(v.ctx.fits, 1);
+});
+
+test('일반 터미널: 끊겨 있는 동안 끝나면 그 칸을 뺀다 · 셸에서 claude 를 켰으면 새 주인을 따라간다', async () => {
+  const shell = { tool: 'term', term: { id: 'x' } };
+  for (const heir of [false, true]) {
+    const v = await hide(['term:x', 'b'], { 'term:x': shell, b: {} }), list = v.run('state').sessions;
+    await v.cut();
+    const [old] = list.splice(list.findIndex((s) => s.key === 'term:x'), 1);
+    if (heir) list.push({ ...old, key: 'n', tool: 'claude' });
+    v.tell('live-state');
+    assert.deepEqual(v.keys(), heir ? ['n', 'b'] : ['b']);
+  }
+});
+
+test('자리를 내준 칸: 빠지지 않고 전 화면을 둔 채, 돌아오면 다시 연다', async () => {
+  const v = await hide();
+  v.away(true); v.tell('live-term', { key: 'b', t: 'end', why: 'away' });
+  assert.deepEqual([(await v.take()).filter(([k]) => k !== 'away'), v.keys(), v.term('b').x.text], [[], ['a', 'b'], 'OLD-b']);
+  v.away(false);
+  assert.deepEqual((await v.take()).filter(([k]) => k !== 'away'), [['open', 'b']]);
+});
+
+test('가려진 동안: 잠김 · 끝남은 연결이 있든 끊겼든 글자까지 바로 지운다 · 로그인이 끝나면 모두', async () => {
+  for (const linked of [true, false]) {
+    const v = await hide(['a', 'b', 'c']), [a, b] = [v.term('a').x, v.term('b').x], list = v.run('state').sessions;
+    if (linked) v.away(true); else await v.cut();
+    if (linked) v.tell('live-term', { key: 'a', t: 'end', why: 'locked' }); else { Object.assign(list.find((s) => s.key === 'a'), LOCKED); v.tell('live-state'); }
+    assert.deepEqual([a.gone, v.live(), v.keys()], [true, [null, 'b', 'c'], ['a', 'b', 'c']], String(linked));
+    if (linked) v.tell('live-term', { key: 'b', t: 'end', why: 'gone' }); else { list.splice(list.findIndex((s) => s.key === 'b'), 1); v.tell('live-state'); }
+    assert.deepEqual([b.gone, v.keys()], [true, ['a', 'c']], String(linked));
+  }
+  const v = await hide(), xs = ['a', 'b'].map((k) => v.term(k).x);
+  v.away(true); v.tell('live-term', { key: 'a', t: 'end', why: 'login' });
+  assert.deepEqual([xs.map((x) => x.gone), v.run('terms.size')], [[true, true], 0]);
+});
+
+test('가려진 채 출력이 쏟아지면: 512KB 넘게 밀린 칸만 끊어 쌓이지 않게 하고, 보이는 동안에는 끊지 않는다', async () => {
+  const v = await hide(), d = btoa('x'.repeat(300 * 1024));
+  v.term('a').x.write = () => {}; // 느려진 타이머: 아직 하나도 못 그렸다
+  for (let i = 0; i < 3; i += 1) v.tell('live-term', { key: 'a', t: 'out', d });
+  assert.deepEqual(await v.take(), []);
+  v.away(true); v.tell('live-term', { key: 'a', t: 'out', d }); v.tell('live-term', { key: 'b', t: 'out', d });
+  assert.deepEqual((await v.take()).filter(([k]) => k !== 'away'), [['close', 'a']]);
+  assert.equal(v.run("terms.get('b').live"), true);
+});
+
+test('돌아오자마자 친 글자: 다시 열린 뒤 그 세션에만 · 그 사이 잠금 · 로그인 끊김 · 끝 · 다른 세션으로 바뀜 · 열기 실패면 버리고 나중에도 들어가지 않는다', async () => {
+  const typed = async (status, act = () => {}) => {
+    const v = await hide(), real = v.ctx.fakeFetch, me = v.term('a');
+    let go; const gate = new Promise((r) => { go = r; });
+    v.ctx.opening = async (p, o) => {
+      const kind = p.split(/[/?]/)[3];
+      if (kind === 'open' && p.endsWith('key=a')) { await gate; if (status !== 200) return { ok: false, status, text: async () => 'x' }; }
+      if (kind === 'input' && v.term('a')?.live !== true) return { ok: false, status: 409, text: async () => 'x' };
+      return real(p, o);
+    };
+    await v.cut(); v.run('apiFetch = opening'); v.away(false);
+    for (const c of 'rm') me.x.type(c);
+    await settle();
+    assert.deepEqual(v.sent.filter(([k]) => k === 'input'), []);
+    act(v); go(); await settle(); await settle();
+    const first = v.sent.filter(([k]) => k === 'input');
+    v.run('apiFetch = fakeFetch'); v.tell('live-hello'); await settle(); await settle(); // 나중에 다시 열려도
+    return [first, v.sent.filter(([k]) => k === 'input').length - first.length];
+  };
+  assert.deepEqual(await typed(200), [[['input', 'a', 'rm']], 0]);
+  const end = (why) => (v) => v.tell('live-term', { key: 'a', t: 'end', why });
+  for (const act of [end('locked'), end('login'), end('gone'), (v) => { v.pane(0).el.fire('pointerdown'); v.tell('open-session', 'c'); }]) assert.deepEqual(await typed(200, act), [[], 0]);
+  for (const status of [423, 410, 404, 429, 500]) assert.deepEqual(await typed(status), [[], 0], String(status));
 });

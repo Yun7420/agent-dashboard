@@ -6,7 +6,7 @@ const paneHeir = (p) => {
   return state.sessions.find((s) => s.term?.id === p.shell && tmuxLive(s))?.key ?? null;
 };
 window.addEventListener('live-state', () => {
-  const keys = deck.map((p) => paneHeir(p) ?? (p.term || !p.shell || tmuxLive(sessionOf(p.key)) ? p.key : null)); // null: 다른 페이지에서 끝난 터미널
+  const keys = deck.map((p) => paneHeir(p) ?? (p.term?.live || !p.shell || tmuxLive(sessionOf(p.key)) ? p.key : null)); // null: 끊긴 채 · 다른 페이지에서 끝난 터미널
   if (keys.join() === keysOf(deck).join()) return;
   const at = panes[paneAt], held = Boolean(paneHeir(at)) && paneHeld(at);
   paneLay(keys.filter(Boolean));

@@ -124,7 +124,7 @@ function panePaint() {
 }
 window.addEventListener('live-state', () => {
   if (!deck.length) return;
-  const left = deck.filter((p) => p.term || p.shell || tmuxLive(sessionOf(p.key))); // 잠긴 채 · 다른 페이지에서 끝난 세션은 뺀다(일반 터미널은 31-term-shell.js 가)
+  const left = deck.filter((p) => p.term?.live || p.shell || tmuxLive(sessionOf(p.key))); // 잠긴 채 · 끊긴 채 · 다른 페이지에서 끝난 세션은 뺀다(일반 터미널은 31-term-shell.js 가)
   if (left.length < deck.length) paneLay(keysOf(left)); else panePaint();
   if (termKey) renderInfo();
 });

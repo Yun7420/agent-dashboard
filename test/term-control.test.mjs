@@ -157,6 +157,25 @@ test('크기: 혼자면 창을 맞추고 모두에게 새 화면, 닫으면 열�
   await split.close();
 });
 
+test('배치 소식: 다른 세션의 크기가 바뀔 때 온 것은 넘기고, 내 창이 정말 바뀐 것(나누기 · 크기)은 새 화면 — 나중에 붙은 탭이 먼저 보던 탭의 것을 가리지 않는다', { skip }, async () => {
+  const one = session('cat', 111, 33), two = session('cat', 111, 33), msgs = [], late = [];
+  const a = await openControl({ target: target(one), env }), b = await openControl({ target: target(two), env });
+  const snaps = (v) => v.filter((m) => m.t === 'snap').map((m) => `${m.cols}x${m.rows}`);
+  a.size(70, 15); a.add((m) => msgs.push(m)); b.add(() => {});
+  assert.ok(await until(() => snaps(msgs).length));
+  for (const cols of [60, 61, 62, 62]) { b.size(cols, 12); await b.settle(); }
+  a.size(70, 15); await a.settle(); // 초점이 돌아올 때 보내는 같은 크기
+  await wait(200);
+  assert.deepEqual(snaps(msgs), ['70x15']);
+  a.size(80, 16); a.add((m) => late.push(m));
+  assert.ok(await until(() => snaps(msgs).at(-1) === '80x16' && snaps(late).at(-1) === '80x16'));
+  const n = snaps(msgs).length;
+  T('split-window', '-t', one, 'cat');
+  assert.ok(await until(() => snaps(msgs).length > n && snaps(late).at(-1) !== '80x16'));
+  await a.close(); await b.close();
+  assert.ok(alive(one) && alive(two));
+});
+
 test('전체 화면 앱이 끝나면 그 아래 원래 화면을 다시 받는다 · 세션이 끝나면 onEnd', { skip }, async () => {
   const pane = session("echo UNDER; printf '\\033[?1049hFULL'; read x; printf '\\033[?1049l'; read y");
   await until(() => T('capture-pane', '-p', '-t', pane).includes('FULL'));
@@ -372,6 +391,54 @@ test('5칸이 찬 두 페이지를 기다리지 않고 오가도 429 가 없다 
   w.stop();
 });
 
+test('열 때 크기를 같이 받으면 화면보다 먼저 맞춘다 · 범위 밖이면 400 이고 열지 않는다', async () => {
+  const did = [], ctl = { add: (send) => { did.push('add'); send({ t: 'snap', cols: 1, rows: 1, d: '' }); return () => {}; }, size: (...a) => did.push(a), close: async () => {} };
+  const w = await serve({ a: S }, { open: async () => ctl }), v = await w.link();
+  for (const bad of [{ cols: 5, rows: 20 }, { cols: 80 }, { cols: 80, rows: 201 }, { cols: '80', rows: 20 }]) assert.equal(await w.post(v, 'open', 'a', bad), 400);
+  assert.deepEqual([did, w.api.count()], [[], 0]);
+  assert.equal(await w.post(v, 'open', 'a', { cols: 80, rows: 20 }), 200);
+  assert.deepEqual(did, [[80, 20], 'add']);
+  w.stop();
+});
+
+test('자리가 모자라면 가려진 탭 것만 모자란 만큼 비운다 — 보이는 탭은 그대로, 비울 것이 없으면 429 · 돌아온 탭은 비워지지 않는다', async () => {
+  const f = fake(), w = await serve(Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`k${i}`, S])), { open: f.open });
+  const [seen, away, late] = [await w.link(), await w.link('B'), await w.link()], ends = (v) => v.msgs.filter((m) => m.t === 'end').map((m) => [m.key, m.why]);
+  for (let i = 0; i < 5; i += 1) { assert.equal(await w.post(seen, 'open', `k${i}`), 200); assert.equal(await w.post(away, 'open', `k${i + 5}`), 200); }
+  assert.equal(await w.post(late, 'open', 'k10'), 429);
+  assert.equal(await w.post(late, 'away', '', { id: away.id, away: true }), 410); // 남의 번호로는 못 비운다
+  assert.equal(await w.post(late, 'open', 'k10'), 429);
+  assert.equal(await w.post(away, 'away', '', { away: true }), 200);
+  for (const k of ['k10', 'k11']) assert.equal(await w.post(late, 'open', k), 200);
+  await until(() => ends(away).length === 2);
+  assert.deepEqual([ends(away), ends(seen), w.api.count()], [[['k5', 'away'], ['k6', 'away']], [], 10]);
+  assert.equal(await w.post(away, 'away', '', { away: false }), 200);
+  assert.equal(await w.post(late, 'open', 'k12'), 429);
+  assert.deepEqual([ends(away).length, ends(seen)], [2, []]);
+  w.stop();
+});
+
+test('한 세션을 보는 탭 4개가 찼을 때도: 가려진 탭의 그 세션만 비운다', async () => {
+  const f = fake(), w = await serve({ a: S, b: S }, { open: f.open }), tabs = [];
+  for (let i = 0; i < 4; i += 1) { tabs.push(await w.link()); if (i === 1) await w.post(tabs[1], 'open', 'b'); await w.post(tabs[i], 'open', 'a'); }
+  await w.post(tabs[1], 'away', '', { away: true });
+  assert.equal((await w.open('a')).status, 200);
+  await until(() => tabs[1].msgs.some((m) => m.t === 'end'));
+  assert.deepEqual(tabs.map((v) => v.msgs.filter((m) => m.t === 'end').map((m) => m.key)), [[], ['a'], [], []]);
+  assert.equal((await w.open('a')).status, 429);
+  w.stop();
+});
+
+test('가려진 탭도 로그인 · 잠금 · 끝을 1초마다 본다', async () => {
+  for (const [why, cut] of [['login', (w) => { w.gate.login = false; }], ['locked', (w) => { w.gate.locked = true; }], ['gone', (w, all) => { delete all.a; }]]) {
+    const f = fake(), all = { a: S }, w = await serve(all, { open: f.open }), v = await w.open('a');
+    await w.post(v, 'away', '', { away: true }); cut(w, all);
+    assert.ok(await until(() => v.msgs.at(-1).t === 'end'));
+    assert.equal(v.msgs.at(-1).why, why);
+    w.stop();
+  }
+});
+
 test('연결 번호: 다른 로그인 · 끊긴 번호 · 없는 번호는 똑같은 답으로 거절 · 옛 stream 은 없다', async () => {
   const f = fake(), w = await serve({ a: S }, { open: f.open });
   const mine = await w.open('a'), dead = await w.link();
@@ -379,7 +446,7 @@ test('연결 번호: 다른 로그인 · 끊긴 번호 · 없는 번호는 똑�
   await wait(100);
   const bad = [{ login: 'B', id: mine.id }, { login: 'A', id: dead.id }, { login: 'A', id: 'f'.repeat(32) }, { login: 'A' }, { login: 'A', id: { a: 1 } }];
   const got = [];
-  for (const v of bad) for (const [kind, body] of [['open', {}], ['close', {}], ['input', { d: 'x' }], ['size', { cols: 80, rows: 24 }]]) got.push(await w.ask(v, kind, 'a', body));
+  for (const v of bad) for (const [kind, body] of [['open', {}], ['close', {}], ['input', { d: 'x' }], ['size', { cols: 80, rows: 24 }], ['away', { away: true }]]) got.push(await w.ask(v, kind, 'a', body));
   got.push(await w.ask(mine, 'input', 'a', []));
   assert.equal(got[0].status, 410);
   for (const g of got) assert.deepEqual(g, got[0]);

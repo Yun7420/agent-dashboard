@@ -4,7 +4,9 @@
 const TERM_FONT = 13, TERM_FONT_MIN = 10; // 남의 크기를 따라야 할 때 여기까지만 줄이고, 그래도 넘치면 스크롤
 const TERM_PASTE_MAX = 64 * 1024; // 서버의 입력 상한과 같다
 const TERM_RETRY = 5; // 서버가 다시 켜졌을 때 1초 간격으로 다시 여는 횟수
-const terms = new Map(); // 켜 둔 터미널: 세션 key → me { key, body: 그릴 곳, note: 안내 글, over: 저절로 끝나면 부를 것, x: xterm, queue, sending, cell, asked: 청한 크기, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례 }
+const TERM_HOLD = 5 * 60_000; // 탭이 가려져도 이만큼은 보기를 이어 간다 — 잠깐 다녀오면 다시 그릴 것이 없게
+const TERM_LAG = 512 * 1024; // 가려진 탭은 브라우저가 그리기를 늦춘다 — 이만큼 밀리면 보기를 끊고 돌아올 때 새로 받는다
+const terms = new Map(); // 켜 둔 터미널: 세션 key → me { key, body: 그릴 곳, note: 안내 글, over: 저절로 끝나면 부를 것, x: xterm, queue, sending, cell, asked: 청한 크기, live: 글을 받는 중, seen: 첫 화면을 봄, line: 그리는 차례, lag: 받았지만 아직 안 그린 글자 수 }
 const termOn = (me) => terms.get(me.key) === me;
 
 // ---------- 순수한 부분(test/term-ui.test.mjs) ----------
@@ -52,7 +54,7 @@ function termStart(key, { body, note, over }) {
     fontSize: TERM_FONT, fontFamily: color('--term-font'), scrollback: 5000, macOptionClickForcesSelection: true, // 마우스를 쓰는 앱에서도 ⌥ 끌기로 고르기
     theme: { background: color('--term-bg'), foreground: color('--term-text'), cursor: color('--term-cursor'), selectionBackground: color('--term-sel') },
   });
-  const me = { key, body, note, over, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve() };
+  const me = { key, body, note, over, x, queue: [], sending: false, cell: null, live: false, seen: false, line: Promise.resolve(), lag: 0 };
   terms.set(key, me);
   x.open(body);
   termGuard(x);
@@ -61,7 +63,7 @@ function termStart(key, { body, note, over }) {
   x.attachCustomKeyEventHandler((e) => { me.repeat = e.repeat; me.newline = e.key === 'Enter' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey; return true; });
   // 창 초점 알림은 보내지 않는다(내 진짜 터미널의 초점과 다르다) · 작업 중의 Esc 는 두 번(27-term-esc.js)
   x.onData((d) => { if (d !== '\x1b[I' && d !== '\x1b[O' && (d !== '\x1b' || termEsc(me))) termSend(me, d === '\r' && me.newline ? '\x1b\r' : d); });
-  me.opened = termOpen(me); // 끊겨 있으면 다시 붙을 때(live-hello)
+  termView(me); // 끊겨 있으면 다시 붙을 때(live-hello)
   return me;
 }
 // 보기만 끊는다(tmux 세션은 그대로). 그린 글자 · 지난 줄 · 못 보낸 입력까지 버린다
@@ -83,46 +85,71 @@ function termEnd(me, why, text) { if (termOn(me)) { me.live = false; termStop(me
 let termLine = Promise.resolve();
 const termInLine = (fn) => (termLine = termLine.then(fn, fn));
 const termOpen = (me, left = TERM_RETRY) => termInLine(async () => {
-  clearTimeout(me.again);
-  const on = () => termOn(me) && liveLink && !loginShown && !document.hidden;
-  if (!on()) return;
-  me.live = true; // 이보다 먼저 온 글은 방금 닫은 것
-  const res = await termPost(me, 'open').catch(() => null);
+  clearTimeout(me.again); const on = () => termOn(me) && liveLink && !loginShown;
+  if (!on() || document.hidden) return; // 가려진 탭은 돌아올 때 연다
+  me.live = 'opening'; // 이보다 먼저 온 글은 방금 닫은 것
+  me.asked = termSize(me.cell, termBox(me)); // 크기를 같이 보내 첫 화면부터 맞게 받는다
+  const res = await termPost(me, 'open', me.asked).catch(() => null);
   if (loginShown) return termEnd(me, 'login');
   if (!on()) return;
-  if (res?.ok) return void termFit(me);
+  if (res?.ok) {
+    const now = termSize(me.cell, termBox(me)), same = now.cols === me.asked.cols && now.rows === me.asked.rows;
+    if (me.live) { me.live = true; if (!same) termFit(me); } // 여는 사이 끊었으면 그대로 · 칸이 바뀌었으면 다시
+    return;
+  }
   if (res?.status === 410) return void connect(); // 번호가 이 로그인 것이 아니다 — 새로 연결하면 다시 연다
   if (res?.status === 423) return termEnd(me, 'locked');
+  if (document.hidden) { me.live = false; return; } // 그 사이 가려졌으면 돌아올 때 다시
   if (res && !(me.seen && [404, 409].includes(res.status))) return termEnd(me, 'gone', await res.text());
   if (left <= 1) return termEnd(me, 'gone', t('The terminal connection was lost'));
   me.again = setTimeout(() => termOpen(me, left - 1), 1000); // 다시 켜진 서버가 아직 세션 목록을 못 읽음 — 기다리는 동안 다른 칸은 먼저 연다
 });
 const termLeave = (me) => { me.live = false; const id = liveLink; if (id && !sealedKey(me.key)) termInLine(() => termPost(me, 'close', { id }).catch(() => {})); };
+const termView = (me) => { me.opened = termOpen(me); }; // 여는 동안 친 글자는 열린 뒤에(termSend)
 const termEach = (fn) => { for (const me of [...terms.values()]) fn(me); };
-window.addEventListener('live-hello', () => termEach((me) => termOpen(me)));
-window.addEventListener('live-term', ({ detail: m }) => { const me = terms.get(m.key); if (me?.live) me.line = me.line.then(() => termShow(me, m)); });
+window.addEventListener('live-hello', () => termEach((me) => { me.live = false; termView(me); })); // 새 번호면 전에 연 것은 모두 끝났다
+window.addEventListener('live-term', ({ detail: m }) => {
+  const me = terms.get(m.key);
+  if (!me?.live) return;
+  if (m.t === 'end') return void termShow(me, m); // 밀린 글을 기다리지 않고 바로 지운다
+  if (document.hidden && me.lag + m.d.length > TERM_LAG) return termLeave(me);
+  me.lag += m.d.length;
+  me.line = me.line.then(() => termShow(me, m));
+});
 // 끊기면 다시 붙을 때까지 그대로 두고 알린다. 로그인이 끝난 것이면 글자까지 지운다
 window.addEventListener('live-lost', () => termEach((me) => {
   if (loginShown) termEnd(me, 'login'); else { me.live = false; me.note.textContent = t('Reconnecting…'); }
 }));
-// 안 보이는 탭은 화면 글을 받지 않는다 — 다시 보이면 새 화면부터
-document.addEventListener('visibilitychange', () => termEach((me) => (document.hidden ? termLeave(me) : termOpen(me))));
+// 가려진 탭: 5분 안에 돌아오면 그대로, 넘으면 보기만 끊고 돌아올 때 새 화면부터. 서버에는 가려졌다고 알려, 자리가 모자라면 보이는 탭에 먼저 내주게 한다
+let termHold = null;
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(termHold); if (!terms.size) return;
+  const away = document.hidden, id = liveLink;
+  if (id) termInLine(() => apiFetch('/api/term/away', { method: 'POST', body: JSON.stringify({ id, away }) }).catch(() => {}));
+  if (away) termHold = setTimeout(() => termEach((me) => { if (me.live) termLeave(me); }), TERM_HOLD);
+  else termEach((me) => { if (!me.live) termView(me); });
+});
+
+// 끊겨 있는 칸은 서버가 잠겼다고 알려 주지 못한다 — 상태 소식을 보고 지운다(끝난 세션은 29 · 31 의 live-state 가 뺀다)
+window.addEventListener('live-state', () => termEach((me) => { if (!me.live && sealedKey(me.key)) termEnd(me, 'locked'); }));
 
 // 메시지 하나. 크기가 바뀌는 새 화면(snap)은 앞에 쓴 글이 다 그려진 뒤에
 async function termShow(me, m) {
   if (!termOn(me)) return;
+  if (m.t === 'end' && m.why === 'away') { me.live = false; return termView(me); } // 다른 탭에 자리를 내줌 — 그새 돌아와 있으면 바로 다시 연다
   if (m.t === 'end') return termEnd(me, ['login', 'locked'].includes(m.why) ? m.why : 'gone', t('This terminal has ended'));
   const bytes = Uint8Array.from(atob(m.d), (c) => c.charCodeAt(0));
-  if (m.t === 'snap') {
-    await new Promise((r) => me.x.write('', r));
-    if (!termOn(me)) return;
-    me.seen = true;
-    me.note.textContent = '';
+  const draw = () => me.x.write(bytes, () => { me.lag -= m.d.length; });
+  if (m.t !== 'snap') return draw();
+  // 지우기 · 크기 · 새 글을 이 콜백 안에서 한 번에 — 나누면 그 사이 빈 화면이 한 번 그려진다
+  await new Promise((r) => me.x.write('', () => {
+    r(); if (!termOn(me)) return;
+    me.seen = true; me.note.textContent = '';
     me.x.reset();
     me.x.options.fontSize = termFont(me.cell, termBox(me), m.cols, m.rows);
     me.x.resize(m.cols, m.rows);
-  }
-  me.x.write(bytes);
+    draw();
+  }));
 }
 
 // ---------- 보내기 ----------
@@ -146,14 +173,14 @@ async function termSend(me, d, paste) {
 // 칸 크기에 맞추기 — 같은 세션을 두 탭에서 보면 마지막에 연(누른) 탭의 크기. 다른 터미널이 붙어 있으면 서버가 그쪽을 따르고, 여기서는 글자를 줄인다
 // 지난번에 청한 크기로 그려져 있으면 서버가 곧 새 크기의 화면을 보낸다 — 먼저 글자를 바꾸면 한 번 튄다. 다르면 남의 크기라 새 화면이 안 오니 여기서 글자만 다시 맞춘다
 function termFit(me) {
+  if (me.live !== true) return Promise.resolve(); // 끊겼거나 여는 중 — 크기는 열 때 같이 간다(먼저 보내면 409)
   const box = termBox(me), { cols, rows } = me.x, was = me.asked;
   me.asked = termSize(me.cell, box);
   if (was && (was.cols !== cols || was.rows !== rows)) me.x.options.fontSize = termFont(me.cell, box, cols, rows);
   return termPost(me, 'size', me.asked).catch(() => {});
 }
 
-let termFitTimer = null;
-const termRefit = () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => termEach(termFit), 150); };
+let termFitTimer = null; const termRefit = () => { clearTimeout(termFitTimer); termFitTimer = setTimeout(() => termEach(termFit), 150); };
 for (const ev of ['resize', 'focus']) window.addEventListener(ev, termRefit);
 
 // 붙여넣기는 xterm 대신 여기서: 서버가 제어 문자를 빼고 tmux 붙여넣기로 넣는다(여러 줄이어도 저절로 실행되지 않게)
