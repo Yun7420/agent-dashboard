@@ -29,7 +29,7 @@ function makeEl(doc, up = null) {
 }
 
 // sessions: key → 덧붙일 상태. 기억한 값은 split
-async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} }, split, narrow = false } = {}) {
+async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} }, split, page, narrow = false } = {}) {
   const doc = { quick: true, activeElement: null, hidden: false, addEventListener() {}, fonts: { load: async () => {} }, head: { append: (css, js) => js.onload() } }, wins = {}, els = {}, did = [], sent = [], xs = {};
   doc.createElement = () => makeEl(doc);
   const $ = (q) => (els[q] ??= makeEl(doc));
@@ -53,9 +53,9 @@ async function screen({ sessions = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} },
   }));
   ctx.fits = 0; ctx.tips = 0; ctx.lists = 0;
   ctx.lock = (k) => { Object.assign(run('state').sessions.find((s) => s.key === k), { locked: true, unlockedView: false }); };
-  run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
+  run(`state = { sessions: ${JSON.stringify(Object.entries(sessions).map(([key, o]) => ({ key, title: `T-${key}`, tool: 'claude', status: 'idle', tmux: { target: '%1' }, ...o })))} }; pref.termSplit = ${JSON.stringify(split)}; pref.termPage = ${page}; setHtml = (el, h) => { if (el.html === h) return false; el.html = h; return true; }; openModal = (d, o) => { d.open = true; d.opener = o; modalOpener.set(d, o); }; toast = (m) => { told.push(m); }; var told = []; liveLink = 'n1'; apiFetch = fakeFetch;`);
   doc.body = $('body'); $('#aside').parentElement = $('#aside-fold').parentElement = doc.body;
-  run(readFront('14-collapse.js')); run(readFront('29-term-split.js')); run(readFront('30-term-drag.js')); ctx.asked = []; run('var openSpawn = (o) => { asked.push(o); }'); run(readFront('31-term-shell.js'));
+  run(readFront('14-collapse.js')); run(readFront('29-term-split.js')); run(readFront('30-term-drag.js')); ctx.asked = []; run('var openSpawn = (o) => { asked.push(o); }'); run(readFront('31-term-shell.js')); run(readFront('32-term-pages.js'));
   const v = {
     run, ctx, sent, did, doc, $, xs, media, calm, dlg: $('#term-view'),
     tell: (ev, detail) => { for (const f of wins[ev] ?? []) f({ detail }); },
@@ -77,7 +77,7 @@ const LOCKED = { locked: true, tmux: { locked: true } };
 test('들어갈 자리: 이미 있으면 그대로 · ＋ 로 고르면 맨 뒤 · 그 밖엔(카드 · 알림) 3칸이어도 누른 칸을 바꾼다', async () => {
   const { run } = await screen();
   const f = (...a) => plain(run(`paneWith(${a.map((x) => JSON.stringify(x)).join()})`)).join('');
-  assert.deepEqual([f([], 2, 'x'), f(['a'], 0, 'x'), f(['a'], 0, 'x', true), f(['a', 'b'], 1, 'a', true), f(['a', 'b'], 1, 'x'), f(['a', 'b'], 3, 'x'), f(['a', 'b', 'c'], 0, 'x'), f(['a', 'b', 'c', 'd'], 2, 'x', true), f(['a', 'b', 'c', 'd', 'e'], 2, 'x', true)], ['x', 'x', 'ax', 'ab', 'ax', 'ax', 'xbc', 'abcdx', 'abxde']);
+  assert.deepEqual([f([], 2, 'x'), f(['a'], 0, 'x'), f(['a'], 0, 'x', true), f(['a', 'b'], 1, 'a', true), f(['a', 'b'], 1, 'x'), f(['a', 'b'], 3, 'x'), f(['a', 'b', 'c'], 0, 'x'), f(['a', 'b', 'c', 'd'], 2, 'x', true), f(['a', 'b', 'c', 'd', 'e'], 2, 'x', true)], ['x', 'x', 'ax', 'ab', 'ax', 'ax', 'xbc', 'abcdx', 'abcdex']);
 });
 
 test('하나: 누른 세션만 열고, 알림으로 다른 세션을 열면 바꾼다 · 창을 닫아도 세션은 끄지 않고 보기만 끊는다', async () => {
@@ -102,8 +102,6 @@ test('＋ 로 하나씩 1 → 5: 고른 뒤에 나뉘고, 있던 칸은 다시 �
   }
   assert.deepEqual([v.keys(), v.saved()], [['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', 'd', 'e']]);
   assert.equal(v.$('#tv-panes').children.at(-1), v.$('#tv-add'));
-  await v.add('f'); // 6번째는 늘지 않고 누른 칸을 바꾼다
-  assert.deepEqual([v.keys(), v.n()], [['a', 'b', 'c', 'd', 'f'], 5]);
 });
 
 test('칸 머리에는 상태를 두지 않는다(왼쪽 목록에 늘 보인다) · 고르는 창에는 있다', async () => {
@@ -429,9 +427,9 @@ test('막 켠 터미널에는 연결되기 전에 크기를 보내지 않는다 
   assert.deepEqual([v.keys(), v.ctx.fits], [['a', 'b'], 2]); // 연결된 뒤 칸마다 한 번
 });
 
-test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 5칸은 같은 폭 세 줄에 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4) · ＋ 는 5칸에만 없다', () => {
+test('자리: 3칸은 첫 칸이 왼쪽 두 줄, 4번째는 그 아래 — 5칸은 같은 폭 세 줄에 다시 첫 칸이 왼쪽 두 줄(1 2 3 / 1 5 4) · ＋ 자리는 늘 있다', () => {
   const css = readFront('../css/06-dialog.css');
-  for (const rule of [':is([data-n="3"], [data-n="5"]) .pane:first-child { grid-row: span 2; }', '.pane:nth-child(3) { grid-area: 2 / 2; }', '.pane:nth-child(4) { grid-area: 2 / 1; }', '#tv-panes[data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }', '[data-n="5"] .pane:nth-child(3) { grid-area: 1 / 3; }', '[data-n="5"] .pane:nth-child(4) { grid-area: 2 / 3; }', '.pane:nth-child(5) { grid-area: 2 / 2; }', '#tv-panes:not([data-n="5"]) { margin-right', '[data-n="5"] #tv-add { display: none; }']) assert.ok(css.includes(rule), rule);
+  for (const rule of [':is([data-n="3"], [data-n="5"]) .pane:first-child { grid-row: span 2; }', '.pane:nth-child(3) { grid-area: 2 / 2; }', '.pane:nth-child(4) { grid-area: 2 / 1; }', '#tv-panes[data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }', '[data-n="5"] .pane:nth-child(3) { grid-area: 1 / 3; }', '[data-n="5"] .pane:nth-child(4) { grid-area: 2 / 3; }', '.pane:nth-child(5) { grid-area: 2 / 2; }', '\n#tv-panes { margin-right']) assert.ok(css.includes(rule), rule);
 });
 
 test('말풍선: 칸이 빠지거나 옮겨지거나 잠기거나 창이 닫히면 눌러 둔 것도 닫는다 · 칸 단추에는 브라우저 말풍선(title)이 없고 이름만', async () => {
@@ -501,6 +499,102 @@ test('5칸에서 터미널 안 claude 가 켜지고 꺼져도 그 칸 자리 그
     const want = ['a', 'b', to, 'd', 'e'];
     assert.deepEqual([v.keys(), v.live(), v.saved(), (await v.take()).sort()], [want, want, want, [['close', from], ['open', to]]]);
   }
+});
+
+// ---------- 페이지 넘기기(32-term-pages.js) ----------
+const ELEVEN = 'abcdefghijk'.split(''), all = Object.fromEntries(ELEVEN.map((k) => [k, {}]));
+const book = async (n, o = {}) => { const v = await screen({ sessions: all, split: ELEVEN.slice(0, n), ...o }); await v.open(o.at ?? 'a'); return v; };
+const deckOf = (v) => plain(v.run('keysOf(deck)')).join(''), shown = (v) => [v.keys().join(''), v.$('#tv-page').textContent];
+const turn = async (v, q) => { v.$(q).focus(); v.$(q).fire('click'); await settle(); };
+// 보낸 열기 · 닫기를 서버처럼 센다: 지금 열린 것과 한때 가장 많았던 수
+const count = (sent) => { const on = new Set(); let most = 0; for (const [kind, key] of sent) { if (kind === 'open') on.add(key); if (kind === 'close') on.delete(key); most = Math.max(most, on.size); } return [[...on].sort().join(''), most]; };
+
+test('페이지: 5칸이 차고 ＋ 로 더하면 다음 페이지가 생겨 그리로 — 앞 페이지는 보기만 끊는다 · 한 페이지면 화살표 · 숫자가 없다', async () => {
+  const v = await book(5);
+  assert.deepEqual([v.$('#tv-up').hidden, v.$('#tv-down').hidden, ...shown(v)], [true, true, 'abcde', '']);
+  await v.take(); await v.add('f');
+  assert.deepEqual([...shown(v), deckOf(v), v.live(), v.n(), v.saved().join(''), v.doc.activeElement === v.term('f').x.area], ['f', '2/2', 'abcdef', ['f'], 1, 'abcdef', true]);
+  const sent = await v.take();
+  assert.deepEqual([sent.filter(([k]) => k === 'close').map(([, k]) => k).join(''), sent.at(-1), sent.length], ['abcde', ['open', 'f'], 6]); // 닫기가 먼저 — 탭 하나에 5개를 넘지 않는다
+  assert.deepEqual([v.$('#tv-up').hidden, v.$('#tv-up').disabled, v.$('#tv-down').hidden, v.$('#tv-down').disabled], [false, false, false, true]);
+  await turn(v, '#tv-up'); await v.add('g'); // 앞 페이지에서 더해도 맨 뒤로
+  assert.deepEqual([...shown(v), deckOf(v)], ['fg', '2/2', 'abcdefg']);
+});
+
+test('화살표: 끝에서는 꺼지고 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 5개를 넘지 않고 보는 페이지 것만 남는다', async () => {
+  const v = await book(11);
+  assert.deepEqual([...shown(v), v.$('#tv-up').disabled, v.$('#tv-down').disabled], ['abcde', '1/3', true, false]);
+  await turn(v, '#tv-down');
+  assert.deepEqual([...shown(v), v.doc.activeElement === v.$('#tv-down')], ['fghij', '2/3', true]);
+  await turn(v, '#tv-down');
+  assert.deepEqual([...shown(v), v.$('#tv-down').disabled, v.doc.activeElement === v.$('#tv-up')], ['k', '3/3', true, true]);
+  for (const q of ['#tv-up', '#tv-up', '#tv-down', '#tv-down', '#tv-up', '#tv-up', '#tv-down']) v.$(q).fire('click'); // 기다리지 않고
+  await settle();
+  assert.deepEqual([...shown(v), v.live().join(''), count(await v.take())], ['fghij', '2/3', 'fghij', ['fghij', 5]]);
+  assert.equal(v.run('terms.size'), 5);
+});
+
+test('목록 · 알림에서 다른 페이지의 세션을 누르면 그 페이지로 가서 그 칸을 고른다 · 고르는 창엔 다른 페이지 것도 빠진다 · 목록은 모두 열린 것으로', async () => {
+  const v = await book(7);
+  await v.open('g');
+  assert.deepEqual([...shown(v), v.at(), v.doc.activeElement === v.term('g').x.area, deckOf(v)], ['fg', '2/2', 1, true, 'abcdefg']);
+  await v.open('c');
+  assert.deepEqual([...shown(v), v.at()], ['abcde', '1/2', 2]);
+  v.plus();
+  assert.deepEqual([v.list().join(''), plain(v.run('termSeen.keys')).join('')], ['hijk', 'abcdefg']);
+});
+
+test('닫거나 끝나면 뒤 페이지 것이 당겨 온다 — 다른 페이지에서 끝나도 · 빈 페이지는 없어진다', async () => {
+  const v = await book(7);
+  await v.take(); v.shut(1);
+  assert.deepEqual([...shown(v), v.n(), await v.take()], ['acdef', '1/2', 5, [['close', 'b'], ['open', 'f']]]);
+  v.run("state.sessions.find((s) => s.key === 'g').status = 'ended'"); v.tell('live-state');
+  assert.deepEqual([...shown(v), deckOf(v), v.saved().join(''), await v.take()], ['acdef', '', 'acdef', 'acdef', []]);
+  const w = await book(6, { at: 'f' });
+  w.shut(0);
+  assert.deepEqual([...shown(w), w.n(), w.dlg.open], ['abcde', '', 5, true]);
+});
+
+test('다시 열기: 차례와 보던 페이지 — 기억에 없는 세션은 보던 페이지의 누른 칸 자리로 · 사라진 페이지면 마지막으로', async () => {
+  const v = await book(11, { at: 'h' });
+  assert.deepEqual([v.saved().join(''), v.run('pref.termPage')], ['abcdefghijk', 1]);
+  for (const [n, page, want] of [[10, 1, ['kghij', '2/2']], [3, 4, ['abk', '']]]) assert.deepEqual(shown(await book(n, { page, at: 'k' })), want);
+});
+
+test('다른 페이지의 터미널에서 claude 가 켜지고 꺼져도 자리 그대로, 보는 페이지는 다시 연결하지 않는다 · 그 터미널이 끝나면 뺀다', async () => {
+  const v = await book(7, { sessions: { ...all, g: { tool: 'term', term: { id: 'x' } } } });
+  await v.take();
+  for (const [from, to] of [['g', 'n'], ['n', 'g']]) {
+    v.run(`state.sessions.find((x) => x.key === '${from}').key = '${to}'`); v.tell('live-state');
+    assert.deepEqual([deckOf(v), v.saved().join(''), await v.take()], [`abcdef${to}`, `abcdef${to}`, []]);
+  }
+  v.run("state.sessions = state.sessions.filter((s) => s.key !== 'g')"); v.tell('live-state');
+  assert.deepEqual([deckOf(v), await v.take()], ['abcdef', []]);
+});
+
+test('잠긴 세션은 다른 페이지에서도 같다: 누르면 비밀번호부터, 풀리면 그 페이지로 · 2쪽에 하나뿐인 칸이 잠겨도 창은 닫지 않는다 · 「모두 닫기」가 있다', async () => {
+  const v = await book(6, { sessions: { ...all, f: LOCKED } });
+  await v.open('f');
+  assert.deepEqual([v.did.at(-1), ...shown(v)], [['password', 'f'], 'abcde', '1/2']);
+  v.run("Object.assign(state.sessions.find((s) => s.key === 'f'), { locked: false, tmux: { target: '%1' } })"); await v.open('f');
+  assert.deepEqual([...shown(v), v.live()], ['f', '2/2', ['f']]);
+  v.more(0); assert.equal(v.$('#close-all').hidden, false);
+  v.ctx.lock('f'); v.tell('session-shut', 'f');
+  assert.deepEqual([v.dlg.open, v.keys(), v.live()], [true, ['f'], [null]]);
+  // 다른 탭에서 잠가 서버가 끊은 때도
+  const w = await book(6, { at: 'f' });
+  w.ctx.lock('f'); w.tell('live-term', { key: 'f', t: 'end', why: 'locked' }); await settle();
+  assert.deepEqual([w.dlg.open, w.keys(), w.live()], [true, ['f'], [null]]);
+});
+
+test('끌기 · 길게 보기는 그 페이지 안에서만 맞바꾼다 · 좁은 화면은 한 칸에 화살표 없음, 넓어지면 그 세션의 페이지로', async () => {
+  const v = await book(10, { at: 'g' });
+  v.more(2); v.$('#make-tall').fire('click');
+  assert.deepEqual([...shown(v), deckOf(v)], ['hgfij', '2/2', 'abcdehgfij']);
+  v.media.matches = true; v.media.change();
+  assert.deepEqual([...shown(v), v.$('#tv-down').hidden, v.saved().join('')], ['h', '', true, 'abcdehgfij']);
+  v.media.matches = false; v.media.change();
+  assert.deepEqual([...shown(v), v.at()], ['hgfij', '2/2', 0]);
 });
 
 test('화면의 칸 수와 서버가 탭 하나에 허락하는 터미널 수는 같다', async () => {

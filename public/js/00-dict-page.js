@@ -83,6 +83,8 @@ const KO_PAGE = {
   "Terminal": "터미널",
   "Choose a session": "세션 고르기",
   "Add session": "세션 추가",
+  "Previous page": "이전 페이지",
+  "Next page": "다음 페이지",
   "Close this window": "이 창 닫기",
   "Close all": "모두 닫기",
   "Make tall": "길게 보기",

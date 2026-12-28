@@ -83,9 +83,11 @@ test('목록을 접어 둔 것(asideFolded)은 예전 저장값도 그대로 쓴
   }
 });
 
-test('터미널 창의 기억(termSplit): 세션 열쇠 목록 — 글만 · 겹치지 않게 · 5개까지 · 옛 값(4개 이하)은 그대로. 예전 모양({ n, keys })은 버린다', () => {
+test('터미널 창의 기억(termSplit): 세션 열쇠 목록 — 글만 · 겹치지 않게 · 개수는 제한 없음 · 옛 값은 그대로 · 보던 페이지(termPage)는 0 이상 정수만. 예전 모양({ n, keys })은 버린다', () => {
   const clean = (termSplit) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termSplit }), setItem() {} } })); return plain(run('pref')).termSplit; };
-  assert.deepEqual(clean(['a', null, 'a', 5, 'z', 'b', 'c', 'd', 'e']), ['a', 'z', 'b', 'c', 'd']);
-  for (const old of [['a'], ['a', 'b', 'c', 'd']]) assert.deepEqual(clean(old), old);
+  assert.deepEqual(clean(['a', null, 'a', 5, 'z', 'b', 'c', 'd', 'e', 'f']), ['a', 'z', 'b', 'c', 'd', 'e', 'f']);
+  for (const old of [['a'], ['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd', 'e']]) assert.deepEqual(clean(old), old);
   assert.deepEqual([clean({ n: 4, keys: ['a', null, 'b', null] }), clean('x'), clean([])], [undefined, undefined, []]);
+  const page = (termPage) => { const { run } = loadFront(['01-core.js'], browserStub({ localStorage: { getItem: () => JSON.stringify({ termPage }), setItem() {} } })); return run('pref').termPage; };
+  assert.deepEqual([0, 2, -1, 1.5, '1', null, 1e999].map(page), [0, 2, undefined, undefined, undefined, undefined, undefined]);
 });

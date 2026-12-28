@@ -34,12 +34,16 @@ dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2
 .pane:not([data-n="1"] > *).on { border-color: var(--accent-2); }
 .pane.on .pane-more { display: none; } /* 누른 칸엔 진짜 ⋯ 메뉴가 와 있다 */
 .pane-b { height: 100%; } .pane-b > .empty-line { height: 100%; align-items: center; justify-content: center; } /* 잠긴 칸: 단추 하나뿐이라 한가운데 */
-/* ＋(세션 추가): 4칸까지 오른쪽 여백의 동그라미, 5칸이면 그 자리도 없다.
+/* ＋(세션 추가): 오른쪽 여백의 동그라미. 페이지가 둘이면 위아래로 화살표(.tv-turn), 바로 밑은 지금 위치 — ＋ 의 글자가 나오는 동안은 비켜 준다.
    올리거나 Tab 으로 가면 칸들이 비켜 새 창 끝자락(::after)과 글자가 나온다 — 누르는 자리(단추)는 움직이지 않아 경계에서 떨리지 않는다 */
-#tv-panes:not([data-n="5"]) { margin-right: calc(var(--sp-6) + var(--sp-2)); }
+#tv-panes { margin-right: calc(var(--sp-6) + var(--sp-2)); }
 #tv-add { position: absolute; z-index: var(--z-raised); right: calc(-1vw - 2px); top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--surface); }
 #tv-add span { position: absolute; top: calc(100% + var(--sp-2)); width: calc(40px + 2vw); padding: 0 var(--sp-1); opacity: 0; font-size: var(--fs-sm); white-space: normal; pointer-events: none; transition: opacity .2s; }
-[data-n="5"] #tv-add { display: none; }
+.tv-turn { position: absolute; z-index: var(--z-raised); right: calc(-1vw + 4px); top: calc(50% - 22px - var(--sp-2) - 32px); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--surface); }
+.tv-turn[hidden] { display: none; }
+#tv-page { position: absolute; z-index: var(--z-raised); right: calc(-1vw - 2px); top: calc(50% + 22px + var(--sp-2)); width: 44px; text-align: center; color: var(--dim); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; pointer-events: none; }
+#tv-down { top: calc(50% + 22px + var(--sp-6) + var(--sp-4)); }
+#tv-add:is(:hover, :focus-visible) + #tv-page { opacity: 0; }
 #tv-add:is(:hover, :focus-visible) span { opacity: 1; }
 #term-view::after { content: ''; position: absolute; inset: 0 -2vw 0 calc(100% - 52px); border: 1px solid var(--border-strong); border-right: none; border-radius: 16px 0 0 16px; background: var(--surface); opacity: 0; transform: translateX(100%); pointer-events: none; transition: transform .2s ease-out, opacity .2s; }
 .pane { transition: transform .2s ease-out; }

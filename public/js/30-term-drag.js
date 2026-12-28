@@ -1,7 +1,7 @@
 // 칸 자리 바꾸기(29-term-split.js 의 칸): 머리를 끌어 다른 칸 위에 놓으면 둘이 맞바꾼다. ⋯ 의 「길게 보기」(3 · 5칸)도 같은 길 — 끌지 못해도 키보드로 된다.
 // 칸 차례만 바꾸므로 다시 연결하지 않고, 미끄러짐 · 크기 맞춤 · 기억은 paneLay 가 한다
 function paneSwap(a, b) {
-  paneLay(panes.map((p) => (p === a ? b : p === b ? a : p).key));
+  paneLay(deck.map((p) => (p === a ? b : p === b ? a : p).key));
   paneOn(a, true); // 누른 칸 · 초점은 옮긴 창을 따라간다
 }
 
