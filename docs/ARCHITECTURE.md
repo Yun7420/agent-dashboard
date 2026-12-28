@@ -121,7 +121,7 @@
 | `lib/term-sessions.mjs` | 대시보드에서 연 일반 터미널(어댑터 아님 — 기록 파일이 없다): tmux 창의 표식(`@ad_term` 번호 · `@ad_info` 이름 · 폴더, base64url)으로만 알아보기(`readMark`) · 로그인 셸 정하기(`loginShell`: 절대 경로 · 실행 가능할 때만, 아니면 `/bin/zsh` · `-l` 은 받는 것이 확인된 셸에만) · 카드 만들기(`createTermSessions`: 안에서 claude · codex 가 돌면 터미널 카드는 접고 그 세션에 `term` 을 붙임). 상태는 앞에서 도는 명령 이름만 본다. 닫기 · 이름 바꾸기는 `lib/tmux.mjs` 가 표식을 tmux 안에서 다시 확인한 뒤에만 |
 | `lib/open-dir.mjs` | 폴더를 VS Code · Cursor · Finder 로 열기(`openDir`), 설치된 앱 찾기(`detectEditors`) |
 | `lib/env.mjs` | 환경 점검(`createEnvCheck`) · 시작 로그 안내(`startupNotices`) |
-| `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창: tmux 제어 모드(`tmux -C`, `openControl`)로 붙어 받은 세션의 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나) |
+| `lib/term-api.mjs` · `lib/term-control.mjs` | 터미널 창: tmux 제어 모드(`tmux -C`, `openControl`)로 붙어 받은 세션의 화면을 상태 연결(`/events`)에 `term` 이벤트로 싣는다. 연결마다 추측할 수 없는 번호(`hello`)를 주고, 열기 · 닫기 · 입력 · 크기(`/api/term/*` POST)는 그 번호와 연 로그인이 맞을 때만. 상태 연결이 끊기면 그 연결의 tmux 연결도 정리. 브라우저가 주소당 연결을 6개까지만 열어 대시보드 탭은 6개부터 막힌다(탭마다 상태 연결 하나). 붙기 · 끊기 · 크기 바꾸기는 `lib/tmux.mjs:inLine` 으로 tmux 서버마다 한 번에 하나씩(아래 「tmux 한 줄」) |
 | `lib/node-check.mjs` | 켤 때 Node 버전 확인(`nodeCheck`): engines 보다 낮으면 한국어 안내 후 종료, 지원 끝난 버전(짝수 LTS 중 18 · 20, 홀수 전부 — `isEol`)은 한 줄 안내. bin · server.mjs 가 맨 앞에서 `checkNode()` 를 부른다(불러오기만 해서는 아무것도 안 함) |
 | `lib/launch.mjs` | 켠 방법(npx · 설치된 명령 · 저장소)에 맞는 다시 켜기 명령(`startCommand`) · 포트 충돌 안내(`portInUseMessage`) |
 | `lib/lock.mjs` | 한 번에 하나만(`createLock`) — 복구를 두 번 눌러도 한 번만 |
@@ -400,6 +400,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 복구 | `lib/commands.mjs` 의 `recent-restore` | 화면은 세션 ID 만 보내고, 폴더 · 이름은 서버가 기억한 목록에서만 |
 | 본문 상한 | `lib/body.mjs:readBody` · `saveUpload` | 큰 요청은 413 한 번, 그 뒤 본문은 쌓지 않음. 끊기면 바로 정리(`.part` 안 남김) |
 | 셸을 거치지 않기 | `lib/tmux.mjs`(`execFile` · `spawn` 인자 배열) · `lib/spawn.mjs:newSessionArgs` | 글자가 명령으로 해석되지 않게. 첫 프롬프트는 인자가 아니라 입력칸에 붙여 넣어 `ps` 에 안 보이고 `--permission-mode …` 같은 글도 옵션이 아님. 새 터미널도 브라우저는 폴더만 보내고 셸은 서버가 정한다(`lib/term-sessions.mjs:loginShell`) |
+| tmux 한 줄 | `lib/tmux.mjs:inLine` ← `term-api` 의 붙기 · 끊기 · 크기, `pasteText` · `newSession` · `closeTerm` | tmux 3.6 까지는 `tmux -C` 가 붙는 도중에 다른 알림이 나가면 서버가 세션째 죽어요(이슈 4980, 3.7 에서 고침). 그래서 우리가 알림을 만드는 일은 서버(소켓)마다 하나씩, 붙기는 첫 답까지 · 끊기는 프로세스가 끝날 때까지 기다려요. 답이 없으면 붙기 2초 · 줄 5초 뒤 다음으로. 다른 프로그램이 만드는 알림까지는 막지 못해요 |
 | 붙여넣기 버퍼 | `lib/tmux.mjs:pasteText` | 보낼 때마다 새 이름(`agent-deck-<무작위>`)으로 넣고 붙이면서 지움(`-d`), 붙이기가 실패해도 지움. 두 세션에 거의 동시에 보내도 글이 섞이지 않고 tmux 에 남지 않게 |
 | 슬래시 명령 한 줄 | `lib/tmux.mjs:sendText` · `isSlashLine` | `/rename 새 이름` 같은 한 줄은 붙여넣기 대신 `send-keys -l -t <창> -- <글>` 로 쳐 넣고 Enter(붙여 넣은 글은 Claude Code 가 명령으로 안 봐서). `-l` 이라 「Enter」 · 「C-c」 같은 글이 키 이름으로 읽히지 않고, `--` 라 글이 옵션으로 읽히지 않아요. 여러 줄은 붙여넣기 그대로(`test/tmux.test.mjs`) |
 | 상태줄 명령 | `lib/bridge.mjs:bridgeCommand` | 경로에 따옴표 · `$` · `` ` `` 등이 있으면 켜지 않음(설정 파일 속 명령에 끼어들지 못하게) |
