@@ -1,6 +1,6 @@
 # xterm.js 6.0.0
 
-터미널 창(시험, `public/js/28-term.js`)이 처음 열 때만 불러오는 배포 파일. 고치지 않고 그대로 둔다.
+터미널 창(`public/js/28-term.js`)이 처음 열 때만 불러오는 배포 파일. 고치지 않고 그대로 둔다.
 
 - 출처: npm `@xterm/xterm` 6.0.0 (https://github.com/xtermjs/xterm.js) — `lib/xterm.js` · `css/xterm.css` · `LICENSE`
 - 라이선스: MIT (`LICENSE`)

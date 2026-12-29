@@ -120,7 +120,7 @@ const feed = createLiveFeed({ onOpen: (...a) => term.link(...a), view: lock.view
   },
 });
 
-// 터미널 창(시험, lib/term-api.mjs). 끌 때 tmux 창 크기를 되돌릴 틈을 준 뒤 같은 신호로 다시 끝낸다(끝난 이유가 그대로 남게)
+// 터미널 창(lib/term-api.mjs). 끌 때 tmux 창 크기를 되돌릴 틈을 준 뒤 같은 신호로 다시 끝낸다(끝난 이유가 그대로 남게)
 const term = createTermApi({ demo: DEMO, open: DEMO ? demo.demoTermOpen : undefined, findSession, loggedIn: auth.loggedIn, loginOf: auth.loginOf, deniedFor: lock.deniedFor });
 for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => term.closeAll().finally(() => process.kill(process.pid, sig)));
 
