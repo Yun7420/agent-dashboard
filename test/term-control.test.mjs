@@ -157,17 +157,118 @@ test('크기: 혼자면 창을 맞추고 모두에게 새 화면, 닫으면 열�
   await split.close();
 });
 
+// 진짜 터미널: 시험 서버의 다른 세션 안에서 tmux 로 붙는다(pty 를 만드는 패키지 없이)
+const sessionId = (pane) => T('display-message', '-p', '-t', pane, '#{session_id}');
+const look = (pane, x = 100, y = 30) => session(`env -u TMUX tmux -S ${SOCK} attach -t '${sessionId(pane)}'`, x, y);
+const flags = (pane) => T('list-clients', '-t', pane, '-F', '#{client_flags}').split('\n').filter((l) => l.includes('control-mode')).map((l) => l.includes('ignore-size'));
+const sees = (pane, size) => until(() => sizeOf(pane) === size);
+
+test('크기 · 진짜 터미널: 다른 세션에 붙어 있으면 청한 크기 그대로, 같은 세션이면 한순간도 줄지 않고 그쪽 크기 — 나가면 내 크기', { skip }, async () => {
+  const one = session('cat', 111, 33), two = session('cat', 111, 33), msgs = [];
+  const a = await openControl({ target: target(one), env }), b = await openControl({ target: target(two), env });
+  await a.size(70, 15); a.add((m) => msgs.push(m));
+  let real = look(one);
+  assert.ok(await sees(one, '100x29')); // 한 줄은 그 터미널의 상태줄
+  await b.size(80, 16);
+  assert.equal(sizeOf(two), '80x16');
+  T('resize-window', '-t', real, '-x', '104', '-y', '32');
+  assert.ok(await sees(one, '104x31'));
+  await a.size(60, 12); await b.size(82, 17);
+  assert.deepEqual([sizeOf(one), sizeOf(two)], ['104x31', '82x17']);
+  await wait(100);
+  const cols = msgs.filter((m) => m.t === 'snap').map((m) => m.cols);
+  assert.ok(cols.slice(1).every((v, i) => v >= cols[i]), `${cols}`);
+  T('kill-pane', '-t', real);
+  assert.ok(await sees(one, '60x12'));
+  real = look(one);
+  assert.ok(await sees(one, '100x29'));
+  await a.close(); await b.close();
+  assert.deepEqual([sizeOf(one), sizeOf(two)], ['100x29', '111x33']);
+  T('kill-pane', '-t', real);
+  assert.ok(alive(one) && alive(two));
+});
+
+test('크기 · 표시 없는 control 연결(iTerm2 의 tmux 연동)도 진짜 화면: 그 세션 · 묶인 세션은 줄이지 않는다', { skip }, async () => {
+  const pane = session('cat', 111, 33), id = sessionId(pane);
+  const twin = T('new-session', '-d', '-P', '-F', '#{session_id}', '-t', id);
+  T('set-option', '-w', '-t', pane, 'window-size', 'smallest'); // 우리 크기를 세면 바로 줄어드는 설정
+  for (const at of [id, twin]) {
+    const ctl = await openControl({ target: target(pane), env }); // 먼저 붙어 있어도 뒤에 온 진짜 화면을 따른다
+    await ctl.size(70, 15);
+    assert.equal(sizeOf(pane), '70x15');
+    const it = spawn('tmux', ['-S', SOCK, '-C', 'attach', '-t', at], { env: clean, stdio: ['pipe', 'ignore', 'ignore'] });
+    it.stdin.write('refresh-client -C 120x40\n');
+    assert.ok(await sees(pane, '120x40'));
+    await ctl.size(60, 12);
+    assert.equal(sizeOf(pane), '120x40');
+    it.stdin.end();
+    assert.ok(await sees(pane, '60x12'));
+    await ctl.close();
+  }
+  T('kill-session', '-t', twin);
+});
+
+test('크기 · 대시보드 둘이 같은 세션을 같이 열면 먼저 붙은 하나만 정한다 — 소식이 와도 뒤집히지 않고, 나가면 다음 것이 넘겨받는다', { skip }, async () => {
+  const pane = session('cat', 111, 33), other = session('cat'), msgs = [];
+  const a = await openControl({ target: target(pane), env }), b = await openControl({ target: target(pane), env });
+  await Promise.all([a.size(70, 15), b.size(90, 25)]);
+  b.add((m) => msgs.push(m));
+  for (let i = 0; i < 3; i += 1) {
+    assert.deepEqual([flags(pane), sizeOf(pane)], [[false, true], '70x15']);
+    const c = await openControl({ target: target(other), env });
+    await c.close(); await wait(50);
+  }
+  await a.close();
+  assert.ok(await sees(pane, '90x25'));
+  assert.ok(await until(() => msgs.at(-1).cols === 90));
+  assert.deepEqual(flags(pane), [false]);
+  await b.close();
+});
+
+test('크기 · 누가 붙어 있는지 못 읽으면 ignore-size 를 둔다 · 소식이 몰려도 한 번만 묻는다', { skip }, async () => {
+  const pane = session('cat', 111, 33), other = session('cat'), write = net.Socket.prototype.write;
+  const ctl = await openControl({ target: target(pane), env });
+  let asks = 0, broken = true;
+  net.Socket.prototype.write = function (d, ...rest) {
+    const ask = typeof d === 'string' && d.startsWith('list-clients');
+    if (ask) asks += 1;
+    return write.call(this, ask && broken ? 'list-clients -t nope\n' : d, ...rest);
+  };
+  try {
+    await ctl.size(70, 15);
+    assert.deepEqual(flags(pane), [true]);
+    broken = false;
+    await ctl.size(70, 15);
+    assert.deepEqual(flags(pane), [false]);
+    asks = 0;
+    let go;
+    const held = inLine(target(pane), () => new Promise((r) => { go = r; }));
+    for (let i = 0; i < 5; i += 1) await (await openControl({ target: target(other), env })).close();
+    await wait(100); // 마지막 소식까지 받은 뒤에
+    go(); await held; await wait(200);
+    assert.equal(asks, 1);
+  } finally { net.Socket.prototype.write = write; }
+  await ctl.close();
+});
+
 test('배치 소식: 다른 세션의 크기가 바뀔 때 온 것은 넘기고, 내 창이 정말 바뀐 것(나누기 · 크기)은 새 화면 — 나중에 붙은 탭이 먼저 보던 탭의 것을 가리지 않는다', { skip }, async () => {
   const one = session('cat', 111, 33), two = session('cat', 111, 33), msgs = [], late = [];
   const a = await openControl({ target: target(one), env }), b = await openControl({ target: target(two), env });
   const snaps = (v) => v.filter((m) => m.t === 'snap').map((m) => `${m.cols}x${m.rows}`);
-  a.size(70, 15); a.add((m) => msgs.push(m)); b.add(() => {});
+  await a.size(70, 15); a.add((m) => msgs.push(m)); b.add(() => {});
   assert.ok(await until(() => snaps(msgs).length));
-  for (const cols of [60, 61, 62, 62]) { b.size(cols, 12); await b.settle(); }
-  a.size(70, 15); await a.settle(); // 초점이 돌아올 때 보내는 같은 크기
+  for (const cols of [60, 61, 62, 62]) await b.size(cols, 12);
+  await a.size(70, 15); // 초점이 돌아올 때 보내는 같은 크기
   await wait(200);
   assert.deepEqual(snaps(msgs), ['70x15']);
-  a.size(80, 16); a.add((m) => late.push(m));
+  // 크기는 바뀌었는데 그 소식은 아직인 틈에 새 탭이 붙는다 — 크기 명령 바로 뒤에
+  const write = net.Socket.prototype.write;
+  net.Socket.prototype.write = function (d, ...rest) {
+    const sent = write.call(this, d, ...rest);
+    if (String(d).includes('-C 80x16')) { net.Socket.prototype.write = write; a.add((m) => late.push(m)); }
+    return sent;
+  };
+  try { await a.size(80, 16); } finally { net.Socket.prototype.write = write; }
   assert.ok(await until(() => snaps(msgs).at(-1) === '80x16' && snaps(late).at(-1) === '80x16'));
   const n = snaps(msgs).length;
   T('split-window', '-t', one, 'cat');
