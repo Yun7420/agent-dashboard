@@ -61,7 +61,7 @@ if (typeof ResizeObserver === 'function') for (const sel of ['header', '.h-left'
 // 머리 ⋯ 메뉴: 자주 안 쓰는 것(오늘 한 일 · 알림 · 화면 설정 · 도움말)을 한곳에. 항목을 누르면 메뉴는 닫고 그 항목의 창 · 팝업을 연다
 // (항목 단추들이 stopPropagation 하므로 잡기 단계에서 닫는다)
 $('#app-more').addEventListener('click', (e) => { e.stopPropagation(); $('#limits-pop').classList.remove('show'); /* 한도 추이 팝업과 겹치지 않게 */ $('#app-more').setAttribute('aria-expanded', $('#app-menu').classList.toggle('show')); });
-$('#app-menu').addEventListener('click', () => { $('#app-menu').classList.remove('show'); $('#app-more').setAttribute('aria-expanded', 'false'); }, true);
+$('#app-menu').addEventListener('click', (e) => { if (e.target.closest('label')) return; /* 고르는 줄(계절 배경)은 펼친 채로 */ $('#app-menu').classList.remove('show'); $('#app-more').setAttribute('aria-expanded', 'false'); }, true);
 document.addEventListener('click', (e) => { if (!e.target.closest('#app-menu')) { $('#app-menu').classList.remove('show'); $('#app-more').setAttribute('aria-expanded', 'false'); } });
 // 머리 칩 「CPU 46/100% · 메모리 12.8/16GB」: 컴퓨터 전체(모든 코어 = 100%, 그래서 「/100%」) · 메모리는 활성 상태 보기 「사용된 메모리」와 같은 셈.
 // 압력이 주의 · 위험이면 글자 색만(lib/sysload.mjs 가 두 번 연속일 때 바꿈). 세션 하나하나는 조직도 노드에 늘 보인다(03-graph).

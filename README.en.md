@@ -116,6 +116,8 @@ The **UI language** follows your browser at first (Korean for Korean, English ot
 
 There is one **color scheme**: black, gray and white. Color is used only for status (needs approval · working · success) and tool marks. Body text contrast is about 13:1, secondary text 4.5:1 or more.
 
+**Seasonal background** (off by default): pick spring petals, summer rain, autumn leaves or winter snow under **⋯ → Season**, and they drift faintly behind the org chart and the terminal window only. It pauses when the tab is hidden or macOS Reduce Motion is on.
+
 ### Keep it running (recommended)
 
 **Start on login (macOS)**: the commands are in the "Start automatically at login" row of the table above — a login item (LaunchAgent) keeps the server running and restarts it 10 seconds after it stops.
@@ -366,7 +368,7 @@ agent-dashboard/
 ├─ public/             # UI (vanilla HTML/CSS/JS, no build)
 │  ├─ index.html       # structure (no token — login is a cookie)
 │  ├─ css/00-base.css ~ 12-narrow.css   # styles, one file per area, loaded in number order (narrow-screen @media in the last file)
-│  └─ js/00-dict-*.js ~ 33-term-width.js # behavior — UI language (dictionary · t()) · saved settings (00-prefs) · one file per area (list · org chart · history · terminal window · notify · restore · search · today · shortcuts …), loaded in number order
+│  └─ js/00-dict-*.js ~ 34-season.js     # behavior — UI language (dictionary · t()) · saved settings (00-prefs) · one file per area (list · org chart · history · terminal window · notify · restore · search · today · shortcuts …), loaded in number order
 └─ test/               # node --test · _helpers (temp folders · starting servers · requests) · fake-bin (fake tmux · claude · ps · lsof · open · osascript)
 ```
 

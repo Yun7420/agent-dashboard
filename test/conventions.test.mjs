@@ -301,8 +301,8 @@ test('색 대비: 본문 약 13 · 제목 16까지 · 보조 4.5 · 비텍스트
   need('switch-on', 'switch-off', 3); // 색이 없으니 켜짐 · 꺼짐을 밝기로 가른다
   need('term-text', 'term-bg', 7, 13.2); need('term-text', 'term-sel', 4.5);
   assert.deepEqual(bad, []);
-  // 이 색들만: 승인 필요 · 작업 중 · 성공 · 도구 표식. 나머지는 모두 무채색(R = G = B)
-  const KEEP = /^(waiting|working|ok|claude|codex|kind-)/;
+  // 이 색들만: 승인 필요 · 작업 중 · 성공 · 도구 표식 · 계절 배경(사용자 승인 2026-12-29, 처음엔 끔). 나머지는 모두 무채색(R = G = B)
+  const KEEP = /^(waiting|working|ok|claude|codex|kind-|season-)/;
   const tinted = Object.entries(t).filter(([k, v]) => /^#[0-9a-f]{6}$/.test(v) && !KEEP.test(k) && !/^#(..)\1\1$/.test(v)).map(([k, v]) => `${k} ${v}`);
   assert.deepEqual(tinted, []);
   assert.match(t.level, /^#(..)\1\1$/); // 채움 막대는 무채색(노랑 · 빨강 경고는 따로)

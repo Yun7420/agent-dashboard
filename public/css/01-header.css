@@ -27,6 +27,7 @@ header > *, .h-side > * { white-space: nowrap; flex-shrink: 0; }
 #app-menu.show { display: flex; }
 #app-menu .mi { display: flex; align-items: center; gap: var(--sp-3); width: 100%; height: 36px; padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--text); text-align: left; }
 #app-menu .mi:hover { background: var(--surface-3); }
+#app-menu label.mi { border: 1px solid transparent; font-size: var(--fs-md); cursor: pointer; } #app-menu .mi select { margin-left: auto; }
 #app-menu .mi svg { color: var(--dim); flex: none; }
 #notify.on svg { color: var(--accent-text); }
 
