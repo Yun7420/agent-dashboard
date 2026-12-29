@@ -53,26 +53,25 @@ lib/                  구역별 일(모듈은 createXxx(deps) 로 필요한 것�
   launch               켠 방법(npx · 설치 명령 · bin · npm start)에 맞는 안내 문구
   history-api · usage-bridge   읽기 창의 기록 · 검색 · 오늘 한 일 / 사용 한도(상태줄 다리) · 기본 모델 읽기
   commands             명령(닫기 · 이름 바꾸기 · 폴더 열기 · 복구 · 새 세션)
-  term-api · term-control   터미널 창: 입구(/api/term/* — 열기 · 닫기 · 입력 · 크기, 화면은 /events 로) · `tmux -C` 연결(보는 동안만, 세션은 절대 끄지 않음)
+  term-api · term-control · term-sessions   터미널 창: 입구(/api/term/* — 열기 · 닫기 · 입력 · 크기, 화면은 /events 로) · `tmux -C` 연결(보는 동안만, 세션은 절대 끄지 않음) · 대시보드에서 연 일반 터미널
   term-sessions        대시보드에서 연 일반 터미널(tmux 창의 표식으로 알아봄 · 안에서 켠 claude 와 한 카드)
   env · env-report · open-dir   환경 점검 · 「점검 결과 복사」(넣어도 되는 값만 허용 목록으로) · 폴더를 에디터로 열기
   body · uploads       요청 본문 · 첨부 저장/정리
   claude-settings · bridge   ~/.claude/settings.json 원자적 쓰기(상태줄만) · 상태줄 다리 복사본
   token                토큰 파일(~/.agent-dashboard/token)
   recent · restore · restore-cli · runner   복구 단추 · 재시동 복구 · 실행기(run)
-  notify · limits · usage · status   알림 · 옛 한도 기록 정리 · 토큰 사용량 · 상태줄 파일 정리
+  notify · usage · status   알림 · 토큰 사용량 · 상태줄 파일 정리
   respond · validate · paging · paths · perms · filecache · lru · serial · lock   응답 모양 · 입력 검사 · 나눠 보내기 · 경로 · 파일 권한 정리 · 캐시 · 차례 · 한 번에 하나만(복구 다시 띄우기 — 세션 잠금과 다름)
   tmux · dialog · spawn · demo · util   tmux 조작 · 선택창 감지(「승인 필요」 표시용) · 새 세션 인자 · 데모 · 기록 읽기
   rules · rules-api · secret-mask   「이 세션이 읽는 규칙」(기록의 instructions · nested_memory 가 주 출처, 없으면 문서 규칙 어림) · 그 입구(/api/rules 목록 · 조직도 꼬리표 묶음 /api/rules/map — 잠긴 세션은 isLocked 로 빼고 계산 · 에디터로 열기 /api/rules/open · 앞부분 보기 /api/rules/peek 는 {key, 번호}만 — 목록 · 홈 안 realpath · lock gate · 앞 64KB · 40줄, 비밀 꼴은 secret-mask 가 가림)
   session-lock · lock-api   세션 잠금(비밀번호 scrypt · 브라우저 × 잠금 항목마다 20분 풀림) · 그 입구(/api/lock · key 로 세션에 닿는 경로를 막는 gate)
-  old-share            예전 공유 터널 표식을 켤 때 한 번 정리(0.1.22 에서 공유를 뺌 — 몇 버전 뒤 지움)
   i18n · i18n-en · i18n-en-lock · i18n-en-term · lang-pref · demo-en   서버 문구 언어(한국어 원문 → 내보낼 때 영어 사전, 잠금 몫은 i18n-en-lock) · 브라우저 밖 문구 언어 저장(/api/lang) · 영어 데모 글
   atomic-write         파일 한 번에 바꾸기(난수 임시 파일 → fsync → rename, 링크를 따라가지 않음)
   autostart · accounts   로그인 시 자동 실행(macOS LaunchAgent) · 여러 계정 · tmux 서버(설정한 것만, DASHBOARD_CLAUDE_DIRS · DASHBOARD_TMUX_SOCKETS)
   proc-load · sysload · update-check   세션별 CPU · 메모리(자손 포함) · 컴퓨터 전체 CPU · 메모리 · 새 버전 알림(하루 한 번)
   models               새 작업 창의 모델 별칭(claude --help 에서 읽기 · 못 읽으면 기본 목록)
 bin/                  agent-dashboard.mjs(실행 명령 하나: start · run · restore · open — 실행 방법은 이것과 `npm start` 만) · statusline.mjs(상태줄 다리 원본)
-public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 31-term-shell.js(02-lock 의 openSession 이 세션을 여는 유일한 길: tmux → 터미널 창 · 잠김 → 비밀번호 창 · 그 밖 → 읽기 창 / panelPlace 가 읽기 · 터미널 창이 열리면 왼쪽 목록을 맨 위 창 안으로 옮김 · 04-list 왼쪽 세션 목록(활성 · 종료 탭 — 종료는 24시간 + 더 오래된 것 30일까지) · 14-collapse 목록 접기 · 좁은 화면의 띠와 서랍 · 23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(조직도 「기억」 꼬리표 → 창 — 파일마다 한 줄 · 앞 40줄 펼치기) · 27-term-esc 작업 중 Esc 두 번 · 28-term 터미널 하나 · 29-term-split 터미널 창의 칸 1~5(세션 열쇠만 브라우저에 기억) · 30-term-drag 창 머리를 끌어 자리 맞바꾸기 · 31-term-shell 일반 터미널의 칸(안에서 claude 를 켜고 꺼도 자리 유지) · 고르는 창의 새 작업 · 새 터미널, 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전) · vendor/xterm(고정 버전, 터미널 창을 처음 열 때만)
+public/               index.html 뼈대 · css/00-base.css ~ 12-narrow.css(구역별 모양, 번호 순서 · @media 는 맨 뒤 파일 · 색은 00-base 토큰만) · js/00-*.js ~ 34-season.js(02-lock 의 openSession 이 세션을 여는 유일한 길: tmux → 터미널 창 · 잠김 → 비밀번호 창 · 그 밖 → 읽기 창 / panelPlace 가 읽기 · 터미널 창이 열리면 왼쪽 목록을 맨 위 창 안으로 옮김 · 04-list 왼쪽 세션 목록(활성 · 종료 탭 — 종료는 24시간 + 더 오래된 것 30일까지) · 14-collapse 목록 접기 · 좁은 화면의 띠와 서랍 · 23-lock 세션 잠금 · 24-rename 이름 바꾸기 · 26-rules 읽는 규칙(조직도 「기억」 꼬리표 → 창 — 파일마다 한 줄 · 앞 40줄 펼치기) · 27-term-esc 작업 중 Esc 두 번 · 28-term 터미널 하나 · 29-term-split 터미널 창의 칸 1~5(한 페이지에 5개 · 브라우저에는 세션 열쇠 · 페이지 · 칸 너비만 기억) · 30-term-drag 창 머리를 끌어 자리 맞바꾸기 · 31-term-shell 일반 터미널의 칸(안에서 claude 를 켜고 꺼도 자리 유지) · 고르는 창의 새 작업 · 새 터미널 · 32-term-pages 페이지 넘기기 · 33-term-width 칸 너비 · 34-season 계절 배경(처음엔 끔), 번호 순서대로 불러옴 — 뒤 파일이 앞 파일의 함수를 쓴다 · 00-prefs.js 브라우저 저장값 모양 검사 · 00-i18n.js + 00-dict-*.js 화면 글자는 영어 원문, 한국어는 사전) · vendor/xterm(고정 버전, 터미널 창을 처음 열 때만)
 test/                 node --test (lib 단위 + 데모 서버로 보안 · 응답 모양 + 시험 서버(가짜 tmux · 임시 홈)로 실제 모드)
 docs/ROADMAP.md       할 일 · 끝난 일(커밋 해시) · 나중 구상
 ```

@@ -98,7 +98,6 @@ const { checkEnv } = env;
 
 // ---------- macOS 알림 (브라우저 탭을 닫아도) — 설정 · 보내기 · 경로는 lib/notify-api.mjs ----------
 const notify = createNotifyApi({ demo: DEMO });
-// 예전 계정 한도 추이 기록 폴더 — 이제 쓰지 않고, 켤 때 정리(housekeeping)가 30일 지난 하루 파일을 지운다
 
 // 꺼진 세션 다시 열기: 최근 30일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
 const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json'), seed: TRY && path.join(MAIN_DIR, 'recent.json') });
