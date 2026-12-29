@@ -41,7 +41,7 @@ dialog.modal.full { width: calc(98vw - var(--aw) - var(--sp-5)); margin-right: 2
 #tv-add { position: absolute; z-index: var(--z-raised); right: calc(-1vw - 2px); top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--surface); }
 #tv-add span { position: absolute; top: calc(100% + var(--sp-2)); width: calc(40px + 2vw); padding: 0 var(--sp-1); opacity: 0; font-size: var(--fs-sm); white-space: normal; pointer-events: none; transition: opacity .2s; }
 /* 페이지 넘기기: 칸들 위 빈 띠(창 밖 남는 높이의 절반)에 ⌃, 아래 띠에 ⌄ 와 1/2 — 가로는 ＋ 자리를 뺀 칸들 폭의 한가운데. 단추는 띠에 맞춰 24 ~ 32 라 칸 높이를 줄이지 않는다.
-   숫자는 ⌄ 의 자리에서 잰 곳에 따로 둔다: ⌄ 가 없는 마지막 페이지에서도 그대로 */
+   갈 수 없는 쪽은 꺼진 단추의 공통 모양(00-base)으로 흐리게 */
 #term-view { --band: calc((100dvh - var(--win-h)) / 2); --side: clamp(24px, calc(var(--band) - var(--sp-2)), 32px); --add: calc(var(--sp-6) + var(--sp-2)); }
 #tv-prev, #tv-next { position: absolute; left: 0; right: var(--add); display: grid; place-items: center; width: var(--side); height: var(--side); margin: calc((var(--band) - var(--side)) / 2) auto; padding: 0; border-radius: 50%; background: var(--surface); }
 #tv-prev { bottom: 100%; } #tv-next { top: 100%; } #term-view > [hidden] { display: none; }

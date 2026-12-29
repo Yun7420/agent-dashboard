@@ -517,7 +517,8 @@ test('5칸에서 터미널 안 claude 가 켜지고 꺼져도 그 칸 자리 그
 const ELEVEN = 'abcdefghijk'.split(''), all = Object.fromEntries(ELEVEN.map((k) => [k, {}]));
 const book = async (n, o = {}) => { const v = await screen({ sessions: all, split: ELEVEN.slice(0, n), ...o }); await v.open(o.at ?? 'a'); return v; };
 const deckOf = (v) => plain(v.run('keysOf(deck)')).join(''), shown = (v) => [v.keys().join(''), v.$('#tv-page').textContent];
-const arrows = (v) => (v.$('#tv-prev').hidden ? '' : '⌃') + (v.$('#tv-next').hidden ? '' : '⌄');
+// 보이는 화살표 — 꺼진 것은 앞에 -
+const arrows = (v) => [['#tv-prev', '⌃'], ['#tv-next', '⌄']].map(([q, c]) => (v.$(q).hidden ? '' : (v.$(q).disabled ? '-' : '') + c)).join('');
 const turn = async (v, q) => { v.$(q).focus(); v.$(q).fire('click'); await settle(); };
 // 보낸 열기 · 닫기를 서버처럼 센다: 지금 열린 것과 한때 가장 많았던 수
 const count = (sent) => { const on = new Set(); let most = 0; for (const [kind, key] of sent) { if (kind === 'open') on.add(key); if (kind === 'close') on.delete(key); most = Math.max(most, on.size); } return [[...on].sort().join(''), most]; };
@@ -529,18 +530,18 @@ test('페이지: 5칸이 차고 ＋ 로 더하면 다음 페이지가 생겨 그
   assert.deepEqual([...shown(v), deckOf(v), v.live(), v.n(), v.saved().join(''), v.doc.activeElement === v.term('f').x.area], ['f', '2/2', 'abcdef', ['f'], 1, 'abcdef', true]);
   const sent = await v.take();
   assert.deepEqual([sent.filter(([k]) => k === 'close').map(([, k]) => k).join(''), sent.at(-1), sent.length], ['abcde', ['open', 'f'], 6]); // 닫기가 먼저 — 탭 하나에 5개를 넘지 않는다
-  assert.equal(arrows(v), '⌃');
+  assert.equal(arrows(v), '⌃-⌄');
   await turn(v, '#tv-prev'); await v.add('g'); // 앞 페이지에서 더해도 맨 뒤로
   assert.deepEqual([...shown(v), deckOf(v)], ['fg', '2/2', 'abcdefg']);
 });
 
-test('화살표: 갈 수 있는 쪽만 보이고, 끝에 오면 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 5개를 넘지 않고 보는 페이지 것만 남는다', async () => {
+test('화살표: 둘 다 자리를 지키고 갈 수 없는 쪽만 꺼진다, 끝에 오면 키보드는 반대쪽으로 · 앞뒤로 빨리 넘겨도 연결은 5개를 넘지 않고 보는 페이지 것만 남는다', async () => {
   const v = await book(11);
-  assert.deepEqual([...shown(v), arrows(v)], ['abcde', '1/3', '⌄']);
+  assert.deepEqual([...shown(v), arrows(v)], ['abcde', '1/3', '-⌃⌄']);
   await turn(v, '#tv-next');
   assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-next')], ['fghij', '2/3', '⌃⌄', true]);
   await turn(v, '#tv-next');
-  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-prev')], ['k', '3/3', '⌃', true]);
+  assert.deepEqual([...shown(v), arrows(v), v.doc.activeElement === v.$('#tv-prev')], ['k', '3/3', '⌃-⌄', true]);
   for (const q of ['#tv-prev', '#tv-prev', '#tv-next', '#tv-next', '#tv-prev', '#tv-prev', '#tv-next']) v.$(q).fire('click'); // 기다리지 않고
   await settle();
   assert.deepEqual([...shown(v), v.live().join(''), count(await v.take())], ['fghij', '2/3', 'fghij', ['fghij', 5]]);
@@ -576,6 +577,14 @@ test('마우스로 넘기면 키보드는 새 페이지의 누른 칸으로 — 
   assert.equal(v.doc.activeElement, v.term('f').x.area);
   a.x.type('x'); v.term('f').x.type('y'); await settle();
   assert.deepEqual((await v.take()).filter(([k]) => k === 'input'), [['input', 'f', 'y']]);
+});
+
+test('꺼진 화살표를 눌러도 치던 터미널의 초점이 돌아온다 · 켜진 화살표는 누르는 중에 초점을 옮기지 않는다', async () => {
+  const v = await book(6), area = () => v.term('a').x.area;
+  v.doc.activeElement = null; v.$('#tv-prev').fire('pointerup'); // 브라우저가 뺀 뒤
+  assert.deepEqual([shown(v)[1], v.doc.activeElement === area()], ['1/2', true]);
+  v.doc.activeElement = null; v.$('#tv-next').fire('pointerup');
+  assert.equal(v.doc.activeElement, null);
 });
 
 test('목록 · 알림에서 다른 페이지의 세션을 누르면 그 페이지로 가서 그 칸을 고른다 · 고르는 창엔 다른 페이지 것도 빠진다 · 목록은 모두 열린 것으로', async () => {
