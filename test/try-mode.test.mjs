@@ -52,10 +52,8 @@ before(async () => {
   put('token', MAIN_TOKEN);
   put('notify.json', JSON.stringify({ mac: true, sound: 'Glass' }), 0o644);
   put('uploads/2026-01-01/a.png', 'x', 0o644);
-  put('limits/2020-01-01.jsonl', '{}\n');
   put(`status/${OLD}.json`, JSON.stringify({ session_id: OLD, savedAt: old }));
   put(`status/${ID}.json`, JSON.stringify({ session_id: ID, savedAt: Date.now(), rate_limits: { five_hour: { used_percentage: 37 } } }));
-  put('share-tunnel-999999-999998.json', JSON.stringify({ pid: 999998, cmd: 'x' }));
   for (let i = 1; i <= 7; i++) put(`settings.backup.${i}.json`, '{}');
   const log = path.join(home.HOME, '.claude', 'projects', '-old', `${OLD}.jsonl`); // 오래된 세션 목록은 기록이 남은 것만
   fs.mkdirSync(path.dirname(log), { recursive: true });
@@ -109,14 +107,14 @@ test('오래된 세션: 쓰던 쪽 목록이 이어져 보이고, 다시 쓰는 
 test('켜고 쓰고 끈 뒤: 쓰던 폴더(잠금 파일 빼고) · ~/.claude/settings.json 이 권한 · 시각 · 내용까지 그대로', async () => {
   await srv.stop();
   assert.deepEqual(snap(), was);
-  // 이 비교가 정말 잡는지: 같은 홈에서 평소처럼 켜면 달라진다(권한 정리 · 옛 첨부 · 공유 표식 · 상태줄 등록)
+  // 이 비교가 정말 잡는지: 같은 홈에서 평소처럼 켜면 달라진다(권한 정리 · 옛 첨부 · 상태줄 등록)
   const plain = { ...env };
   delete plain.DASHBOARD_TRY;
   const s = await start(plain);
-  await until(() => !fs.existsSync(path.join(MAIN, 'share-tunnel-999999-999998.json')) && !fs.existsSync(path.join(MAIN, 'uploads/2026-01-01')), 5000, 50);
+  await until(() => !fs.existsSync(path.join(MAIN, 'uploads/2026-01-01')), 5000, 50);
   await s.stop();
   const now = snap();
-  for (const k of ['', 'notify.json', 'uploads/2026-01-01/a.png', 'share-tunnel-999999-999998.json', 'settings.backup.1.json', SETTINGS]) assert.notDeepEqual(now[k], was[k], k || MAIN);
+  for (const k of ['', 'notify.json', 'uploads/2026-01-01/a.png', 'settings.backup.1.json', SETTINGS]) assert.notDeepEqual(now[k], was[k], k || MAIN);
 });
 
 test('로그인 명령에 변수가 붙고(없으면 쓰던 쪽 토큰을 읽는다), 안내 · 화면 표시는 시험용일 때만', () => {

@@ -171,7 +171,6 @@ Everything the dashboard writes lives in `~/.agent-dashboard/` (it never writes 
 | `settings.backup.<time>.json` · `statusline-original.json` | backup of `~/.claude/settings.json` before turning on usage limits (latest 5 kept) · your original status line | 600 |
 | `bin/statusline.mjs` | copy of the usage-limit status-line bridge | folder 700 · file 600 |
 | `status/` | values the bridge writes per session (old ones are cleaned up) | folder 700 · files 600 |
-| `limits/` | old account limit history (no longer written — deleted after 30 days) | folder 700 · files 600 |
 | `uploads/` | files pasted into the terminal window (per day, deleted after 14 days) | folder 700 · files 600 |
 
 ### Updating
@@ -292,7 +291,7 @@ A session already running in a terminal has no official way to receive input fro
   - When turned on, the status-line script is copied to `~/.agent-dashboard/bin/statusline.mjs` and that path is registered (so moving or deleting the dashboard folder doesn't break your status line). A newer version refreshes the copy automatically, and an older registration is switched to the new path. If the node or copy path contains a quote, `$`, `` ` `` or `\`, it refuses to turn on and tells you why.
   - The status line is registered with the node path at the time you turned it on (with Homebrew, `…/Cellar/node/<version>/…`). Upgrading node can remove that path and stop the limit readings. The environment check's "usage limits" row shows the status line's node path and version, and warns if it can't run. Restarting the dashboard switches it to the current node.
   - If `~/.claude/settings.json` is a **symlink** (e.g. to your dotfiles), on/off is refused with "the settings file is a link" so the real file it points to isn't edited behind your back. Register it in the linked file yourself in that case.
-  - While on, hover the limits in the legend (tap them on touch screens) to open, just above the legend, **what is left and when it resets** per window ("5h: 68% left · resets in 4h 27m", or "resets Sun, Nov 22" when more than a day away) with a bar, plus the as-of time and the **Show usage limits** switch (on). No history is recorded any more (old `~/.agent-dashboard/limits/` files are deleted after 30 days).
+  - While on, hover the limits in the legend (tap them on touch screens) to open, just above the legend, **what is left and when it resets** per window ("5h: 68% left · resets in 4h 27m", or "resets Sun, Nov 22" when more than a day away) with a bar, plus the as-of time and the **Show usage limits** switch (on). No history is recorded.
 
 ## Session lock (optional)
 
@@ -355,7 +354,7 @@ agent-dashboard/
 │  ├─ commands · spawn · models · open-dir · env · launch  commands (end · rename · new session …) · new-session args · model alias list · open folder · environment check · hints matching how you started it
 │  ├─ body · uploads · respond · validate         request bodies · uploaded files · response shapes · input checks
 │  ├─ token · auth · login-open · paths · accounts · perms    secret token · login link · cookie · open (server check) · paths (inside-folder checks) · other accounts · tmux servers (configured only) · file permissions
-│  ├─ usage-bridge · claude-settings · bridge · status · limits · usage   usage limits (status-line bridge · clearing old limit history · token totals)
+│  ├─ usage-bridge · claude-settings · bridge · status · usage   usage limits (status-line bridge · token totals)
 │  ├─ i18n · i18n-en · lang-pref · atomic-write   server text in two languages (dictionary) · terminal · notification language · safe file writes
 │  ├─ node-check                                  Node version check at start
 │  ├─ recent · restore · restore-cli · runner · autostart     restore · restore after reboot · runner · start on login

@@ -8,7 +8,7 @@
 // 이 파일: 서버 켜기 · 요청 입구의 보안 검사(handle · authorized · 보안 헤더) · 토큰 · 경로 표(ROUTES) · 화면 파일 · 각 구역을 잇는 일.
 // 구역별 일은 lib/ 에: 상태 조립 state · 프로세스 procs · 2초 틱과 SSE live-feed · 명령 commands · 기록 · 검색 · 오늘 한 일 history-api ·
 // 사용 한도 · 기본 모델 usage-bridge · 알림 notify-api · 환경 점검 env · 폴더 열기 open-dir · 첨부 uploads · body · 복구 recent · restore ·
-// 예전 한도 기록 정리 limits · 정리 작업 housekeeping · 응답 모양 respond · 입력 검사 validate. 경로 처리 함수는 그 값을 가진 모듈에 있고, 서버는 표로 잇기만 한다.
+// 정리 작업 housekeeping · 응답 모양 respond · 입력 검사 validate. 경로 처리 함수는 그 값을 가진 모듈에 있고, 서버는 표로 잇기만 한다.
 // lib 모듈은 createXxx(deps) 로 필요한 것만 이름 붙여 받는다(바뀌는 값은 함수로 받아 늘 지금 값을 본다).
 
 import http from 'node:http';
@@ -45,7 +45,6 @@ import { saveSnapshot, restoreCandidates, restoreSessions, modelAlias, defaultAl
 import { createRecent, liveEntries, recentInfo, recentList } from './lib/recent.mjs';
 import { checkNode } from './lib/node-check.mjs';
 import { termLog, termErr, createLangRoute } from './lib/lang-pref.mjs';
-import { cleanOldShare } from './lib/old-share.mjs';
 import { createLockApi } from './lib/lock-api.mjs';
 import { createTermApi } from './lib/term-api.mjs';
 checkNode({ notice: !process.env.DASHBOARD_NODE_NOTICED }); // 맨 먼저(import 다음): Node 가 낮으면 안내하고 끝낸다. bin 이 이미 안내했으면 한 줄 참고는 생략
@@ -100,7 +99,6 @@ const { checkEnv } = env;
 // ---------- macOS 알림 (브라우저 탭을 닫아도) — 설정 · 보내기 · 경로는 lib/notify-api.mjs ----------
 const notify = createNotifyApi({ demo: DEMO });
 // 예전 계정 한도 추이 기록 폴더 — 이제 쓰지 않고, 켤 때 정리(housekeeping)가 30일 지난 하루 파일을 지운다
-const LIMITS_DIR = path.join(DATA_DIR, 'limits');
 
 // 꺼진 세션 다시 열기: 최근 30일 안에 떠 있던 Claude 세션(tmux 밖 포함)을 기억(recent.json, 600). 데모는 파일을 읽지도 쓰지도 않는다
 const recent = DEMO ? null : createRecent({ file: path.join(DATA_DIR, 'recent.json'), seed: TRY && path.join(MAIN_DIR, 'recent.json') });
@@ -255,8 +253,6 @@ server.on('error', (e) => {
   exitAfterListenFail(); // 자동 실행이면 5분 뒤(launchd 가 10초마다 다시 켜 로그가 쌓이지 않게, lib/launch.mjs)
 });
 
-// 다른 일보다 먼저: 예전 판이 공유 중 갑자기 죽어 남긴 「우리」 공유 터널만 정리(실시간 공유는 뺐다 — lib/old-share.mjs)
-cleanOldShare({ log: termLog }).catch(() => {});
 server.listen(PORT, '127.0.0.1', () => {
   // localhost 는 [::1] 로도 가므로, 다른 프로그램이 [::1]:포트 를 쓰고 있으면 켜지 않고 끝낸다 — 그대로 켜면 열린 탭이 그쪽에
   // 로그인 쿠키를 보낼 수 있다(보안 검토 2026-11-18). IPv6 가 없는 Mac(EADDRNOTAVAIL 등)은 이유만 남기고 127.0.0.1 로 계속. 링크는 그 뒤에
@@ -272,7 +268,7 @@ server.listen(PORT, '127.0.0.1', () => {
   env.update.start(termLog); // 켜기를 기다리게 하지 않는다(새 판이 있을 때만 로그 한 줄, lib/update-check.mjs)
   feed.start();
   if (!DEMO) {
-    startHousekeeping({ limitsDir: LIMITS_DIR, statusDir: TRY ? path.join(DATA_DIR, 'status') : STATUS_DIR }); // 권한 · 첨부 · 한도 기록 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
+    startHousekeeping({ statusDir: TRY ? path.join(DATA_DIR, 'status') : STATUS_DIR }); // 권한 · 첨부 · 상태줄 파일 정리(켤 때 + 6시간마다, lib/housekeeping.mjs)
     // 사용 한도가 켜져 있으면 다리 복사본을 패키지의 최신으로 맞추고, 옛 경로 등록은 새 경로로(꺼져 있으면 아무것도 안 함)
     try {
       const b = usage.sync();

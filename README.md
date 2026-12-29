@@ -172,7 +172,6 @@ tmux respawn-pane -k -t dashboard     # 코드를 고친 뒤 다시 켜기 (Ctrl
 | `settings.backup.<시각>.json` · `statusline-original.json` | 사용 한도를 켜기 전 `~/.claude/settings.json` 백업(최근 5개만) · 원래 상태줄 | 600 |
 | `bin/statusline.mjs` | 사용 한도 상태줄 다리 복사본 | 폴더 700 · 파일 600 |
 | `status/` | 상태줄 다리가 세션마다 남기는 값(오래된 것은 정리) | 폴더 700 · 파일 600 |
-| `limits/` | 예전 계정 한도 기록(이제 쓰지 않음 — 30일 지나면 자동 삭제) | 폴더 700 · 파일 600 |
 | `uploads/` | 터미널 창에 붙여 넣은 파일(날짜별, 14일 지나면 삭제) | 폴더 700 · 파일 600 |
 
 ### 업데이트
@@ -293,7 +292,7 @@ tmux respawn-pane -k -t dashboard     # 코드를 고친 뒤 다시 켜기 (Ctrl
   - 상태줄 스크립트는 켤 때 `~/.agent-dashboard/bin/statusline.mjs` 로 복사해서 그 경로를 등록해요(대시보드 폴더를 옮기거나 지워도 상태줄이 깨지지 않게). 새 버전으로 켜면 복사본을 저절로 맞추고, 예전 방식으로 켜 둔 등록도 새 경로로 바꿔요. node · 복사본 경로에 따옴표 · `$` · `` ` `` · `\` 가 있으면 켜지 않고 이유를 알려 줘요.
   - 상태줄은 켤 때의 node 경로(brew 면 `…/Cellar/node/<버전>/…`)로 등록돼요. node 를 올리면 그 경로가 없어져 한도가 멈출 수 있어요 — 환경 점검의 「사용 한도 연동」 줄이 상태줄 node 경로 · 버전을 보여 주고, 실행이 안 되면 경고해요. 대시보드를 다시 켜면 지금 node 로 맞춰요.
   - `~/.claude/settings.json` 이 dotfiles 등으로 **링크**돼 있으면 켜기 · 끄기를 하지 않고 「설정 파일이 링크라서 바꾸지 않았어요」라고 알려 줘요(가리키는 실제 파일을 대신 고치지 않게). 이때는 링크가 가리키는 파일에 직접 등록해 주세요.
-  - 켜 둔 동안 범례의 한도 표시에 마우스를 올리면(손가락 화면은 누르면) 범례 바로 위로 창마다 **남은 양 · 초기화 시각**(「5시간: 68% 남음 · 4시간 27분 뒤 초기화」, 하루보다 멀면 「11. 22. (일) 초기화」)과 막대, 아래에 기준 시각 · 켜진 **사용 한도 보기** 스위치가 열려요. 추이는 기록하지 않아요(예전 `~/.agent-dashboard/limits/` 파일은 30일 지나면 지워져요).
+  - 켜 둔 동안 범례의 한도 표시에 마우스를 올리면(손가락 화면은 누르면) 범례 바로 위로 창마다 **남은 양 · 초기화 시각**(「5시간: 68% 남음 · 4시간 27분 뒤 초기화」, 하루보다 멀면 「11. 22. (일) 초기화」)과 막대, 아래에 기준 시각 · 켜진 **사용 한도 보기** 스위치가 열려요. 추이는 기록하지 않아요.
 
 ## 세션 잠금 (선택)
 
@@ -356,7 +355,7 @@ agent-dashboard/
 │  ├─ commands · spawn · models · open-dir · env · launch  명령(종료 · 이름 바꾸기 · 새 세션 …) · 새 세션 인자 · 모델 별칭 목록 · 폴더 열기 · 환경 점검 · 켠 방법에 맞는 안내
 │  ├─ body · uploads · respond · validate         요청 본문 · 올린 파일 · 응답 모양 · 입력 검사
 │  ├─ token · auth · login-open · paths · accounts · perms    비밀 열쇠 · 로그인 링크 · 쿠키 · open(서버 확인) · 경로(폴더 안 검사) · 다른 계정 · tmux 서버(설정한 것만) · 파일 권한
-│  ├─ usage-bridge · claude-settings · bridge · status · limits · usage   사용 한도(상태줄 다리 · 옛 한도 기록 정리 · 토큰 합계)
+│  ├─ usage-bridge · claude-settings · bridge · status · usage   사용 한도(상태줄 다리 · 토큰 합계)
 │  ├─ i18n · i18n-en · lang-pref · atomic-write   서버 문구 두 언어(사전) · 터미널 · 알림 언어 · 파일 안전하게 쓰기
 │  ├─ node-check                                  켤 때 Node 버전 확인
 │  ├─ recent · restore · restore-cli · runner · autostart     복구 · 재시동 복구 · 실행기 · 로그인 시 자동 실행

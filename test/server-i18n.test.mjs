@@ -62,7 +62,7 @@ test('세션 카드 · 환경 점검: 서버 문구 자리만 영어로, 사용�
 
 // 화면 · 터미널에 가는 한국어 문장이 사전에 빠지면 영어 화면에 한국어가 섞인다 → 소스에서 문장을 뽑아 모두 바뀌는지 본다.
 // 로그 전용(console.* · log.error · [model] 같은 진단)과 정규식은 뺀다. ${…} 자리는 값 하나(7)로 채워 본다
-const SOURCES = ['server.mjs', 'lib/commands.mjs', 'lib/body.mjs', 'lib/respond.mjs', 'lib/auth.mjs', 'lib/history-api.mjs', 'lib/notify-api.mjs', 'lib/limits.mjs',
+const SOURCES = ['server.mjs', 'lib/commands.mjs', 'lib/body.mjs', 'lib/respond.mjs', 'lib/auth.mjs', 'lib/history-api.mjs', 'lib/notify-api.mjs',
   'lib/live-feed.mjs', 'lib/claude-settings.mjs', 'lib/bridge.mjs', 'lib/token.mjs', 'lib/state.mjs', 'lib/dialog-watch.mjs',
   'lib/dialog.mjs', 'lib/env.mjs', 'lib/launch.mjs', 'lib/node-check.mjs', 'lib/login-open.mjs', 'lib/restore-cli.mjs', 'lib/runner.mjs', 'lib/uploads.mjs', 'lib/notify.mjs',
   'adapters/codex.mjs', 'adapters/claude/prompts.mjs', 'adapters/claude/live.mjs', 'lib/autostart.mjs'];

@@ -78,7 +78,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `server.mjs` | 서버 켜기 · 요청 입구의 보안 검사(`handle` · `authorized` · 보안 헤더) · 토큰 · 경로 표(`ROUTES`) · 화면 파일(`serveStatic`) · 틱 뒤에 할 일(`afterBuild`: 알림 · 한도 기록 · 복구 목록) · 각 구역을 잇는 일. 바뀌는 값을 가진 구역의 처리 함수는 그 모듈에, 남은 처리 함수(복구 · 업로드 · 명령)는 여기 |
+| `server.mjs` | 서버 켜기 · 요청 입구의 보안 검사(`handle` · `authorized` · 보안 헤더) · 토큰 · 경로 표(`ROUTES`) · 화면 파일(`serveStatic`) · 틱 뒤에 할 일(`afterBuild`: 알림 · 복구 목록) · 각 구역을 잇는 일. 바뀌는 값을 가진 구역의 처리 함수는 그 모듈에, 남은 처리 함수(복구 · 업로드 · 명령)는 여기 |
 | `lib/live-feed.mjs` | 2초 틱과 SSE(`createLiveFeed`): 마지막 상태(`latest`) · 열린 탭을 들고, 바뀐 세션만 보냄(첫 연결 · 다시 보내기는 전체). 경로 `/events` · `/api/perf` |
 | `adapters/index.mjs` | 쓸 어댑터 목록(`adapters`). 새 도구는 여기에 한 줄 |
 | `adapters/claude.mjs` | Claude Code 어댑터의 입구: 세션 찾기(`scan`) · 요약(`describe`) · 읽기 창 기록(`history`) · 세션 간 메시지(`peers`) · 서브에이전트. 서버 · lib 는 이 파일만 불러요 |
@@ -160,13 +160,11 @@
 | `lib/runner.mjs` | 실행기: 서버가 죽으면 다시 켜기(`createRunner`) · 로그 5MB 넘으면 `.1` 로 돌리기 |
 | `lib/notify.mjs` | 무엇을 언제 알릴지(`createNotifier`) · macOS 알림 인자(`osascriptArgs`) · 설정 파일 |
 | `lib/notify-api.mjs` | 알림 설정 값을 들고(`createNotifyApi`) 틱마다 알리기(`tick`) · 경로 `/api/notify` · `/api/notify/test` |
-| `lib/housekeeping.mjs` | 켤 때 · 6시간마다 정리(`startHousekeeping`): 권한 600 · 14일 지난 올린 파일 · 30일 지난 한도 기록 · 상태줄 파일 · settings 백업 최근 5개 |
-| `lib/limits.mjs` | 예전 계정 한도 추이 하루 파일 정리만(`pruneLimits`, 30일 — 추이 기록 · 그래프는 간추리기 2에서 없앰) |
+| `lib/housekeeping.mjs` | 켤 때 · 6시간마다 정리(`startHousekeeping`): 권한 600 · 14일 지난 올린 파일 · 상태줄 파일 · settings 백업 최근 5개 |
 | `lib/autostart.mjs` | 로그인 시 자동 실행(macOS LaunchAgent): `autostart on · off · status` · 판정 `inspect` · 포트 확인 `portBusy`. npx 캐시에서는 거절, 넘기는 환경 변수는 정해 둔 것만(KEEP_ENV) |
 | `lib/update-check.mjs` | 새 버전 알림: 켤 때 하루 한 번 npm 에 최신 버전 번호만 물음(고정 주소 · 3초 · 끄기 `DASHBOARD_NO_UPDATE_CHECK`). **밖으로 나가는 유일한 연결** |
 | `lib/session-lock.mjs` | 세션 잠금 본체(`createSessionLock`): 비밀번호 scrypt(`~/.agent-dashboard/lock.json` 600) · 이름 + key 로 잠김 · 브라우저마다 20분 풀림 · 틀림 막기 · 밖으로 보내는 판에 내용 빼기(`view` · `redactSession`) · 이름 바꾸기 따라가기(`renamed`) · 초기화(`resetLock`) · 파일이 있는데 읽지 못하면 잠금 없음이 아니라 마지막으로 읽은 내용(없으면 모두 잠금)으로 두고 파일에 쓰지 않음 |
 | `lib/lock-api.mjs` | 잠금 경로 `/api/lock/*`(상태 · 풀기 · 다시 잠그기 · 잠그기 · 빼기 · 풀린 세션 내용) · 잠긴 세션의 기록 · 변경 · 터미널 화면 막기(`blocked`, 423) · 명령용 `deniedFor` |
-| `lib/old-share.mjs` | 예전 실시간 공유(0.1.14~0.1.21)가 남긴 터널 표식 · 프로세스를 켤 때 한 번 정리(`cleanOldShare`) — 몇 판 뒤 뺄 것 |
 
 ### lib — 계정 · 모델 · 부하
 
@@ -409,7 +407,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | 상태줄 명령 | `lib/bridge.mjs:bridgeCommand` | 경로에 따옴표 · `$` · `` ` `` 등이 있으면 켜지 않음(설정 파일 속 명령에 끼어들지 못하게) |
 | 보내는 글의 제어 문자 | `lib/tmux.mjs:cleanText` ← `sendText` | `\n` · `\t` 를 뺀 C0 제어 문자와 DEL 을 지우고 보내요(첫 프롬프트 · 터미널 창의 붙여넣기 · `send-keys -l`). ESC 나 붙여넣기 끝 신호(`ESC[201~`)가 섞이면 붙여넣기 밖으로 빠져 키 입력으로 읽힐 수 있어서(2026-11-18 보안 검토) |
 | settings.json 고치기 | `lib/claude-settings.mjs` | 링크 거절 · 깨진 JSON 이면 안 씀 · 쓰기 직전 다시 읽기, 그리고 rename 바로 앞에서 원본의 ino · mtime · 크기를 다시 봐요 — 그 사이 Claude Code 가 썼으면 다시 읽어 한 번 더, 그래도 다르면 쓰지 않고 409(남의 쓰기를 덮지 않게). 기본 모델(`"model"`)은 읽기만 하고 고치지 않아요. 상태줄 끄기 · 켜짐 확인은 명령의 끝 인자가 우리 다리 경로와 **정확히** 같을 때만 — 옛 규칙(이름에 `agent-dashboard` + `statusline.mjs`)은 켤 때 옛 경로를 옮기는(sync) 데만. 켜기 전 백업 `settings.backup.<시각>.json` 은 최근 5개만(켤 때 · 정리 작업, 링크는 따라가지 않음) |
-| 파일 권한 | `lib/perms.mjs:tightenTree` · `lib/runner.mjs` 의 `openLog` · `lib/body.mjs:saveUpload` | 폴더 700, 파일 600. 예전에 넓게 만든 폴더 · 하위 폴더(uploads/<날짜> · status · limits · bin)와 파일도 켤 때 좁힘(넓히지는 않음 — mkdir 의 mode 는 이미 있던 폴더엔 닿지 않아서). 링크는 따라가지 않음 |
+| 파일 권한 | `lib/perms.mjs:tightenTree` · `lib/runner.mjs` 의 `openLog` · `lib/body.mjs:saveUpload` | 폴더 700, 파일 600. 예전에 넓게 만든 폴더 · 하위 폴더(uploads/<날짜> · status · bin)와 파일도 켤 때 좁힘(넓히지는 않음 — mkdir 의 mode 는 이미 있던 폴더엔 닿지 않아서). 링크는 따라가지 않음 |
 | 로그 | `lib/respond.mjs:logPath` · `lib/runner.mjs`(`LOG_MAX`) | 요청 오류 로그에는 경로만(`?token=` · `?q=` 를 남기지 않음). server.log 는 5MB 를 넘으면 `.1` 로 한 번 돌려 디스크를 채우지 않음(600 그대로) |
 | 올린 파일 정리 | `lib/uploads.mjs:pruneUploads` | 14일 지나면 삭제(스크린샷에 민감한 화면이 남지 않게) |
 | 시험 모드 조건 | `lib/paths.mjs:TEST_MODE` | `DASHBOARD_TEST=1` 이고 데모가 아닐 때만 `DASHBOARD_HOME` 등 시험용 값을 읽어요. 평소엔 무시 — 환경 변수 하나로 토큰 위치를 바꾸지 못하게 |
@@ -444,7 +442,7 @@ lib/live-feed.mjs:tick  (2초마다, 끝나면 setTimeout 으로 다음 틱 — 
 | `test/claude-settings.test.mjs` · `bridge.test.mjs` | 설정 파일을 깨뜨리지 않고 고치기, 링크 거절, 가짜 동시 쓰기(fsync 를 바꿔 끼움) → 한 번 더 · 409, 끄기는 정확한 경로만, 백업 5개 |
 | `test/uploads.test.mjs` | 올린 파일 14일 정리: 날짜 폴더 안 폴더 · 링크에도 멈추거나 밖을 지우지 않기 |
 | `test/conventions.test.mjs` | 코드 규칙(화면 번호 순서 · 파일 크기 · 모듈 경계 · 셸 안 거치기 · 직접 fetch · 토큰 자리 · 머리 주석 · 테스트 짝). 남은 위반은 허용 목록(줄어들기만) — [CONVENTIONS](CONVENTIONS.md) 3부 |
-| 그 밖 | `md` · `keys` · `limits` · `notify` · `paging` · `recent` · `respond` · `spawn` · `usage` · `filecache` · `live` · `history-api` · `usage-bridge` · `tmux` · `procs` · `open-dir` · `restore-cli` |
+| 그 밖 | `md` · `keys` · `notify` · `paging` · `recent` · `respond` · `spawn` · `usage` · `filecache` · `live` · `history-api` · `usage-bridge` · `tmux` · `procs` · `open-dir` · `restore-cli` |
 
 ### 데모 서버 테스트 — 진짜 서버를 데모 모드로
 
