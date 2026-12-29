@@ -297,3 +297,84 @@ test('오래 켜 두어도: 만료된 풀림 표식은 다음 풀기 때 지우�
   for (let i = 0; i < 250; i++) L.relock(`r${i}`, S);
   assert.equal(L.sizes().relockGen, 200);
 });
+
+// ── 잠금 파일이 있는데 읽지 못할 때(2026-12-29): 「잠금 없음」으로 보지 않는다
+const goodFile = async () => { const m = mk(); await m.L.add(S, PW, PW); return fs.readFileSync(m.file, 'utf8'); };
+const bad = (text, change) => { const d = JSON.parse(text); change(d); return JSON.stringify(d); };
+const BROKEN = {
+  '깨진 JSON': (t) => t.slice(0, 40), '빈 파일': () => '', '다른 판(v)': (t) => bad(t, (d) => (d.v = 2)), 'null': () => 'null',
+  'locked 가 배열이 아님': (t) => bad(t, (d) => (d.locked = {})), 'keys 가 없음': (t) => bad(t, (d) => delete d.locked[0].keys), 'locked 가 없음': (t) => bad(t, (d) => delete d.locked),
+  'fails 가 없음': (t) => bad(t, (d) => delete d.fails), 'fails 숫자 아님': (t) => bad(t, (d) => (d.fails.until = 'x')), '비밀번호가 없는데 잠긴 것이 있음': (t) => bad(t, (d) => (d.pass = null)),
+};
+const OTHER = { ...S, key: 'claude:other', title: '아무 세션' };
+
+test('켤 때부터 잠금 파일을 못 읽으면: 모든 세션이 잠긴 것으로 · 어떤 동작도 파일을 덮지 않음 · 로그는 한 번, 내용 없이', async () => {
+  const text = await goodFile();
+  for (const [name, make] of [...Object.entries(BROKEN), ['권한 없음', null]]) {
+    const logs = [], { L, file, tick } = mk({ log: (m) => logs.push(m) });
+    const raw = make ? make(text) : text;
+    fs.writeFileSync(file, raw, { mode: 0o600 });
+    if (!make) fs.chmodSync(file, 0);
+    assert.deepEqual([L.isLocked(OTHER), L.denied('b', OTHER), L.untilFor('b', OTHER)], [true, true, 0], name);
+    const v = JSON.stringify(L.view({ sessions: [S, OTHER], links: [] }));
+    for (const leak of ['비밀 계획', '답 내용', 'rm -rf']) assert.ok(!v.includes(leak), `${name}: ${leak}`);
+    assert.equal(L.forNotify([OTHER])[0].title, '잠긴 세션', name);
+    for (const r of [await L.unlock('b', PW, S), await L.add(OTHER, PW, PW), await L.remove('Secret Work', PW)]) assert.deepEqual(r, { error: 'broken' }, name);
+    tick(5000);
+    L.isLocked(S); L.renamed(S, '새 이름');
+    if (!make) fs.chmodSync(file, 0o600);
+    assert.equal(fs.readFileSync(file, 'utf8'), raw, name);
+    assert.equal(logs.length, 1, name);
+    assert.match(logs[0], /^잠금 파일을 읽지 못했어요/);
+    // 고치면 다시 켜지 않아도 돌아온다
+    fs.writeFileSync(file, text);
+    tick(1000);
+    assert.deepEqual([L.isLocked(S), L.isLocked(OTHER)], [true, false], name);
+    assert.deepEqual(await L.unlock('b', PW, S), { ok: true }, name);
+  }
+});
+
+test('켜져 있던 중에 망가지면: 읽어 둔 내용을 그대로 — 풀어 둔 것과 만료도 그대로, 파일은 덮지 않음, 고치거나 초기화하면 돌아온다', async () => {
+  const { L, file, tick } = mk();
+  await L.add(S, PW, PW);
+  const text = fs.readFileSync(file, 'utf8');
+  await L.unlock('b', PW, S);
+  fs.writeFileSync(file, '{깨짐');
+  // statMs 안이라 아직 모를 때의 저장(이름으로 새 key 를 배움 · 틀린 횟수)도 덮지 않는다
+  assert.equal(L.isLocked({ key: 'claude:new', title: 'Secret Work' }), true);
+  assert.equal((await L.unlock('c', 'wrong-password', S)).wrong, true);
+  tick(1000);
+  assert.deepEqual([L.isLocked(S), L.isLocked(OTHER), L.denied('b', S), L.denied('c', S)], [true, false, false, true]);
+  assert.deepEqual(await L.add(OTHER, PW, PW), { error: 'broken' });
+  assert.deepEqual(await L.remove('Secret Work', PW), { error: 'broken' });
+  assert.equal(L.renamed(S, '새 이름'), 'broken'); // 부른 쪽(commands.mjs)이 이름을 바꾸지 않는다
+  assert.equal(L.renamed(OTHER, '새 이름'), false); // 잠기지 않은 세션은 그대로 바꿀 수 있다
+  assert.deepEqual(await L.unlock('c', PW, S), { ok: true }); // 비밀번호를 아니 풀기는 된다(파일에 적지 않을 뿐)
+  assert.equal(fs.readFileSync(file, 'utf8'), '{깨짐');
+  tick(LOCK_LIMITS.unlockMs);
+  assert.equal(L.denied('b', S), true); // 만료도 그대로
+  fs.writeFileSync(file, text);
+  tick(1000);
+  assert.deepEqual(await L.add(OTHER, PW), { ok: true });
+  fs.writeFileSync(file, '');
+  tick(1000);
+  assert.equal(L.isLocked(S), true);
+  resetLock(file);
+  tick(1000);
+  assert.deepEqual([L.isLocked(S), L.status('b').hasPassword], [false, false]);
+});
+
+test('초기화 직후(파일 확인 간격 안)의 저장이 지운 목록을 되살리지 않는다', async () => {
+  const { L, file } = mk();
+  await L.add(S, PW, PW);
+  resetLock(file);
+  L.isLocked({ key: 'claude:new', title: 'Secret Work' }); // 새 key 를 배우며 저장하려 한다
+  assert.equal(fs.existsSync(file), false);
+  assert.equal(L.isLocked(S), false);
+});
+
+test('예전 판이 쓴 파일(learned 없음)은 망가진 것이 아니다', async () => {
+  const { L, file } = mk();
+  fs.writeFileSync(file, bad(await goodFile(), (d) => delete d.locked[0].learned));
+  assert.deepEqual([L.isLocked(S), L.isLocked(OTHER)], [true, false]);
+});

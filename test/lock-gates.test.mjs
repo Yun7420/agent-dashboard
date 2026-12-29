@@ -205,3 +205,20 @@ test('어느 창인지 모르는 막 켠 세션: 잠긴 터미널이 있으면 4
   assert.equal((await call('POST', '/api/lock/unlock', { key: 'claude:new', password: PW }))[0], 200);
   assert.equal(await call('GET', H), 200);
 });
+
+test('잠금 파일이 망가진 채 켜면: 잠근 적 없는 세션도 모든 길이 막히고, 안내는 한 · 영 · 파일은 그대로', async () => {
+  const file = path.join(home, '.agent-dashboard', 'lock.json');
+  await srv.stop();
+  for (const l of links.values()) l.close();
+  fs.writeFileSync(file, '{"v":1,', { mode: 0o600 });
+  srv = await startServer({ env: demoEnv({ home, port: PORT }), ready: async () => (await request(PORT, '/hello?n=x').catch(() => null)) != null, name: '데모 서버' });
+  const a = await loginHeaders(PORT, fs.readFileSync(path.join(home, '.agent-dashboard', 'demo-token'), 'utf8').trim());
+  links.set(a, await openLink(PORT, a));
+  await assertLocked(a);
+  assert.ok((await firstEvent(PORT, a)).sessions.every((s) => s.locked));
+  const ko = await post(a, '/api/lock/unlock', { key: KEY, password: PW }), en = await post({ ...a, 'x-dashboard-lang': 'en' }, '/api/lock/unlock', { key: KEY, password: PW });
+  assert.deepEqual([ko.status, JSON.parse(ko.text).code], [409, 'broken']);
+  assert.equal(JSON.parse(en.text).error, EN_LOCK[JSON.parse(ko.text).error]);
+  assert.equal((await post(a, '/api/lock/add', { key: KEY, password: PW, confirm: PW })).status, 409);
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"v":1,');
+});

@@ -8,7 +8,7 @@ import { createSpawned, findCommand, NO_CLAUDE } from '../lib/spawn.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
 // 가짜 tmux · 가짜 상태로 실제 모드 명령을 시험한다(실제 세션 · tmux 는 건드리지 않음)
-function setup({ sessions = [], hasState = true, screen = '────────\n❯ ', claudeBin = '/fake/bin/claude' } = {}) {
+function setup({ sessions = [], hasState = true, screen = '────────\n❯ ', claudeBin = '/fake/bin/claude', renamed } = {}) {
   const calls = [];
   const spawned = createSpawned();
   const tmux = {
@@ -26,7 +26,7 @@ function setup({ sessions = [], hasState = true, screen = '───────
     hasState: () => hasState, liveIdSet: () => new Set(),
     enableUsage: () => '켰어요', disableUsage: () => '껐어요', openDir: async () => {},
     recent, restoreLock, restoreSessions: async (e) => e.map((x) => ({ id: x.id, title: 'x', tmuxSession: 't' })), restoreCandidates: () => [],
-    spawned, onChanged: () => (changed += 1), lockRenamed: (x, n) => calls.push(['lockRenamed', x.key, n]),
+    spawned, onChanged: () => (changed += 1), lockRenamed: (x, n) => { calls.push(['lockRenamed', x.key, n]); return renamed; },
   });
   return { run, calls, restoreLock, spawned, changed: () => changed };
 }
@@ -143,4 +143,10 @@ test('claude 를 찾지 못하면 새 작업 · 복구 · 복구 단추는 띄�
   assert.equal(t.calls.filter((c) => c[0] === 'new').length, 0);
   assert.equal(findCommand('claude', path.join(os.tmpdir(), 'no-such-dir')), null);
   assert.equal(findCommand('node', path.dirname(process.execPath)), process.execPath);
+});
+
+test('rename: 잠금 파일을 읽지 못하는 동안 잠긴 세션의 이름은 바꾸지 않는다 — 고쳐진 뒤 옛 이름만 남아 풀리지 않게', async () => {
+  const c = setup({ sessions: [{ ...S('idle'), tool: 'claude' }], renamed: 'broken' });
+  assert.equal((await c.run('rename', { key: 'claude:a', name: 'x' }))[0], 409);
+  assert.deepEqual(c.calls, [['lockRenamed', 'claude:a', 'x']]);
 });
