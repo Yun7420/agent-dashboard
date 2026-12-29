@@ -10,7 +10,7 @@ import { packInfo, readMark, loginShell, newTerm, createTermSessions } from '../
 import { createCommands } from '../lib/commands.mjs';
 import { createSpawned } from '../lib/spawn.mjs';
 import { createNotifier } from '../lib/notify.mjs';
-import { listPanes, newSession, closeTerm, renameTerm, findPane } from '../lib/tmux.mjs';
+import { listPanes, newSession, closeTerm, renameTerm, findPane, sendText } from '../lib/tmux.mjs';
 import { tmpDir } from './_helpers/tmp.mjs';
 
 const ID = 'abcdef012345', ID2 = 'abcdef012346';
@@ -141,4 +141,14 @@ test('진짜 tmux(따로 만든 소켓): 표식 달기 · 탭과 한글이 있�
   assert.deepEqual([panes.length, readMark(panes.find((p) => p.target === target)).name], [2, `${name} 2`]);
   assert.equal(await closeTerm(target, ID), true);
   assert.deepEqual((await listPanes([])).map((p) => p.session), ['mine']);
+  // 끝이 ; 인 글: tmux 가 명령 구분자로 읽어 글자가 빠지거나 뒤가 다른 명령이 되지 않게 — 새 창의 폴더 · 명령 인자, 쳐 넣는 슬래시 줄
+  const cwd = path.join(tmpDir('ad-semi-'), '폴더;'), out = path.join(cwd, 'out');
+  fs.mkdirSync(cwd);
+  const semi = await newSession({ name: 'semi', cwd, command: ['/bin/sh', '-c', 'pwd -P > out; printf "%s\\n" "$@" >> out; cat >> out', 'sh', '--name=a;', 'b ; kill-server;', ';', 'c\\;'] });
+  const typed = ['/rename a;', '/rename b ; kill-server;', '/rename c\\;', '/rename d;;'];
+  for (const line of typed) await sendText(semi, line);
+  const want = [fs.realpathSync(cwd), '--name=a;', 'b ; kill-server;', ';', 'c\\;', ...typed];
+  for (let i = 0; i < 40 && fs.readFileSync(out, 'utf8').trim().split('\n').length < want.length; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(fs.readFileSync(out, 'utf8').trim().split('\n'), want);
+  assert.deepEqual((await listPanes([])).map((p) => p.session).sort(), ['mine', 'semi']);
 });

@@ -69,6 +69,8 @@ test('sendText: 줄바꿈 · 탭을 뺀 제어 문자(ESC · 붙여넣기 끝 �
 test('sendText: 한 줄 슬래시 명령은 send-keys -l 로 쳐 넣고 Enter, 여러 줄 · 일반 글은 붙여넣기', async () => {
   const subs = async (text) => { const before = calls().length; await sendText('%4', text); return calls().slice(before).map((c) => c.args); };
   assert.deepEqual(await subs('/compact 요약 -t x'), [['send-keys', '-l', '-t', '%4', '--', '/compact 요약 -t x'], ['send-keys', '-t', '%4', 'Enter']]);
+  // 끝의 ; 는 tmux 가 명령 구분자로 읽는다 → 끝의 하나만 \\; 로
+  for (const [text, arg] of [['/rename a;', '/rename a\\;'], ['/rename a;;', '/rename a;\\;'], ['/rename a ; kill-server;', '/rename a ; kill-server\\;'], ['/rename a\\;', '/rename a\\\\;'], ['/rename a; b', '/rename a; b']]) assert.equal((await subs(text))[0].at(-1), arg, text);
   for (const text of ['/compact\n둘째 줄', '그냥 /compact', '/']) {
     assert.deepEqual((await subs(text)).map((a) => a[0]), ['load-buffer', 'paste-buffer', 'send-keys'], JSON.stringify(text));
   }
@@ -97,8 +99,7 @@ test('sendText: 여러 세션에 거의 동시에 보내도 버퍼가 섞이지 
 test('isSlashLine: 명령 이름 꼴(첫 낱말에 / 없음)만 글자로 치고, 경로 · 여러 줄 · / 만은 붙여넣기', () => {
   for (const s of ['/compact', '/compact 끝낸 것: A', '/mcp:list', '/review-pr 12', '/Clear', '/init\t']) assert.equal(isSlashLine(s), true, s);
   for (const s of ['/Users/me/a.ts 고쳐줘', '/tmp/x 지워 줘', '/', '/ 공백', '/1abc', '//주석', '/compact\n둘째 줄', 'compact', ' /compact', '/한글명령']) assert.equal(isSlashLine(s), false, s);
-  for (const s of ['/compact 끝;', '/clear;']) assert.equal(isSlashLine(s), false, s); // B9: 끝 ; 는 tmux 명령 구분자 → 붙여넣기
-  assert.equal(isSlashLine('/compact a; b'), true); // 가운데 ; 는 글자 그대로
+  for (const s of ['/compact 끝;', '/rename a;', '/compact a; b']) assert.equal(isSlashLine(s), true, s);
 });
 
 test('새 창 명령은 세션 고유 Claude 표시만 지운다 — 기록 끄기 · 다른 세션 통로 · 토큰 · IDE 포트는 지우고, 다른 계정(CLAUDE_CONFIG_DIR) · 사용자 설정은 남김', () => {
